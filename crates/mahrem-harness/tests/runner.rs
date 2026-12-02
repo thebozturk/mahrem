@@ -49,6 +49,13 @@ async fn runs_to_completion_and_resumes_as_noop() {
     assert_eq!(run["run_id"], summary.run_id.as_str());
     assert_eq!(run["plan_hash"], p.hash());
     assert_eq!(run["plan"]["items"], 120);
+    assert!(run["plan"].get("seed").is_none());
+    assert_eq!(run["plan"]["seed_sha256"], p.seed_digest());
+    assert!(
+        !fs::read_to_string(dir.0.join("run.json"))
+            .unwrap()
+            .contains("\"tohum\"")
+    );
     assert_eq!(run["provenance"]["model"], "sahte");
     assert_eq!(run["sessions"].as_array().unwrap().len(), 2);
     assert!(run["sessions"][0]["harness_version"].is_string());

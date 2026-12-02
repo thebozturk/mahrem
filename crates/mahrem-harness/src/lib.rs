@@ -9,7 +9,8 @@
 //!   kesilir, shard'daki her örnek bitmiş sayılır. Süreç herhangi bir anda
 //!   öldürülse de kayıp ya da çift örnek olmaz.
 //! - Bitmiş ve reddedilmiş örnekler yeniden çalıştırılmaz.
-//! - Her çalıştırmanın kökeni `run.json`'a yazılır.
+//! - Her çalıştırmanın kökeni `run.json`'a yazılır. Plan tohumu yazılmaz,
+//!   yalnızca özeti: [`seed_digest`] (karar 0014).
 //!
 //! Harness LLM'i bilmez; LLM'i aşamayı yazan üst binary çağırır.
 //! Tasarım: `docs/decisions/0008-harness.md`.
@@ -35,7 +36,7 @@ mod store;
 
 pub use error::HarnessError;
 pub use logging::init_tracing;
-pub use plan::{Item, Plan, PlanError};
+pub use plan::{Item, Plan, PlanError, seed_digest};
 pub use runner::{RunSummary, Runner, cancel_on_ctrl_c};
 pub use stage::{BoxError, Stage, StageError};
 pub use tokio_util::sync::CancellationToken;

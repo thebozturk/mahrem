@@ -50,7 +50,17 @@ x = int.from_bytes(hashlib.sha256((seed + "\n" + group).encode()).digest()[:8], 
 part = "open" if x < open_share else "closed"
 ```
 
-The seed is chosen once per version and published with the release. After the split, each part is checked against the targets separately.
+The seed is chosen once per version. After the split, each part is checked against the targets separately.
+
+## Seeds
+
+Two seeds decide the closed part: the **plan seed** of each generation run, from which every document's plan and sampling seeds derive, and the **split seed**. Anyone who knows the plan seed can rerun the open code and prompts with the same model and get the closed part's plans and fake values exactly, and very likely its texts. Both seeds are therefore **secret until the closed part is opened** ([decision 0014](../decisions/0014-tohumlarin-gizliligi.md)):
+
+- Each seed is generated with at least 128 bits of entropy (`openssl rand -hex 32`). A short or guessable seed could be found from its digest.
+- Each release publishes the **SHA-256 digest of each seed** as a commitment, next to the closed part's digest. The run provenance (`run.json`) and the build report record only these digests.
+- When the closed part is opened, the seeds are published. Anyone can check them against the commitments (`printf %s "$seed" | shasum -a 256`), recompute the split and regenerate the plans.
+
+The scenario names in the prompts stay public. The groups missing from the open part are the closed part's scenarios; this reveals the distribution, which the open part already shows, but not the texts.
 
 ## Closed part
 
@@ -66,7 +76,7 @@ The seed is chosen once per version and published with the release. After the sp
   )
   ```
 
-- At every major release, the old closed part is opened (added to the open part) and a new closed part is produced. Published digests let anyone check the opened part against earlier reports.
+- At every major release, the old closed part is opened (added to the open part) and a new closed part is produced, with new seeds. Published digests let anyone check the opened part and its seeds against earlier reports.
 
 ## Contamination
 

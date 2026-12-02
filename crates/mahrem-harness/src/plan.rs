@@ -106,6 +106,12 @@ impl Plan {
             map.entry("job").or_insert_with(|| serde_json::json!({}));
         }
         plan.hash = hex(&Sha256::digest(canonical.to_string().as_bytes()));
+        // Köken kaydı tohumu taşımaz, yalnızca özetini (karar 0014). Plan
+        // özeti yukarıda tohumla birlikte alındı; değişmez.
+        if let serde_json::Value::Object(map) = &mut canonical {
+            map.remove("seed");
+            map.insert("seed_sha256".into(), seed_digest(&plan.seed).into());
+        }
         plan.canonical = canonical;
         Ok(plan)
     }
@@ -145,10 +151,17 @@ impl Plan {
         &self.hash
     }
 
-    /// Planın kanonik JSON hali (köken kaydına yazılır).
+    /// Planın köken kaydına (`run.json`) yazılan kanonik JSON hali. Tohum
+    /// yerine özetini taşır: `seed_sha256`.
     #[must_use]
     pub fn canonical(&self) -> &serde_json::Value {
         &self.canonical
+    }
+
+    /// Tohumun özeti; bkz. [`seed_digest`].
+    #[must_use]
+    pub fn seed_digest(&self) -> String {
+        seed_digest(&self.seed)
     }
 
     /// `index`. örnek. Tohum: `SHA-256(seed + "\n" + index)` özetinin ilk 8
@@ -179,6 +192,21 @@ impl Plan {
             .try_into()
             .map_err(|e: toml::de::Error| PlanError::Job(e.to_string()))
     }
+}
+
+/// Bir tohumun SHA-256 özeti, küçük harfli onaltılık: tohum gizli kalırken
+/// yayımlanan taahhüt (karar 0014). Tohum yüksek entropili olmalıdır; kısa ya
+/// da tahmin edilebilir bir tohum özetinden bulunur.
+///
+/// ```
+/// assert_eq!(
+///     mahrem_harness::seed_digest("tohum"),
+///     "0d41df7e8890a03a4e1cf32e6b1ac4bd3519c69c0fa092113234872ea9c4d10c"
+/// );
+/// ```
+#[must_use]
+pub fn seed_digest(seed: &str) -> String {
+    hex(&Sha256::digest(seed.as_bytes()))
 }
 
 pub(crate) fn hex(bytes: &[u8]) -> String {
@@ -229,6 +257,23 @@ temperature = 0.7
         assert_ne!(a.hash(), c.hash());
         let d = Plan::from_toml(&PLAN.replace("items = 10", "items = 11")).unwrap();
         assert_ne!(a.hash(), d.hash());
+        let reseeded = Plan::from_toml(&PLAN.replace("tohum", "başka")).unwrap();
+        assert_ne!(a.hash(), reseeded.hash());
+    }
+
+    #[test]
+    fn canonical_carries_the_seed_digest_not_the_seed() {
+        let p = Plan::from_toml(PLAN).unwrap();
+        let c = p.canonical();
+        assert!(c.get("seed").is_none(), "{c}");
+        assert_eq!(c["seed_sha256"], p.seed_digest());
+        assert!(!c.to_string().contains("\"tohum\""), "{c}");
+        assert_eq!(
+            p.seed_digest(),
+            "0d41df7e8890a03a4e1cf32e6b1ac4bd3519c69c0fa092113234872ea9c4d10c"
+        );
+        assert_eq!(c["items"], 10);
+        assert_eq!(c["job"]["model"], "gemma");
     }
 
     #[test]

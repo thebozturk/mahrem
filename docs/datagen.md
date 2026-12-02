@@ -55,6 +55,16 @@ mahrem-datagen run deneme.toml --out runs/deneme
 - Aynı çıktı dizini başka bir planla ya da başka bir modelle sürdürülemez.
 - Komut sonunda kabul, ret ve ret gerekçeleri yazılır.
 - İlerleme logları saniyedeki token sayısını gösterir.
+- Köken kaydına (`run.json`) planın tohumu değil, yalnızca SHA-256 özeti (`seed_sha256`) yazılır.
+
+## Tohumlar
+
+Denemede tohum serbest bir metindir. Altın sette ise plan tohumu ve bölme tohumu, kapalı bölüm açılana kadar gizlidir: plan tohumunu bilen, açık kodla kapalı bölümü yeniden üretebilir ([kompozisyon](gold-set/composition.md#seeds), [0014](decisions/0014-tohumlarin-gizliligi.md)).
+
+- **Üret:** `openssl rand -hex 32`. Kısa ya da tahmin edilebilir bir tohum, yayımlanan özetinden bulunur. `build` 32 karakterden kısa bölme tohumunu reddeder.
+- **Sakla:** Plan dosyası ve bölme tohumu dosyası (`*.seed`) repoda değil, git'in yok saydığı bir dizinde durur (`data/`, `runs/`). Kapalı bölüm gibi şifreli diskte ve yedekli tutulur, hiçbir dış servise gönderilmez; yapay zekâ asistanlarına da okutulmaz. Tohum komut satırında verilmez: kabuk geçmişine ve süreç listesine düşer.
+- **Taahhüt et:** İki tohumun özetini `build`'den önce bir commit'le yayımla. Özet tohumu ele vermez, ama tohumun sonuçlar görüldükten sonra seçilmediğini kanıtlar.
+- **Aç:** Kapalı bölüm açılınca tohumlar yayımlanır; herkes `printf %s "$tohum" | shasum -a 256` ile özetle karşılaştırabilir.
 
 ## Elle yazılmış belgeler
 
@@ -86,13 +96,14 @@ mahrem-datagen blind --run runs/a --run runs/b --per-run 25 --out kor-okuma
 ## Setin kurulması
 
 ```sh
+openssl rand -hex 32 > data/gold-v0.seed     # bir kez, sürüm başına
 mahrem-datagen build --run runs/gold-v0 --handwritten elle.filled.jsonl \
-  --against datasets/hard-cases/hard-cases.jsonl --seed <sürüm tohumu> --out gold-v0
+  --against datasets/hard-cases/hard-cases.jsonl --seed-file data/gold-v0.seed --out gold-v0
 ```
 
 Çıktılar:
 - `gold-v0.open.jsonl` ve `gold-v0.closed.jsonl`;
-- `gold-v0.report.md`: iki bölümün dağılımı, hedeften sapmalar ve kapalı bölüm özeti.
+- `gold-v0.report.md`: iki bölümün dağılımı, hedeften sapmalar, kapalı bölüm özeti ve tohumların özetleri. Tohumların kendisi rapora girmez.
 
 Sapma varsa planın örnek sayısı artırılmaz, çünkü plan değişirse çalıştırma sürdürülemez. Bunun yerine başka adla ikinci bir plan çalıştırılır ve `build`'e iki `--run` verilir.
 
