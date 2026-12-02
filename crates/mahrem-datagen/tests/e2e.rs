@@ -8,10 +8,15 @@ use mahrem_datagen::blind::blind;
 use mahrem_datagen::job::Job;
 use mahrem_datagen::stage::GenStage;
 use mahrem_dataset::{GoldSet, Source, digest};
-use mahrem_harness::{CancellationToken, Plan, Runner};
+use mahrem_harness::{CancellationToken, Plan, Runner, seed_digest};
 use serde_json::{Value, json};
 use wiremock::matchers::method;
 use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
+
+/// Plan tohumu; gizli kalmalı.
+const PLAN_SEED: &str = "plan-tohumu-e2e";
+/// Bölme tohumu; gizli kalmalı.
+const SPLIT_SEED: &str = "bolme-tohumu-e2e-0123456789abcdef";
 
 /// İstekteki yer tutucu listesini okuyup onları kullanan bir metin yazar.
 /// Her onuncu istekte bir yer tutucuyu atlar (ret beklenir).
@@ -86,7 +91,7 @@ async fn generate_build_and_blind() {
         .await;
     let dir = tmp("e2e");
     let plan = Plan::from_toml(&format!(
-        "name = \"deneme\"\nseed = \"tohum\"\nitems = 80\nconcurrency = 4\n\n[job]\nendpoint = \"{}/v1\"\nmodel = \"sahte\"\nmodel_revision = \"abc123\"\n",
+        "name = \"deneme\"\nseed = \"{PLAN_SEED}\"\nitems = 80\nconcurrency = 4\n\n[job]\nendpoint = \"{}/v1\"\nmodel = \"sahte\"\nmodel_revision = \"abc123\"\n",
         server.uri()
     ))
     .unwrap();
@@ -131,7 +136,7 @@ async fn generate_build_and_blind() {
         runs: vec![run_dir.clone()],
         handwritten: vec![],
         against: vec![hard_cases()],
-        seed: "bolme".into(),
+        seed: SPLIT_SEED.into(),
         open_share: 0.5,
         name: "deneme".into(),
         out: out.clone(),
@@ -163,6 +168,17 @@ async fn generate_build_and_blind() {
         text.contains("Kapalı bölüm özeti") && text.contains("abc123"),
         "{text}"
     );
+    // Tohumlar gizli; raporda ve köken kaydında yalnızca özetleri var (karar 0014).
+    let run_json = std::fs::read_to_string(run_dir.join("run.json")).unwrap();
+    for file in [&text, &run_json] {
+        assert!(
+            !file.contains(PLAN_SEED) && !file.contains(SPLIT_SEED),
+            "{file}"
+        );
+    }
+    assert!(text.contains(&seed_digest(PLAN_SEED)), "{text}");
+    assert!(text.contains(&seed_digest(SPLIT_SEED)), "{text}");
+    assert!(run_json.contains(&seed_digest(PLAN_SEED)), "{run_json}");
 
     let n = blind(&[run_dir.clone(), run_dir], 5, "kor", &dir.join("kor")).unwrap();
     assert_eq!(n, 10);

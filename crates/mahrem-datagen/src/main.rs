@@ -16,11 +16,12 @@ Komutlar:
   run <plan.toml> --out <dizin> [--json-logs]
       Planı yerel LLM ile çalıştırır; kesilirse aynı komut kaldığı yerden sürer.
 
-  build --run <dizin>... --seed <tohum> --out <dizin>
+  build --run <dizin>... --seed-file <dosya> --out <dizin>
         [--handwritten <dosya.jsonl>]... [--against <dosya.jsonl>]...
         [--open-share 0.5] [--name gold-v0]
       Çalıştırmaları birleştirir, tekilleştirir, böler; açık ve kapalı
-      bölümü ve raporu yazar.
+      bölümü ve raporu yazar. Bölme tohumu gizlidir, dosyadan okunur;
+      rapora yalnızca özeti girer.
 
   fill <girdi.jsonl> --seed <sayı> --out <çıktı.jsonl>
       Yer tutucuyla elle yazılmış metinleri doldurur.
@@ -166,7 +167,7 @@ fn cmd_build(args: &Args) -> Result<(), String> {
         "run",
         "handwritten",
         "against",
-        "seed",
+        "seed-file",
         "out",
         "open-share",
         "name",
@@ -179,7 +180,7 @@ fn cmd_build(args: &Args) -> Result<(), String> {
             .map(PathBuf::from)
             .collect(),
         against: args.all("against").into_iter().map(PathBuf::from).collect(),
-        seed: args.need("seed")?,
+        seed: read_seed(&args.need("seed-file")?)?,
         open_share: args.one("open-share").map_or(Ok(0.5), |s| {
             s.parse().map_err(|_| "--open-share sayı olmalı".to_owned())
         })?,
@@ -191,11 +192,12 @@ fn cmd_build(args: &Args) -> Result<(), String> {
     }
     let r = build(&opts).map_err(err)?;
     println!(
-        "açık {}, kapalı {}, tekrar {}; kapalı özet {}",
+        "açık {}, kapalı {}, tekrar {}; kapalı özet {}; bölme tohumu özeti {}",
         r.open,
         r.closed,
         r.dropped.len(),
-        r.closed_digest
+        r.closed_digest,
+        r.seed_digest
     );
     for (part, devs) in &r.deviations {
         if !devs.is_empty() {
@@ -204,6 +206,13 @@ fn cmd_build(args: &Args) -> Result<(), String> {
     }
     println!("rapor: {}", r.report.display());
     Ok(())
+}
+
+/// Tohumu dosyadan okur; baştaki ve sondaki boşluklar atılır. Tohum komut
+/// satırında verilmez: kabuk geçmişine ve süreç listesine düşer (karar 0014).
+fn read_seed(path: &str) -> Result<String, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    Ok(text.trim().to_owned())
 }
 
 fn cmd_fill(args: &Args) -> Result<(), String> {

@@ -2,7 +2,7 @@
 
 Bu dosya "nerede kaldık" sorusunun cevabıdır. Kısa kalır ve her iş bitiminde üzerine yazılır; geçmiş `git log`'dadır, büyük plan [ROADMAP.md](ROADMAP.md)'dedir.
 
-Son güncelleme: 2026-11-22
+Son güncelleme: 2026-12-02
 
 ## Aşama
 
@@ -10,6 +10,8 @@ Son güncelleme: 2026-11-22
 
 ## Son biten
 
+- Tohumların gizliliği ([karar 0014](docs/decisions/0014-tohumlarin-gizliligi.md)): plan ve bölme tohumu kapalı bölüm açılana kadar gizli, yalnızca SHA-256 özetleri yayımlanır
+  - `run.json` ve `build` raporu tohum yerine özetini yazar; `build` tohumu dosyadan okur (`--seed-file`), 32 karakterden kısa tohumu reddeder
 - İlk yayın v0.0.1: [`mahrem`](https://pypi.org/project/mahrem/) PyPI'de, [`mahrem-core`](https://crates.io/crates/mahrem-core) crates.io'da, [GitHub Release](https://github.com/thebozturk/mahrem/releases/tag/v0.0.1)
   - Yayın akışı ([karar 0013](docs/decisions/0013-yayin-akisi.md)) TestPyPI provası ve gerçek yayınla uçtan uca denendi
   - Sonraki sürümler yalnızca etiketle çıkar; adımlar CONTRIBUTING'de

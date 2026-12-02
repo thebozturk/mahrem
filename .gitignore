@@ -23,3 +23,7 @@ dist/
 # Veri: gerçek ya da kapalı veri asla commit'lenmez
 /data/
 *.closed.jsonl
+
+# Üretim çalıştırmaları ve gizli tohumlar (karar 0014)
+/runs/
+*.seed
