@@ -10,6 +10,7 @@ Son güncelleme: 2026-12-06
 
 ## Son biten
 
+- Üretim prompt'unda yalnızca planın kendi yer tutucuları geçer: yer tutucu kuralları system prompt'tan kullanıcı mesajına taşındı, sabit örnek adlar (`{KİŞİ_1}`) kalktı; yer tutucusuz planda yer tutucudan söz edilmez
 - Veri üretiminde ret gerekçesi bilinmeyen ya da eksik yer tutucunun adını da yazar (`bilinmeyen-yer-tutucu TARİH_1`); üretim modelinin yüksek ret oranının teşhisi için
   - Latin dışı harf (Çince, Kiril …) içeren metin `yabanci-alfabe` gerekçesiyle reddedilir
 - Tohumların gizliliği ([karar 0014](docs/decisions/0014-tohumlarin-gizliligi.md)): plan ve bölme tohumu kapalı bölüm açılana kadar gizli, yalnızca SHA-256 özetleri yayımlanır
