@@ -27,6 +27,17 @@ pub fn leak(pieces: &[Piece]) -> Option<&'static str> {
     None
 }
 
+/// Latin dışı bir harf var mı? Türkçe metinde Çince, Kiril ya da Yunanca harf
+/// modelin dil karıştırdığını gösterir.
+// ponytail: Unicode blok aralığıyla bakar; betik özelliği gerekirse unicode-script.
+#[must_use]
+pub fn foreign_script(t: &str) -> bool {
+    t.chars().any(|c| {
+        c.is_alphabetic()
+            && !matches!(c, 'A'..='Z' | 'a'..='z' | '\u{00AA}'..='\u{024F}' | '\u{1E00}'..='\u{1EFF}')
+    })
+}
+
 fn has_email(t: &str) -> bool {
     let chars: Vec<char> = t.chars().collect();
     chars.iter().enumerate().any(|(i, &c)| {
@@ -111,5 +122,20 @@ mod tests {
             assert_eq!(leak(&text(t)), None, "{t}");
         }
         assert_eq!(leak(&[Piece::Slot("KİŞİ_1".into())]), None);
+    }
+
+    #[test]
+    fn finds_foreign_script() {
+        for t in ["ödeme 期限 geçti", "привет", "beta yerine β yazdı"] {
+            assert!(foreign_script(t), "{t}");
+        }
+        for t in [
+            "ÇĞİÖŞÜ çğıöşü âîû",
+            "günde 5 µg, 2. sıra",
+            "café’de buluşalım 👍",
+            "{KİŞİ_1}'in adresi",
+        ] {
+            assert!(!foreign_script(t), "{t}");
+        }
     }
 }
