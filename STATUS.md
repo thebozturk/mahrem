@@ -10,6 +10,7 @@ Son güncelleme: 2026-12-06
 
 ## Son biten
 
+- Altın set v0'ın plan ve bölme tohumunun SHA-256 özetleri `build`'den önce yayımlandı ([taahhüt](docs/gold-set/composition.md#commitments))
 - Veri üretimi: prompt yer tutucunun yerine yalnızca değerin geldiğini, "adres", "numara" gibi sözcüklerin ve eklerinin dışarıda kaldığını söyler (`{E_POSTA_1} adresine`); model yer tutucuyu "adres" gibi çekiyordu (`'e`, `'den`, `'ime`). Ek örneği yalnızca kişi adıyla verilir
 - Veri üretimi: `ek-uyumsuz` gerekçesi yer tutucuyu ve eki yazar; eke uyan değer metinde zaten geçiyorsa `deger-cakismasi` ayrı sayılır. Prompt'un son satırı planın bütün yer tutucularını yeniden sayar
 - Üretim prompt'unda yalnızca planın kendi yer tutucuları geçer: yer tutucu kuralları system prompt'tan kullanıcı mesajına taşındı, sabit örnek adlar (`{KİŞİ_1}`) kalktı; yer tutucusuz planda yer tutucudan söz edilmez
@@ -24,14 +25,14 @@ Son güncelleme: 2026-12-06
 
 ## Sıradaki
 
-1. Üretim modelinin seçimi ve altın set v0 üretimi (ayrı makinede sürüyor)
+1. Altın set v0: LLM'in yazdığı bölüm ayrı makinede üretiliyor (1.400 örneklik plan); iki tohumun özeti [taahhüt edildi](docs/gold-set/composition.md#commitments). `build` elle yazılmış belgeleri bekliyor
 2. Elle yazılmış belgeler: her bölüm için en az 50 (proje sahibi yazar)
 3. İlk açık rapor: altın set v0 gelince `mahrem-bench` ile açık ve kapalı bölüm
 4. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler; uyuşmazlıkta yerel LLM; Argilla
 
 ## Yarım kalan iş
 
-Altın set v0: üretim hattı hazır, içerik yok. Model seçimi ve elle yazılmış belgeler bekleniyor.
+Altın set v0: LLM'in yazdığı bölüm üretiliyor. Elle yazılmış belgeler ve ardından `build` (bölme, kompozisyon raporu) bekleniyor.
 
 ## Açık sorular
 
