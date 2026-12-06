@@ -60,6 +60,15 @@ Two seeds decide the closed part: the **plan seed** of each generation run, from
 - Each release publishes the **SHA-256 digest of each seed** as a commitment, next to the closed part's digest. The run provenance (`run.json`) and the build report record only these digests.
 - When the closed part is opened, the seeds are published. Anyone can check them against the commitments (`printf %s "$seed" | shasum -a 256`), recompute the split and regenerate the plans.
 
+### Commitments
+
+Published before `build`, so the seeds cannot be chosen after the results are seen.
+
+| Version | Seed | SHA-256 |
+| --- | --- | --- |
+| v0 | Plan seed, run `gold-v0` (`gold-v0-23c3e9d77ad8`) | `4b0597addc0ae09857d0a2b2266e8c0df5fc4dde6d778fdec6239da3adfd9791` |
+| v0 | Split seed | `63b7f11f87388c0077d00863a842610eca4fede66a4791633815b39757e119b7` |
+
 The scenario names in the prompts stay public. The groups missing from the open part are the closed part's scenarios; this reveals the distribution, which the open part already shows, but not the texts.
 
 ## Closed part
