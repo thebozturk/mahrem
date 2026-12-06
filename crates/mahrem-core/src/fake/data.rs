@@ -535,18 +535,6 @@ pub(crate) const BRAND_WORDS: &[&str] = &[
     "Yeni", "Öncü", "Mavi", "Akdeniz", "Toros", "Kardelen", "Zirve", "Umut", "Kartal", "Atlas",
 ];
 
-/// E-posta alan adları.
-pub(crate) const MAIL_DOMAINS: &[&str] = &[
-    "gmail.com",
-    "hotmail.com",
-    "outlook.com",
-    "yahoo.com",
-    "icloud.com",
-    "yandex.com",
-    "windowslive.com",
-    "mynet.com",
-];
-
 /// Ay adları.
 pub(crate) const MONTHS: &[&str] = &[
     "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim",
