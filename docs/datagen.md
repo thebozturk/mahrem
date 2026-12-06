@@ -8,7 +8,7 @@
 ## Akış
 
 1. **Plan:** Her örneğin metin türü, senaryosu, varlıkları, çocuk işaretleri ve zor durumu tohumdan belirlenir. Oranlar [kompozisyon hedeflerini](gold-set/composition-v0.json) tutturacak ağırlıktadır.
-2. **Prompt:** [`prompts/system.txt`](../crates/mahrem-datagen/prompts/system.txt) ve [`prompts/scenarios.toml`](../crates/mahrem-datagen/prompts/scenarios.toml). Senaryo bölme grubudur. Prompt'lar binary'ye gömülüdür; özetleri köken kaydına yazılır.
+2. **Prompt:** [`prompts/system.txt`](../crates/mahrem-datagen/prompts/system.txt) ve [`prompts/scenarios.toml`](../crates/mahrem-datagen/prompts/scenarios.toml). Senaryo bölme grubudur. Yer tutucu kuralları ve örnekleri kullanıcı mesajındadır; `prompt.rs` onları planın kendi anahtarlarından kurar, prompt'ta plan dışı yer tutucu adı geçmez. Prompt'lar binary'ye gömülüdür; özetleri köken kaydına yazılır.
 3. **Denetim:** Eksik, fazla ya da bozuk yer tutucu, yer tutucu dışında kalmış veri (numara, e-posta, listedeki adlar) ve Latin dışı harf (Çince, Kiril …) aranır. Bulunan örnek gerekçesiyle reddedilir.
 4. **Doldurma:** Yer tutucuya eklenen eke uyan değer seçilir ("Ahmet'in", "Ayşe'nin"). Uyan değer yoksa örnek reddedilir.
 5. **Zor durum:** Türkçe karaktersiz yazım, büyük ya da küçük harf, yazım hatası, boşluklu, satıra bölünmüş ya da yazıyla yazılmış numara, "at/nokta"lı e-posta. Belirsiz ad ve kişi adlı yer, doldurmada seçilir.

@@ -7,7 +7,7 @@ use mahrem_llm::Message;
 use crate::spec::{DocSpec, Entity, SYSTEM_PROMPT, Scenarios};
 
 /// Prompt kurgusunun sürümü; değişince şablon özeti değişir.
-pub const PROMPT_VERSION: &str = "1";
+pub const PROMPT_VERSION: &str = "2";
 
 fn describe(e: &Entity, spec: &DocSpec) -> String {
     use Label as L;
@@ -89,7 +89,28 @@ fn length_hint(domain: Domain) -> &'static str {
     }
 }
 
-/// Belge planından LLM mesajları.
+/// Yer tutucu kuralları. Örnekler planın kendi anahtarlarıyla yazılır: sabit
+/// bir örnek ad (`{KİŞİ_1}`) o adı içermeyen planda kopyalanıyordu.
+fn rules(spec: &DocSpec, first: &str) -> String {
+    let person = spec
+        .entities
+        .iter()
+        .find(|e| e.label == Label::Person && !e.child)
+        .map_or(String::new(), |p| format!(": \"Sayın {{{}}}\"", p.key));
+    format!(
+        "Yer tutucu kuralları:\n\
+         - Her yer tutucuyu bir kez, süslü parantez içinde ve listedeki gibi aynen yaz.\n\
+         - Listede olmayan yer tutucu yazma. Listede olmayan bir şeyden (marka, mağaza, \
+         kira tarihi, müşteri) söz etmen gerekirse süslü parantez kullanma, düz yaz: \
+         \"mağaza\", \"ayın beşi\", \"müşterimiz\".\n\
+         - Türkçe ekleri kesme işaretiyle ekle: {{{first}}}'in, {{{first}}}'e. Ek, yerine \
+         gelecek değere uymalı.\n\
+         - Hitap ve alan adları yer tutucunun dışında kalır{person}.\n"
+    )
+}
+
+/// Belge planından LLM mesajları. Mesajlarda yalnızca planın kendi yer
+/// tutucuları geçer; varlıksız planda yer tutucudan hiç söz edilmez.
 #[must_use]
 pub fn messages(spec: &DocSpec, scenarios: &Scenarios) -> Vec<Message> {
     let domain = scenarios.domains.get(&spec.domain);
@@ -98,15 +119,18 @@ pub fn messages(spec: &DocSpec, scenarios: &Scenarios) -> Vec<Message> {
         .and_then(|d| d.scenarios.get(spec.scenario))
         .map_or("serbest konu", String::as_str);
     let mut user = format!("Metin türü: {description}.\nKonu: {scenario}.\n");
-    if spec.entities.is_empty() {
-        user.push_str("Bu metinde hiçbir kişisel veri olmasın; yer tutucu kullanma.\n");
-    } else {
-        user.push_str("Yer tutucular:\n");
+    if let Some(first) = spec.entities.first() {
+        user.push_str("Kişisel veriyi yalnızca şu yer tutucularla yaz:\n");
         for e in &spec.entities {
             user.push_str(&describe(e, spec));
             user.push('\n');
         }
-        user.push_str("Her yer tutucuyu bir kez kullan.\n");
+        user.push_str(&rules(spec, &first.key));
+    } else {
+        user.push_str(
+            "Bu metinde hiçbir kişisel veri olmasın; kişilerden \"annem\", \"müşteri\", \
+             \"komşum\" gibi sözcüklerle söz et.\n",
+        );
     }
     user.push_str(length_hint(spec.domain));
     vec![Message::system(SYSTEM_PROMPT.trim()), Message::user(user)]
@@ -128,6 +152,25 @@ mod tests {
                 assert!(user.contains(&format!("{{{}}}", e.key)), "{user}");
                 if let Some(v) = &e.preset {
                     assert!(user.contains(v.as_str()), "{user}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn prompt_names_only_planned_placeholders() {
+        let s = Scenarios::embedded();
+        for seed in 0..300 {
+            let p = plan(seed, &s);
+            let keys: Vec<&str> = p.entities.iter().map(|e| e.key.as_str()).collect();
+            for m in messages(&p, &s) {
+                let c = &m.content;
+                if keys.is_empty() {
+                    assert!(!c.contains('{') && !c.contains("yer tutucu"), "{c}");
+                }
+                for part in c.split('{').skip(1) {
+                    let name = part.split_once('}').map_or(part, |(n, _)| n);
+                    assert!(keys.contains(&name), "{name}: {c}");
                 }
             }
         }
