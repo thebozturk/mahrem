@@ -50,31 +50,32 @@ pub fn clean(raw: &str) -> String {
     s.replace("\r\n", "\n").nfc().collect()
 }
 
-/// Metni parçalara ayırır. Ret gerekçesi kısa ve sabittir.
+/// Metni parçalara ayırır. Ret gerekçesi kısadır; bilinmeyen ya da eksik yer
+/// tutucuda yalnızca yer tutucunun adı eklenir, metin değil.
 ///
 /// # Errors
 ///
 /// Bozuk süslü parantez, bilinmeyen ya da eksik yer tutucu.
-pub fn parse(text: &str, keys: &[String]) -> Result<Vec<Piece>, &'static str> {
+pub fn parse(text: &str, keys: &[String]) -> Result<Vec<Piece>, String> {
     let folded: Vec<(String, &String)> = keys.iter().map(|k| (fold(k), k)).collect();
     let mut pieces = Vec::new();
     let mut seen = vec![false; keys.len()];
     let mut rest = text;
     while let Some(open) = rest.find(['{', '}']) {
         if rest[open..].starts_with('}') {
-            return Err("bozuk-yer-tutucu");
+            return Err("bozuk-yer-tutucu".into());
         }
         let after = &rest[open + 1..];
         let close = after.find('}').ok_or("bozuk-yer-tutucu")?;
         let inner = &after[..close];
         if inner.contains('{') || inner.chars().count() > 40 {
-            return Err("bozuk-yer-tutucu");
+            return Err("bozuk-yer-tutucu".into());
         }
         let f = fold(inner);
         let i = folded
             .iter()
             .position(|(k, _)| *k == f)
-            .ok_or("bilinmeyen-yer-tutucu")?;
+            .ok_or_else(|| format!("bilinmeyen-yer-tutucu {}", inner.trim()))?;
         seen[i] = true;
         if open > 0 {
             pieces.push(Piece::Text(rest[..open].to_owned()));
@@ -85,8 +86,14 @@ pub fn parse(text: &str, keys: &[String]) -> Result<Vec<Piece>, &'static str> {
     if !rest.is_empty() {
         pieces.push(Piece::Text(rest.to_owned()));
     }
-    if seen.iter().any(|s| !s) {
-        return Err("eksik-yer-tutucu");
+    let missing: Vec<&str> = keys
+        .iter()
+        .zip(&seen)
+        .filter(|(_, s)| !**s)
+        .map(|(k, _)| k.as_str())
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!("eksik-yer-tutucu {}", missing.join(",")));
     }
     Ok(pieces)
 }
@@ -135,11 +142,13 @@ mod tests {
 
     #[test]
     fn rejects_bad_templates() {
-        let k = keys(&["KİŞİ_1"]);
-        assert_eq!(parse("Merhaba", &k), Err("eksik-yer-tutucu"));
-        assert_eq!(parse("{KİŞİ_1} {AD}", &k), Err("bilinmeyen-yer-tutucu"));
-        assert_eq!(parse("{KİŞİ_1", &k), Err("bozuk-yer-tutucu"));
-        assert_eq!(parse("{KİŞİ_1} }", &k), Err("bozuk-yer-tutucu"));
+        let k = keys(&["KİŞİ_1", "TELEFON_1"]);
+        let err = |t: &str| parse(t, &k).unwrap_err();
+        assert_eq!(err("Merhaba"), "eksik-yer-tutucu KİŞİ_1,TELEFON_1");
+        assert_eq!(err("{TELEFON_1}"), "eksik-yer-tutucu KİŞİ_1");
+        assert_eq!(err("{KİŞİ_1} { Ad }"), "bilinmeyen-yer-tutucu Ad");
+        assert_eq!(err("{KİŞİ_1"), "bozuk-yer-tutucu");
+        assert_eq!(err("{KİŞİ_1} }"), "bozuk-yer-tutucu");
         assert!(parse("Kimse yok.", &[]).is_ok());
     }
 

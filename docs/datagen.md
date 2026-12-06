@@ -53,7 +53,7 @@ mahrem-datagen run deneme.toml --out runs/deneme
 
 - Kesilirse (Ctrl-C, çökme) aynı komut kaldığı yerden sürer.
 - Aynı çıktı dizini başka bir planla ya da başka bir modelle sürdürülemez.
-- Komut sonunda kabul, ret ve ret gerekçeleri yazılır.
+- Komut sonunda kabul, ret ve ret gerekçeleri yazılır. Bilinmeyen ya da eksik yer tutucuda gerekçeye yer tutucunun adı eklenir (`bilinmeyen-yer-tutucu TARİH_1`); metin saklanmaz.
 - İlerleme logları saniyedeki token sayısını gösterir.
 - Köken kaydına (`run.json`) planın tohumu değil, yalnızca SHA-256 özeti (`seed_sha256`) yazılır.
 

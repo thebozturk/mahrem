@@ -110,7 +110,7 @@ pub fn fill_doc(
     }
     entities.sort_by_key(|e| usize::from(e.label != Label::Person));
     let keys: Vec<String> = entities.iter().map(|e| e.key.clone()).collect();
-    let pieces = parse(&text, &keys).map_err(str::to_owned)?;
+    let pieces = parse(&text, &keys)?;
     if let Some(reason) = leak(&pieces) {
         return Err(reason.into());
     }

@@ -114,7 +114,7 @@ async fn generate_build_and_blind() {
         summary
             .reject_reasons
             .iter()
-            .any(|(r, _)| r == "eksik-yer-tutucu"),
+            .any(|(r, _)| r.starts_with("eksik-yer-tutucu ")),
         "{:?}",
         summary.reject_reasons
     );
