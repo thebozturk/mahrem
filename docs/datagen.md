@@ -68,7 +68,7 @@ Denemede tohum serbest bir metindir. Altın sette ise plan tohumu ve bölme tohu
 
 ## Elle yazılmış belgeler
 
-Altın set kompozisyonu her bölümde elle yazılmış belgeler ister. Metinler yer tutucuyla yazılır, satır başına bir JSON nesnesi olarak:
+Altın set kompozisyonu v1'den itibaren her bölümde elle yazılmış belgeler ister; v0'da yoktur ([0015](decisions/0015-v0-elle-yazilmis-belge-yok.md)). Metinler yer tutucuyla yazılır, satır başına bir JSON nesnesi olarak:
 
 ```json
 {"id": "hw-001", "domain": "chat", "text": "Kızım {KİŞİ_1}'in {SAĞLIK_1}'ı var, {TELEFON_1}'dan ulaşabilirsiniz.", "child": ["KİŞİ_1"], "values": {"SAĞLIK_1": "astım"}}

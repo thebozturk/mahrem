@@ -336,11 +336,8 @@ mod tests {
                 }
             })
             .collect();
-        let mut c =
-            Composition::from_json(include_str!("../../../docs/gold-set/composition-v0.json"))
-                .unwrap();
-        // Elle yazılmış belgeler üretimden gelmez; ayrı eklenir.
-        c.min_handwritten_share = 0.0;
+        let c = Composition::from_json(include_str!("../../../docs/gold-set/composition-v0.json"))
+            .unwrap();
         // Plan 650 belge; hedef 500 belge üzerinden, bu yüzden sayıları ölçekle.
         let stats = Stats::from_records(&records);
         let deviations = c.check(&stats);
