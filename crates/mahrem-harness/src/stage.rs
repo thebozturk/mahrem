@@ -17,7 +17,7 @@ pub enum StageError {
     #[error("geçici hata: {0}")]
     Retryable(BoxError),
     /// Örnek reddedildi (örneğin üretilen metin kontrolden geçmedi). Gerekçe
-    /// kaydedilir ve gruplanarak raporlanır; kısa ve sabit tutulmalı
+    /// kaydedilir ve aynı gerekçeler gruplanarak raporlanır; kısa tutulmalı
     /// (`"json-gecersiz"`, `"span-kaydi"` …). Örnek yeniden çalıştırılmaz.
     #[error("reddedildi: {reason}")]
     Reject {
