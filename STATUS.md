@@ -10,7 +10,9 @@ Son güncelleme: 2026-12-06
 
 ## Son biten
 
-- Altın set v0'ın plan ve bölme tohumunun SHA-256 özetleri `build`'den önce yayımlandı ([taahhüt](docs/gold-set/composition.md#commitments))
+- Altın set v0: LLM'in yazdığı bölüm üretildi, 1.400 örnekten 1.284'ü kabul edildi (ret %8)
+  - Ön `build`: iki bölüm de 500 belgenin üstünde, tekrar yok, her etiket en az 10 span
+  - Plan ve bölme tohumunun SHA-256 özetleri `build`'den önce yayımlandı ([taahhüt](docs/gold-set/composition.md#commitments))
 - Veri üretimi: prompt yer tutucunun yerine yalnızca değerin geldiğini, "adres", "numara" gibi sözcüklerin ve eklerinin dışarıda kaldığını söyler (`{E_POSTA_1} adresine`); model yer tutucuyu "adres" gibi çekiyordu (`'e`, `'den`, `'ime`). Ek örneği yalnızca kişi adıyla verilir
 - Veri üretimi: `ek-uyumsuz` gerekçesi yer tutucuyu ve eki yazar; eke uyan değer metinde zaten geçiyorsa `deger-cakismasi` ayrı sayılır. Prompt'un son satırı planın bütün yer tutucularını yeniden sayar
 - Üretim prompt'unda yalnızca planın kendi yer tutucuları geçer: yer tutucu kuralları system prompt'tan kullanıcı mesajına taşındı, sabit örnek adlar (`{KİŞİ_1}`) kalktı; yer tutucusuz planda yer tutucudan söz edilmez
@@ -25,15 +27,20 @@ Son güncelleme: 2026-12-06
 
 ## Sıradaki
 
-1. Altın set v0: LLM'in yazdığı bölüm ayrı makinede üretiliyor (1.400 örneklik plan); iki tohumun özeti [taahhüt edildi](docs/gold-set/composition.md#commitments). `build` elle yazılmış belgeleri bekliyor
-2. Elle yazılmış belgeler: her bölüm için en az 50 (proje sahibi yazar)
+1. Elle yazılmış belgeler: toplam 180 civarı, proje sahibi yazar
+   - Kural her bölümde en az %10 istiyor: açık bölümde en az 76, kapalıda en az 67. Belgeler bölümlere tek tek rastgele düşer
+   - Log ve Form ağırlıklı, müşteri hizmetleri az olmalı; kapalı bölümdeki metin türü sapmalarını bunlar kapatır
+2. Altın set v0 `build`
+   - Açık bölümde müşteri hizmetlerinin payı hedefin altında kalacak (%20–21, hedef %25–35); sapma kabul edildi, raporda gerekçesiyle yazılır
+   - Bölme senaryo grubuyla yapıldığı için ek üretim bu sapmayı düzeltmez: aynı senaryodan çıkan belge aynı bölüme düşer
 3. İlk açık rapor: altın set v0 gelince `mahrem-bench` ile açık ve kapalı bölüm
 4. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler; uyuşmazlıkta yerel LLM; Argilla
 
 ## Yarım kalan iş
 
-Altın set v0: LLM'in yazdığı bölüm üretiliyor. Elle yazılmış belgeler ve ardından `build` (bölme, kompozisyon raporu) bekleniyor.
+Altın set v0: LLM'in yazdığı bölüm hazır. Elle yazılmış belgeler ve ardından `build` (bölme, kompozisyon raporu) bekleniyor.
 
 ## Açık sorular
 
+- Metin türü başına senaryo az olunca (müşteri hizmetlerinde 16) türlerin payı iki bölüme dengesiz dağılıyor. Bölüm başına 1.000 belgeye çıkarken senaryo sayısı artırılmalı mı?
 - `mahrem-llm` yalnızca `http` konuşuyor. TLS ilk uzak uçla (gateway) gelecek; `reqwest`'in TLS kökleri CDLA-Permissive-2.0 lisanslı, izin listesinde değil.
