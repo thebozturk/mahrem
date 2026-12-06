@@ -7,7 +7,7 @@ use mahrem_llm::Message;
 use crate::spec::{DocSpec, Entity, SYSTEM_PROMPT, Scenarios};
 
 /// Prompt kurgusunun sürümü; değişince şablon özeti değişir.
-pub const PROMPT_VERSION: &str = "2";
+pub const PROMPT_VERSION: &str = "3";
 
 fn describe(e: &Entity, spec: &DocSpec) -> String {
     use Label as L;
@@ -133,6 +133,17 @@ pub fn messages(spec: &DocSpec, scenarios: &Scenarios) -> Vec<Message> {
         );
     }
     user.push_str(length_hint(spec.domain));
+    if !spec.entities.is_empty() {
+        // Uzun listede model yer tutucu atlıyor; son satır listeyi yeniden sayar.
+        let all: Vec<String> = spec
+            .entities
+            .iter()
+            .map(|e| format!("{{{}}}", e.key))
+            .collect();
+        user.push_str("\nMetinde şu yer tutucuların hepsi geçmeli: ");
+        user.push_str(&all.join(", "));
+        user.push('.');
+    }
     vec![Message::system(SYSTEM_PROMPT.trim()), Message::user(user)]
 }
 
@@ -148,8 +159,10 @@ mod tests {
             let p = plan(seed, &s);
             let msgs = messages(&p, &s);
             let user = &msgs[1].content;
+            let last = user.lines().last().unwrap_or_default();
             for e in &p.entities {
-                assert!(user.contains(&format!("{{{}}}", e.key)), "{user}");
+                assert!(user.contains(&format!("- {{{}}}: ", e.key)), "{user}");
+                assert!(last.contains(&format!("{{{}}}", e.key)), "{user}");
                 if let Some(v) = &e.preset {
                     assert!(user.contains(v.as_str()), "{user}");
                 }

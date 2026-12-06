@@ -143,13 +143,15 @@ fn candidate(
 ///
 /// # Errors
 ///
-/// Eklere uyan değer bulunamazsa `ek-uyumsuz`.
+/// Eklere uyan değer bulunamazsa `ek-uyumsuz <ANAHTAR> <ek,ek>`; eklere uyan
+/// değer metinde ya da başka bir yer tutucuda zaten geçiyorsa
+/// `deger-cakismasi <ANAHTAR>`. Metin yazılmaz.
 pub fn fill(
     entities: &[Entity],
     pieces: &[Piece],
     fc: FillContext,
     rng: &mut Rng,
-) -> Result<Vec<Seg>, &'static str> {
+) -> Result<Vec<Seg>, String> {
     let ctx = context(pieces);
     let plain: String = pieces
         .iter()
@@ -173,17 +175,27 @@ pub fn fill(
         };
         let tries = if e.preset.is_some() { 1 } else { TRIES };
         let mut found = None;
+        let mut only_clash = false;
         for _ in 0..tries {
             let v = candidate(e, slot, fc, first_of_kind, first_person.as_deref(), rng);
             let lower = to_lowercase_tr(&v);
             let clashes = (v.chars().count() >= 3 && plain.contains(&lower))
                 || values.values().any(|x| to_lowercase_tr(x) == lower);
-            if !clashes && slot.suffixes.iter().all(|s| fits(&v, s)) {
-                found = Some(v);
-                break;
+            if slot.suffixes.iter().all(|s| fits(&v, s)) {
+                if !clashes {
+                    found = Some(v);
+                    break;
+                }
+                only_clash = true;
             }
         }
-        let v = found.ok_or("ek-uyumsuz")?;
+        let v = found.ok_or_else(|| {
+            if only_clash {
+                format!("deger-cakismasi {}", e.key)
+            } else {
+                format!("ek-uyumsuz {} {}", e.key, slot.suffixes.join(","))
+            }
+        })?;
         if e.label == Label::Person && first_person.is_none() && v.contains(' ') {
             first_person = Some(v.clone());
         }
@@ -253,6 +265,19 @@ mod tests {
     fn preset_that_does_not_fit_is_rejected() {
         let es = vec![ent(Label::Health, "SAĞLIK_1", false, Some("astım"))];
         let pieces = parse("{SAĞLIK_1}'e yakalandım", &["SAĞLIK_1".to_owned()]).unwrap();
-        assert_eq!(fill(&es, &pieces, FC, &mut Rng::new(1)), Err("ek-uyumsuz"));
+        assert_eq!(
+            fill(&es, &pieces, FC, &mut Rng::new(1)),
+            Err("ek-uyumsuz SAĞLIK_1 e".into())
+        );
+    }
+
+    #[test]
+    fn preset_already_in_text_is_a_clash() {
+        let es = vec![ent(Label::Health, "SAĞLIK_1", false, Some("astım"))];
+        let pieces = parse("Astım yüzünden {SAĞLIK_1} ilacı", &["SAĞLIK_1".to_owned()]).unwrap();
+        assert_eq!(
+            fill(&es, &pieces, FC, &mut Rng::new(1)),
+            Err("deger-cakismasi SAĞLIK_1".into())
+        );
     }
 }

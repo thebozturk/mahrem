@@ -118,7 +118,7 @@ pub fn fill_doc(
         domain: doc.domain,
         hard_case: None,
     };
-    let segs = fill(&entities, &pieces, fc, &mut rng).map_err(str::to_owned)?;
+    let segs = fill(&entities, &pieces, fc, &mut rng)?;
     record(
         &doc.id,
         &segs,
