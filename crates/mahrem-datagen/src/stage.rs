@@ -7,7 +7,7 @@ use mahrem_dataset::{GoldRecord, Source};
 use mahrem_harness::{Item, Stage, StageError};
 use mahrem_llm::{ChatRequest, Client, ClientConfig, LlmError};
 
-use crate::check::leak;
+use crate::check::{foreign_script, leak};
 use crate::doc::{RecordMeta, record};
 use crate::fill::{FillContext, fill};
 use crate::hard;
@@ -36,6 +36,9 @@ pub fn build_record(
     let pieces = parse(&text, &keys)?;
     if let Some(reason) = leak(&pieces) {
         return Err(reason.into());
+    }
+    if foreign_script(&text) {
+        return Err("yabanci-alfabe".into());
     }
     let mut rng = Rng::new(seed);
     let fc = FillContext {
