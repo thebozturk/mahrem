@@ -22,5 +22,5 @@
   "min_high_risk_documents": 150,
   "min_child_spans": 20,
   "min_hard_case_share": 0.15,
-  "min_handwritten_share": 0.10
+  "min_handwritten_share": 0.0
 }

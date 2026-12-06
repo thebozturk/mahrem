@@ -10,8 +10,10 @@ Son güncelleme: 2026-12-06
 
 ## Son biten
 
-- Altın set v0: LLM'in yazdığı bölüm üretildi, 1.400 örnekten 1.284'ü kabul edildi (ret %8)
-  - Ön `build`: iki bölüm de 500 belgenin üstünde, tekrar yok, her etiket en az 10 span
+- Altın set v0 kuruldu: açık bölüm 681, kapalı 603 belge; tekrar yok, her etiket en az 10 span
+  - Kapalı bölümün SHA-256 özeti: `ccbc3ab1c5e20c321dd10601e31b6a375af15a074ebe374a5da272df3fb53751`
+  - LLM'in yazdığı 1.400 örnekten 1.284'ü kabul edildi (ret %8)
+  - Elle yazılmış belge yok ([karar 0015](docs/decisions/0015-v0-elle-yazilmis-belge-yok.md)). Dört metin türü sapması kabul edildi: müşteri hizmetleri açıkta %22, kapalıda %37,5; kapalıda Form %4,6, Log %1,8. Bölme senaryo grubuyla yapıldığı için ek üretim bunları düzeltmez
   - Plan ve bölme tohumunun SHA-256 özetleri `build`'den önce yayımlandı ([taahhüt](docs/gold-set/composition.md#commitments))
 - Veri üretimi: prompt yer tutucunun yerine yalnızca değerin geldiğini, "adres", "numara" gibi sözcüklerin ve eklerinin dışarıda kaldığını söyler (`{E_POSTA_1} adresine`); model yer tutucuyu "adres" gibi çekiyordu (`'e`, `'den`, `'ime`). Ek örneği yalnızca kişi adıyla verilir
 - Veri üretimi: `ek-uyumsuz` gerekçesi yer tutucuyu ve eki yazar; eke uyan değer metinde zaten geçiyorsa `deger-cakismasi` ayrı sayılır. Prompt'un son satırı planın bütün yer tutucularını yeniden sayar
@@ -27,18 +29,13 @@ Son güncelleme: 2026-12-06
 
 ## Sıradaki
 
-1. Elle yazılmış belgeler: toplam 180 civarı, proje sahibi yazar
-   - Kural her bölümde en az %10 istiyor: açık bölümde en az 76, kapalıda en az 67. Belgeler bölümlere tek tek rastgele düşer
-   - Log ve Form ağırlıklı, müşteri hizmetleri az olmalı; kapalı bölümdeki metin türü sapmalarını bunlar kapatır
-2. Altın set v0 `build`
-   - Açık bölümde müşteri hizmetlerinin payı hedefin altında kalacak (%20–21, hedef %25–35); sapma kabul edildi, raporda gerekçesiyle yazılır
-   - Bölme senaryo grubuyla yapıldığı için ek üretim bu sapmayı düzeltmez: aynı senaryodan çıkan belge aynı bölüme düşer
-3. İlk açık rapor: altın set v0 gelince `mahrem-bench` ile açık ve kapalı bölüm
-4. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler; uyuşmazlıkta yerel LLM; Argilla
+1. Altın set v0 açık bölümü: proje sahibi okur ve onaylar, ardından `datasets/gold-v0/` altına sapmaların gerekçesiyle girer. Kapalı bölüm repoya girmez, yedeklenir
+2. İlk açık rapor: `mahrem-bench` ile açık ve kapalı bölüm
+3. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler; uyuşmazlıkta yerel LLM; Argilla
 
 ## Yarım kalan iş
 
-Altın set v0: LLM'in yazdığı bölüm hazır. Elle yazılmış belgeler ve ardından `build` (bölme, kompozisyon raporu) bekleniyor.
+Altın set v0 kuruldu; açık bölüm insan onayını bekliyor.
 
 ## Açık sorular
 

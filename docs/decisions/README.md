@@ -59,3 +59,4 @@ Bu karar neyi kolaylaştırır, neyi zorlaştırır?
 | [0012](0012-benchmark-metrikleri.md) | Benchmark metrikleri: sızıntı etiketten bağımsız, payda kişisel veri içeren belgeler |
 | [0013](0013-yayin-akisi.md) | Yayın akışı: etiketle tetiklenir, onaylı ortamda, anahtarsız |
 | [0014](0014-tohumlarin-gizliligi.md) | Plan ve bölme tohumları kapalı bölüm açılana kadar gizli; yalnızca özetleri yayımlanır |
+| [0015](0015-v0-elle-yazilmis-belge-yok.md) | Altın set v0'da elle yazılmış belge yoktur; v1'de en az %10 |

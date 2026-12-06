@@ -35,7 +35,7 @@ The high-risk target (≥ 99% leak-free) needs more. To show that the rate is ab
 | `min_high_risk_documents` | Minimum documents with at least one high-risk span | See *Size* |
 | `min_child_spans` | Minimum spans with `child: true` | Children's data is reported separately |
 | `min_hard_case_share` | Minimum share of documents with at least one hard case | Irregular writing is common in real messages |
-| `min_handwritten_share` | Minimum share of hand-written documents | Generated text alone has its own regularities |
+| `min_handwritten_share` | Minimum share of hand-written documents | Generated text alone has its own regularities. 0 in v0, at least 0.10 from v1 ([0015](../decisions/0015-v0-elle-yazilmis-belge-yok.md)) |
 
 About 20% of documents contain no personal data (the `0` bucket), so false alarms are measured too.
 
