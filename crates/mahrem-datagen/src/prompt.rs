@@ -7,7 +7,7 @@ use mahrem_llm::Message;
 use crate::spec::{DocSpec, Entity, SYSTEM_PROMPT, Scenarios};
 
 /// Prompt kurgusunun sürümü; değişince şablon özeti değişir.
-pub const PROMPT_VERSION: &str = "3";
+pub const PROMPT_VERSION: &str = "4";
 
 fn describe(e: &Entity, spec: &DocSpec) -> String {
     use Label as L;
@@ -43,7 +43,8 @@ fn describe(e: &Entity, spec: &DocSpec) -> String {
         L::Iban => "IBAN".into(),
         L::CardNumber => "kredi kartı numarasının tamamı".into(),
         L::Phone => "telefon numarası".into(),
-        L::Email => "e-posta adresi".into(),
+        // Üreticinin bütün alan adları ".com"; "'e", "'den" gibi ince ekler hiçbir değere uymuyordu.
+        L::Email => "e-posta adresi; .com ile biter, ek getirirsen 'a, 'dan, 'dur gibi yaz".into(),
         L::Passport => "pasaport numarası".into(),
         L::DriverLicense => "sürücü belgesi numarası".into(),
         L::SgkNumber => "SGK sicil numarası".into(),
@@ -167,6 +168,16 @@ mod tests {
                     assert!(user.contains(v.as_str()), "{user}");
                 }
             }
+        }
+    }
+
+    /// E-posta tanımı ".com ile biter" diyor; üretici başka bir alan adı
+    /// eklerse tanım da değişmeli.
+    #[test]
+    fn generated_emails_end_with_com() {
+        for seed in 0..500 {
+            let e = mahrem_core::fake::email(&mut mahrem_core::fake::Rng::new(seed), None);
+            assert_eq!(e.rsplit('.').next(), Some("com"), "{e}");
         }
     }
 
