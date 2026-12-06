@@ -7,7 +7,7 @@ use mahrem_llm::Message;
 use crate::spec::{DocSpec, Entity, SYSTEM_PROMPT, Scenarios};
 
 /// Prompt kurgusunun sürümü; değişince şablon özeti değişir.
-pub const PROMPT_VERSION: &str = "4";
+pub const PROMPT_VERSION: &str = "5";
 
 fn describe(e: &Entity, spec: &DocSpec) -> String {
     use Label as L;
@@ -43,8 +43,13 @@ fn describe(e: &Entity, spec: &DocSpec) -> String {
         L::Iban => "IBAN".into(),
         L::CardNumber => "kredi kartı numarasının tamamı".into(),
         L::Phone => "telefon numarası".into(),
-        // Üreticinin bütün alan adları ".com"; "'e", "'den" gibi ince ekler hiçbir değere uymuyordu.
-        L::Email => "e-posta adresi; .com ile biter, ek getirirsen 'a, 'dan, 'dur gibi yaz".into(),
+        // Model yer tutucuyu "adres" sözcüğü gibi çekiyordu ("'e", "'den", "'ime");
+        // üreticinin bütün alan adları ".com" olduğundan bu ekler hiçbir değere uymaz.
+        L::Email => format!(
+            "e-posta adresinin kendisi, .com ile biter; \"adres\" sözcüğü ve eki dışarıda \
+             kalır: \"{{{}}} adresine\"",
+            e.key
+        ),
         L::Passport => "pasaport numarası".into(),
         L::DriverLicense => "sürücü belgesi numarası".into(),
         L::SgkNumber => "SGK sicil numarası".into(),
@@ -91,22 +96,31 @@ fn length_hint(domain: Domain) -> &'static str {
 }
 
 /// Yer tutucu kuralları. Örnekler planın kendi anahtarlarıyla yazılır: sabit
-/// bir örnek ad (`{KİŞİ_1}`) o adı içermeyen planda kopyalanıyordu.
-fn rules(spec: &DocSpec, first: &str) -> String {
-    let person = spec
+/// bir örnek ad (`{KİŞİ_1}`) o adı içermeyen planda kopyalanıyordu. Ek ve
+/// hitap örneği yalnızca kişi adıyla verilir; e-posta ya da numarada örnek ek
+/// (`{E_POSTA_1}'e`) değere uymayabilir.
+fn rules(spec: &DocSpec) -> String {
+    let (suffix, honorific) = spec
         .entities
         .iter()
         .find(|e| e.label == Label::Person && !e.child)
-        .map_or(String::new(), |p| format!(": \"Sayın {{{}}}\"", p.key));
+        .map_or((String::new(), String::new()), |p| {
+            let k = &p.key;
+            (
+                format!(": {{{k}}}'in, {{{k}}}'e"),
+                format!(": \"Sayın {{{k}}}\""),
+            )
+        });
     format!(
         "Yer tutucu kuralları:\n\
          - Her yer tutucuyu bir kez, süslü parantez içinde ve listedeki gibi aynen yaz.\n\
          - Listede olmayan yer tutucu yazma. Listede olmayan bir şeyden (marka, mağaza, \
          kira tarihi, müşteri) söz etmen gerekirse süslü parantez kullanma, düz yaz: \
          \"mağaza\", \"ayın beşi\", \"müşterimiz\".\n\
-         - Türkçe ekleri kesme işaretiyle ekle: {{{first}}}'in, {{{first}}}'e. Ek, yerine \
-         gelecek değere uymalı.\n\
-         - Hitap ve alan adları yer tutucunun dışında kalır{person}.\n"
+         - Yer tutucunun yerine yalnızca değerin kendisi gelir. \"adres\", \"numara\" gibi \
+         sözcükler ve ekleri yer tutucunun dışında kalır: \"… adresime\", \"… numarasını\".\n\
+         - Türkçe ekleri kesme işaretiyle ekle{suffix}. Ek, yerine gelecek değere uymalı.\n\
+         - Hitap ve alan adları yer tutucunun dışında kalır{honorific}.\n"
     )
 }
 
@@ -120,18 +134,18 @@ pub fn messages(spec: &DocSpec, scenarios: &Scenarios) -> Vec<Message> {
         .and_then(|d| d.scenarios.get(spec.scenario))
         .map_or("serbest konu", String::as_str);
     let mut user = format!("Metin türü: {description}.\nKonu: {scenario}.\n");
-    if let Some(first) = spec.entities.first() {
+    if spec.entities.is_empty() {
+        user.push_str(
+            "Bu metinde hiçbir kişisel veri olmasın; kişilerden \"annem\", \"müşteri\", \
+             \"komşum\" gibi sözcüklerle söz et.\n",
+        );
+    } else {
         user.push_str("Kişisel veriyi yalnızca şu yer tutucularla yaz:\n");
         for e in &spec.entities {
             user.push_str(&describe(e, spec));
             user.push('\n');
         }
-        user.push_str(&rules(spec, &first.key));
-    } else {
-        user.push_str(
-            "Bu metinde hiçbir kişisel veri olmasın; kişilerden \"annem\", \"müşteri\", \
-             \"komşum\" gibi sözcüklerle söz et.\n",
-        );
+        user.push_str(&rules(spec));
     }
     user.push_str(length_hint(spec.domain));
     if !spec.entities.is_empty() {
