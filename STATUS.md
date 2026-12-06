@@ -2,7 +2,7 @@
 
 Bu dosya "nerede kaldık" sorusunun cevabıdır. Kısa kalır ve her iş bitiminde üzerine yazılır; geçmiş `git log`'dadır, büyük plan [ROADMAP.md](ROADMAP.md)'dedir.
 
-Son güncelleme: 2026-12-06
+Son güncelleme: 2026-12-07
 
 ## Aşama
 
@@ -10,9 +10,8 @@ Son güncelleme: 2026-12-06
 
 ## Son biten
 
-- Altın set v0 kuruldu: açık bölüm 681, kapalı 603 belge; tekrar yok, her etiket en az 10 span
-  - Kapalı bölümün SHA-256 özeti: `ccbc3ab1c5e20c321dd10601e31b6a375af15a074ebe374a5da272df3fb53751`
-  - LLM'in yazdığı 1.400 örnekten 1.284'ü kabul edildi (ret %8)
+- Sahte e-posta adresleri yalnızca `example.com` alan adında üretilir ([karar 0016](docs/decisions/0016-sahte-eposta-example-com.md)): addan türeyen adres gerçek bir sağlayıcıda birine ait olabilir ve açık bölümde özel nitelikli veriyle yan yana yayımlanacaktı
+- Altın set v0'ın ilk `build`'i (açık 681, kapalı 603 belge; LLM'in yazdığı 1.400 örnekten 1.284'ü kabul) bu yüzden geri çekildi; kapalı bölüm özeti `ccbc3ab1…` geçersiz
   - Elle yazılmış belge yok ([karar 0015](docs/decisions/0015-v0-elle-yazilmis-belge-yok.md)). Dört metin türü sapması kabul edildi: müşteri hizmetleri açıkta %22, kapalıda %37,5; kapalıda Form %4,6, Log %1,8. Bölme senaryo grubuyla yapıldığı için ek üretim bunları düzeltmez
   - Plan ve bölme tohumunun SHA-256 özetleri `build`'den önce yayımlandı ([taahhüt](docs/gold-set/composition.md#commitments))
 - Veri üretimi: prompt yer tutucunun yerine yalnızca değerin geldiğini, "adres", "numara" gibi sözcüklerin ve eklerinin dışarıda kaldığını söyler (`{E_POSTA_1} adresine`); model yer tutucuyu "adres" gibi çekiyordu (`'e`, `'den`, `'ime`). Ek örneği yalnızca kişi adıyla verilir
@@ -29,13 +28,14 @@ Son güncelleme: 2026-12-06
 
 ## Sıradaki
 
-1. Altın set v0 açık bölümü: proje sahibi okur ve onaylar, ardından `datasets/gold-v0/` altına sapmaların gerekçesiyle girer. Kapalı bölüm repoya girmez, yedeklenir
-2. İlk açık rapor: `mahrem-bench` ile açık ve kapalı bölüm
-3. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler; uyuşmazlıkta yerel LLM; Argilla
+1. Altın set v0 yeniden üretimi: aynı plan ve bölme tohumuyla; yayımlanan tohum özetleri geçerli kalır
+2. Altın set v0 açık bölümü: proje sahibinin onayıyla `datasets/gold-v0/` altına sapmaların gerekçesiyle girer. Kapalı bölüm repoya girmez, yedeklenir
+3. İlk açık rapor: `mahrem-bench` ile açık ve kapalı bölüm
+4. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler; uyuşmazlıkta yerel LLM; Argilla
 
 ## Yarım kalan iş
 
-Altın set v0 kuruldu; açık bölüm insan onayını bekliyor.
+Altın set v0 `example.com` e-postalarıyla yeniden üretiliyor ([karar 0016](docs/decisions/0016-sahte-eposta-example-com.md)).
 
 ## Açık sorular
 

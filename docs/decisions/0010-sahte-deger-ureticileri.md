@@ -1,6 +1,6 @@
 # 0010: Sahte değer üreticileri çekirdekte, listeler bu projede yazıldı
 
-Durum: kabul edildi
+Durum: kabul edildi; e-posta alan adları için yerini [0016](0016-sahte-eposta-example-com.md) aldı
 Tarih: 2026-11-18
 
 ## Bağlam

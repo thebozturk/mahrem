@@ -1,5 +1,5 @@
 use super::Rng;
-use super::data::{AMBIGUOUS, FEMALE, MAIL_DOMAINS, MALE, SURNAMES, UNISEX};
+use super::data::{AMBIGUOUS, FEMALE, MALE, SURNAMES, UNISEX};
 use crate::case::to_lowercase_tr;
 
 /// Kişinin cinsiyeti; "Bey" ve "Hanım" gibi hitaplarla uyum için.
@@ -121,9 +121,11 @@ pub fn username(rng: &mut Rng, name: Option<&str>) -> String {
 }
 
 /// E-posta adresi. `name` verilirse adres o addan türetilir.
+///
+/// Alan adı hep `example.com`'dur (RFC 2606): addan türeyen bir adres gerçek
+/// bir sağlayıcıda birine ait olabilir. Gerekçe: `docs/decisions/0016-sahte-eposta-example-com.md`.
 pub fn email(rng: &mut Rng, name: Option<&str>) -> String {
-    let local = handle(rng, name);
-    format!("{local}@{}", rng.pick(MAIL_DOMAINS))
+    format!("{}@example.com", handle(rng, name))
 }
 
 #[cfg(test)]
@@ -147,6 +149,7 @@ mod tests {
             let mut rng = Rng::new(seed);
             let e = email(&mut rng, Some("Çağrı Öztürk"));
             assert!(e.is_ascii() && e.matches('@').count() == 1, "{e}");
+            assert!(e.ends_with("@example.com"), "{e}");
             let u = username(&mut rng, None);
             assert!(u.is_ascii() && !u.contains(' '), "{u}");
         }
