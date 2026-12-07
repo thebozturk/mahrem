@@ -10,6 +10,10 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- [Aday modeller altın set v0'da ölçüldü](reports/candidates-gold-v0/README.md): yedi hazır model, tek başına ve yapısal tanıyıcılarla birlikte; bütün etiketlerde sızıntısız belge oranı. Adaptör: `tools/candidates/predict.py`
+  - En iyi tek aday GLiNER2.5 KVKK TR (newmindai): yapısal tanıyıcılarla kapalı bölümde %49,8. BERTurk KVKK NER (btniq) ile birlikte %65,0; Kapı 2 %80 istiyor
+  - İngilizce ya da Türkçesiz çok dilli modeller (OpenAI Privacy Filter, GLiNER2-PII) %23–28'de; Presidio'nun varsayılan kurulumu Türkçe sözcükleri kişi adı sanıyor
+  - En zayıf alan KVKK m.6 özel nitelikli kategoriler: en iyi aday %38–44 koruyor
 - Sürüm 0.1.0 hazır: `Cargo.toml`, CHANGELOG, paket sayfaları; ROADMAP'te v0.1 tamamlandı. Yayın etiketle başlar
 - Yapısal tanıyıcılar ilk açık raporun kaçırdıklarına göre düzeltildi ([karar 0017](docs/decisions/0017-vkn-ve-yaziyla-numaralar.md)). [İkinci rapor](reports/gold-v0-structural-2/README.md): yapısal korunma kapalı bölümde %93,8 → **%99,5**, açıkta %100. **Kapı 1'in iki ölçütü de sağlandı** (yapısal recall %99, sızıntı baz çizgisi yayımlandı)
   - Yeni: yazıyla yazılmış numaralar, bağlamsız VKN varsayılan eşikte (0,5), noktayla gruplanmış numaralar, `+ 9 0`, Türkçe harfli e-posta, yerel kısmı "nokta"lı gizlenmiş e-posta. Tarihle başlayan dizi numara sayılmaz; telefon eşleşmesi satır sonunu aşıp tarihe taşımaz
@@ -28,7 +32,7 @@ Son güncelleme: 2026-12-07
 
 ## Sıradaki
 
-1. Aday modellerin altın sette ölçülmesi: hazır Türkçe NER modelleri; Hazırlık'ın çıkış kapısı olan model kararına gider
+1. Model kararı (Hazırlık'ın çıkış kapısı): hazır model, ince ayar ya da yeni model; [aday raporu](reports/candidates-gold-v0/README.md) dayanak
 2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler; uyuşmazlıkta yerel LLM; Argilla
 3. Veri üretimi, v1'den önce: yer tutucunun hemen ardından harf ya da `.harf` gelen metin reddedilir (`gold-v0-001299`'da `…@example.com.com`)
 
