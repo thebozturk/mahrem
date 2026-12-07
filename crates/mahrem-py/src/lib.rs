@@ -9,6 +9,13 @@ use pyo3::types::PyDict;
 
 pyo3::create_exception!(
     mahrem,
+    PolicyFileError,
+    PyValueError,
+    "Politika dosyası geçersiz. `line` ve `column` hatanın yerini verir (1'den başlar, bilinmiyorsa `None`). İleti listelerdeki değerleri içermez."
+);
+
+pyo3::create_exception!(
+    mahrem,
     BlockedError,
     PyException,
     "Politika mesajı engelledi. `findings` engellenen değerlerin etiketini ve konumunu verir; değerin kendisini içermez. Oturum değişmedi."
@@ -359,7 +366,25 @@ impl Policy {
         Ok(Self { inner })
     }
 
-    /// Adı verilen ön ayar. Şimdilik yalnızca `kvkk-varsayılan`.
+    /// Politika dosyasının metni (YAML). Etkisiz kısımlar `UserWarning` verir.
+    #[staticmethod]
+    fn from_yaml(py: Python<'_>, text: &str) -> PyResult<Self> {
+        let file = mahrem_policy::parse(text).map_err(|e| policy_file_error(py, &e))?;
+        Self::from_file(py, file)
+    }
+
+    /// Politika dosyası (YAML). Etkisiz kısımlar `UserWarning` verir.
+    #[staticmethod]
+    fn load(py: Python<'_>, path: std::path::PathBuf) -> PyResult<Self> {
+        let file = mahrem_policy::load(&path).map_err(|e| match e {
+            mahrem_policy::LoadError::Invalid(e) => policy_file_error(py, &e),
+            mahrem_policy::LoadError::Io(e) => e.into(),
+            e => PyValueError::new_err(e.to_string()),
+        })?;
+        Self::from_file(py, file)
+    }
+
+    /// Adı verilen ön ayar: `kvkk-varsayılan`, `kvkk-katı`, `log-temizleme`.
     #[staticmethod]
     fn preset(name: &str) -> PyResult<Self> {
         mahrem_core::Policy::preset(name)
@@ -455,6 +480,30 @@ impl Policy {
         }
         out.push(')');
         out
+    }
+}
+
+impl Policy {
+    fn from_file(py: Python<'_>, file: mahrem_policy::PolicyFile) -> PyResult<Self> {
+        let category = py.get_type::<pyo3::exceptions::PyUserWarning>();
+        for w in &file.warnings {
+            let message = std::ffi::CString::new(w.to_string())
+                .map_err(|e| PyValueError::new_err(e.to_string()))?;
+            PyErr::warn(py, &category, &message, 1)?;
+        }
+        Ok(Self { inner: file.policy })
+    }
+}
+
+fn policy_file_error(py: Python<'_>, e: &mahrem_policy::FileError) -> PyErr {
+    let err = PolicyFileError::new_err(e.to_string());
+    let value = err.value(py);
+    let set = value
+        .setattr("line", e.line)
+        .and_then(|()| value.setattr("column", e.column));
+    match set {
+        Ok(()) => err,
+        Err(e) => e,
     }
 }
 
@@ -669,6 +718,7 @@ fn _mahrem(m: &Bound<'_, PyModule>) -> PyResult<()> {
         mahrem_core::policy::DEFAULT_UNCERTAIN_FROM,
     )?;
     m.add("BlockedError", m.py().get_type::<BlockedError>())?;
+    m.add("PolicyFileError", m.py().get_type::<PolicyFileError>())?;
     m.add_class::<Entity>()?;
     m.add_class::<Session>()?;
     m.add_class::<Masked>()?;

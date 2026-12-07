@@ -1,6 +1,7 @@
 """Ortak conformance seti: Rust ve Python aynı dosyayı okur."""
 
 import json
+import warnings
 from pathlib import Path
 
 import pytest
@@ -143,3 +144,35 @@ def test_policy_conformance(case: dict) -> None:
         ]
         assert got == turn["replacements"]
         assert _findings(m.warnings) == turn["warnings"]
+
+
+POLICY_FILE_CASES = _load("policy-files.jsonl")
+
+
+def _rule(r: mahrem.Rule) -> dict:
+    return {
+        "action": r.action,
+        "threshold": round(r.threshold, 6),
+        "uncertain_from": round(r.uncertain_from, 6),
+    }
+
+
+@pytest.mark.parametrize("case", POLICY_FILE_CASES, ids=lambda c: c["name"])
+def test_policy_file_conformance(case: dict) -> None:
+    if "error" in case:
+        with pytest.raises(mahrem.PolicyFileError) as info:
+            mahrem.Policy.from_yaml(case["yaml"])
+        got = {"line": info.value.line, "column": info.value.column}
+        assert got == case["error"]
+        return
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        policy = mahrem.Policy.from_yaml(case["yaml"])
+    assert _rule(policy.default) == case["default"]
+    assert {k: _rule(v) for k, v in policy.labels.items()} == case["labels"]
+    assert policy.allowed == case["allow"]
+    assert policy.denied == case["deny"]
+    assert len(caught) == len(case["warnings"])
+    for w, expected in zip(caught, case["warnings"], strict=True):
+        assert issubclass(w.category, UserWarning)
+        assert str(w.message).startswith(f"satır {expected['line']}, sütun {expected['column']}:")

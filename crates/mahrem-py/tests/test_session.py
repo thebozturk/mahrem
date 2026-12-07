@@ -180,3 +180,25 @@ def test_restoration_set_matches_report() -> None:
     failed = sorted(c["id"] for c in cases if not _run(c))
     assert failed == sorted(f["id"] for f in report["failed"])
     assert len(cases) == report["all"]["total"]
+
+
+def test_policy_file(tmp_path) -> None:
+    path = tmp_path / "politika.yaml"
+    path.write_text(
+        "version: 1\npreset: kvkk-katı\nlabels:\n  ORGANIZATION: izin\n"
+        "values:\n  allow: [08500000000]\n  deny:\n    ORGANIZATION: [Proje Kartal]\n",
+        encoding="utf-8",
+    )
+    with pytest.warns(UserWarning, match="ORGANIZATION izin eylemli"):
+        policy = mahrem.Policy.load(path)
+    assert policy.rule("HEALTH").action == "engelle"
+    assert policy.allowed == ["08500000000"]
+    with pytest.warns(UserWarning):
+        assert mahrem.Policy.load(str(path)).allowed == ["08500000000"]
+    with pytest.raises(FileNotFoundError):
+        mahrem.Policy.load(tmp_path / "yok.yaml")
+    with pytest.raises(mahrem.PolicyFileError) as info:
+        mahrem.Policy.from_yaml("version: 1\nvalues:\n  deny:\n    PERSON: Ayşe Yılmaz\n")
+    assert (info.value.line, info.value.column) == (4, 13)
+    assert "Ayşe" not in str(info.value)
+    assert isinstance(info.value, ValueError)

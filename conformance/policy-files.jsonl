@@ -1,0 +1,22 @@
+{"name": "en-kucuk-dosya", "yaml": "version: 1\n", "default": {"action": "maskele", "threshold": 0.5, "uncertain_from": 0.3}, "labels": {}, "allow": [], "deny": {}, "warnings": []}
+{"name": "bos-bolumler", "yaml": "version: 1\nlabels:\nvalues:\n", "default": {"action": "maskele", "threshold": 0.5, "uncertain_from": 0.3}, "labels": {}, "allow": [], "deny": {}, "warnings": []}
+{"name": "on-ayar-uzerine-kurulur", "yaml": "version: 1\npreset: kvkk-katı\ndefault:\n  threshold: 0.6\nlabels:\n  HEALTH: uyar\n  VKN: {uncertain_from: 0.4}\n", "default": {"action": "maskele", "threshold": 0.6, "uncertain_from": 0.2}, "labels": {"ETHNIC_ORIGIN": {"action": "engelle", "threshold": 0.5, "uncertain_from": 0.2}, "POLITICAL_OPINION": {"action": "engelle", "threshold": 0.5, "uncertain_from": 0.2}, "BELIEF": {"action": "engelle", "threshold": 0.5, "uncertain_from": 0.2}, "ATTIRE": {"action": "engelle", "threshold": 0.5, "uncertain_from": 0.2}, "MEMBERSHIP": {"action": "engelle", "threshold": 0.5, "uncertain_from": 0.2}, "HEALTH": {"action": "uyar", "threshold": 0.5, "uncertain_from": 0.2}, "SEX_LIFE": {"action": "engelle", "threshold": 0.5, "uncertain_from": 0.2}, "CRIMINAL_RECORD": {"action": "engelle", "threshold": 0.5, "uncertain_from": 0.2}, "BIOMETRIC": {"action": "engelle", "threshold": 0.5, "uncertain_from": 0.2}, "GENETIC": {"action": "engelle", "threshold": 0.5, "uncertain_from": 0.2}, "VKN": {"action": "maskele", "threshold": 0.6, "uncertain_from": 0.4}}, "allow": [], "deny": {}, "warnings": []}
+{"name": "akis-bicimi", "yaml": "{version: 1, preset: log-temizleme, labels: {IP_ADDRESS: uyar}}\n", "default": {"action": "maskele", "threshold": 0.5, "uncertain_from": 0.2}, "labels": {"IP_ADDRESS": {"action": "uyar", "threshold": 0.5, "uncertain_from": 0.2}}, "allow": [], "deny": {}, "warnings": []}
+{"name": "degerler-yazildigi-gibi-okunur", "yaml": "version: 1\nvalues:\n  allow:\n    - 08500000000\n    - \"0850 000 00 01\"\n  deny:\n    ORGANIZATION: [Proje Kartal]\n", "default": {"action": "maskele", "threshold": 0.5, "uncertain_from": 0.3}, "labels": {}, "allow": ["08500000000", "0850 000 00 01"], "deny": {"ORGANIZATION": ["Proje Kartal"]}, "warnings": []}
+{"name": "etkisiz-engel-listesi-uyarir", "yaml": "version: 1\nlabels:\n  ORGANIZATION: izin\nvalues:\n  deny:\n    ORGANIZATION: [Proje Kartal]\n", "default": {"action": "maskele", "threshold": 0.5, "uncertain_from": 0.3}, "labels": {"ORGANIZATION": {"action": "izin", "threshold": 0.5, "uncertain_from": 0.3}}, "allow": [], "deny": {"ORGANIZATION": ["Proje Kartal"]}, "warnings": [{"line": 6, "column": 5}]}
+{"name": "bos-dosya", "yaml": "", "error": {"line": null, "column": null}}
+{"name": "surum-eksik", "yaml": "labels: {}\n", "error": {"line": 1, "column": 1}}
+{"name": "desteklenmeyen-surum", "yaml": "version: 2\n", "error": {"line": 1, "column": 10}}
+{"name": "bilinmeyen-alan", "yaml": "version: 1\nlables: {}\n", "error": {"line": 2, "column": 1}}
+{"name": "iki-kez-yazilan-alan", "yaml": "version: 1\nversion: 1\n", "error": {"line": 2, "column": 1}}
+{"name": "bilinmeyen-on-ayar", "yaml": "version: 1\npreset: kvkk-sıkı\n", "error": {"line": 2, "column": 9}}
+{"name": "bilinmeyen-etiket", "yaml": "version: 1\nlabels:\n  KİŞİ: maskele\n", "error": {"line": 3, "column": 3}}
+{"name": "bilinmeyen-eylem", "yaml": "version: 1\nlabels:\n  PERSON: sil\n", "error": {"line": 3, "column": 11}}
+{"name": "ayrilmis-eylem", "yaml": "version: 1\nlabels:\n  PERSON: yerel-yönlendir\n", "error": {"line": 3, "column": 11}}
+{"name": "ondalik-virgul", "yaml": "version: 1\ndefault:\n  threshold: 0,5\n", "error": {"line": 3, "column": 14}}
+{"name": "ters-esik", "yaml": "version: 1\ndefault: {threshold: 0.2}\n", "error": {"line": 2, "column": 11}}
+{"name": "liste-yerine-metin", "yaml": "version: 1\nvalues:\n  deny:\n    PERSON: Ayşe Yılmaz\n", "error": {"line": 4, "column": 13}}
+{"name": "aranamayan-deger", "yaml": "version: 1\nvalues:\n  deny:\n    PERSON: [Al]\n", "error": {"line": 4, "column": 14}}
+{"name": "deger-iki-listede", "yaml": "version: 1\nvalues:\n  allow: [Proje Kartal]\n  deny: {ORGANIZATION: [proje kartal]}\n", "error": {"line": 4, "column": 25}}
+{"name": "takma-ad", "yaml": "version: 1\nlabels:\n  PERSON: &e maskele\n  EMAIL: *e\n", "error": {"line": 3, "column": 14}}
+{"name": "yaml-sozdizimi", "yaml": "version: 1\nlabels: [PERSON\n", "error": {"line": 3, "column": 1}}

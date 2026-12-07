@@ -292,6 +292,12 @@ impl Policy {
         }
     }
 
+    /// Kuralı ayrıca belirtilmeyen etiketlerin kuralını değiştirir. Kuralı
+    /// ayrıca belirtilmiş etiketler kendi kurallarını korur.
+    pub const fn set_default(&mut self, rule: Rule) {
+        self.default = rule;
+    }
+
     /// Kuralı ayrıca belirtilmeyen etiketlerin kuralı.
     #[must_use]
     pub const fn default_rule(&self) -> Rule {
@@ -567,6 +573,10 @@ mod tests {
             assert!((rule.uncertain_from() - 0.2).abs() < 1e-6);
         }
         assert_eq!(strict.labels().count(), 10);
+        let mut changed = strict.clone();
+        changed.set_default(Rule::new(Action::Warn));
+        assert_eq!(changed.rule(Label::Person).action(), Action::Warn);
+        assert_eq!(changed.rule(Label::Health).action(), Action::Block);
         let logs = Policy::preset("log-temizleme").unwrap();
         assert_eq!(logs.labels().count(), 0);
         assert_eq!(logs.default_rule(), Rule::wide(Action::Mask));
