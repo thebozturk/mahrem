@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Olay iş başlatmazsa elle: gh workflow run ci --ref main
+  workflow_dispatch:
 
 permissions:
   contents: read
