@@ -10,7 +10,7 @@ This release detects structured personal data and masks it in a session. Names, 
 use mahrem_core::{Label, Session, Span};
 
 let mut s = Session::new();
-let m = s.mask("Telefonum 0555 000 00 40, akşam arayın.");
+let m = s.mask("Telefonum 0555 000 00 40, akşam arayın.").unwrap();
 assert_eq!(m.text, "Telefonum <TELEFON_1>, akşam arayın.");
 
 // Names come from your own NER, as spans: code points, end-exclusive.
@@ -23,7 +23,7 @@ assert_eq!(u.text, "Ayşe'ye 0555 000 00 40'tan ulaşıldı.");
 assert_eq!(u.unresolved(), 0);
 
 // A value the session knows is masked again without a span.
-let m = s.mask("AYŞE'nin plakası 34 ABC 123.");
+let m = s.mask("AYŞE'nin plakası 34 ABC 123.").unwrap();
 assert_eq!(m.text, "<KİŞİ_1>'nin plakası <PLAKA_1>.");
 ```
 
@@ -35,6 +35,28 @@ assert_eq!(m.text, "<KİŞİ_1>'nin plakası <PLAKA_1>.");
 - **Memory only:** The mapping lives only in the session's memory. It is lost when the session is dropped.
 
 Restoration passes 535 of the 539 cases in the restoration set, 99.3% ([report](https://github.com/thebozturk/mahrem/blob/main/reports/restore-v0/README.md)). The set and the engine have the same author, so this is a development number. Details: [masking](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md).
+
+## Policy
+
+```rust
+use mahrem_core::{Action, Label, Policy, Rule, Session};
+
+let policy = Policy::default().with(Label::Tckn, Rule::new(Action::Block));
+let mut s = Session::with_policy(policy);
+let blocked = s.mask("TCKN 10000000146, tel 0555 000 00 40").unwrap_err();
+assert_eq!(blocked.findings[0].label, Label::Tckn);
+assert!(s.mask("tel 0555 000 00 40").unwrap().text.ends_with("<TELEFON_1>"));
+```
+
+- **Actions** are set per label:
+  - `maskele` (the default): the value gets a placeholder;
+  - `engelle`: `mask` returns `Err(Blocked)` with labels and positions, never values. Nothing is masked and the session is left unchanged;
+  - `uyar`: the value passes and is listed in `warnings`;
+  - `izin`: the value passes silently.
+- **One `engelle` value blocks the whole message.** Spans you pass in follow the policy too.
+- **Uncertainty band:** A detection scoring just under the threshold (by default from 0.3 up to 0.5) is masked and marked `uncertain`. The band never blocks.
+
+Details: [policy](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md#policy).
 
 ## Detect
 

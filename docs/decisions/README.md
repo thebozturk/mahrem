@@ -72,3 +72,4 @@ Bu karar neyi kolaylaştırır, neyi zorlaştırır?
 | [0025](0025-ince-ayar-secim-protokolu.md) | İnce ayarda seçim açık bölümde; kapalı bölüm sonda bir kez |
 | [0026](0026-oturum-bildigi-degerleri-arar.md) | Oturum bildiği değerleri her mesajda arar; kayıt numaraları harf ve rakamlarıyla karşılaştırılır |
 | [0027](0027-kaliba-dayali-taniyicilar.md) | Kalıba dayalı tanıyıcılar da elle yazılmış tarayıcıyla; seri numarası yalnızca bağlamla |
+| [0028](0028-politika-eylemleri-ve-belirsizlik-bandi.md) | Politika: dört eylem, etiket başına, en katı kazanır; engelleme hata; belirsizlik bandında maskele ve işaretle |

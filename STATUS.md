@@ -10,6 +10,11 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- Politika ([karar 0028](docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md), [kılavuz](docs/masking.md#policy)): her etiketin bir eylemi (`maskele`, `engelle`, `uyar`, `izin`), eşiği ve belirsizlik bandı var.
+  - Mesajda en katı eylem kazanır. `engelle` hata döndürür (Rust'ta `Blocked`, Python'da `BlockedError`). Hata yalnızca etiketi ve konumu taşır. Engellenen mesaj oturumu değiştirmez.
+  - Bantta (varsayılan 0,3–0,5) kalan tespit maskelenir ve belirsiz diye işaretlenir. Bant engellemeyi tetiklemez.
+  - Bugün banda yalnızca tek haneli IPv4 düşüyor. Açık bölümde bantta tespit yok; geri yerleştirme 535/539'da kaldı.
+  - `conformance/policy.jsonl`'da 16 vaka var. Python'da `session(min_score=)` kalktı, yerine `policy` geldi.
 - Paket sayfaları ([`mahrem-core`](crates/mahrem-core/README.md), [`mahrem`](crates/mahrem-py/README.md)) 0.2.0'ı anlatıyor: oturum, bilinen değerler, kalıba dayalı tanıyıcılar ve 0.1'den geçiş. Örnekleri testler çalıştırıyor: Rust'ta doctest, Python'da `test_readme.py`.
 - Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası ve IMEI ([karar 0027](docs/decisions/0027-kaliba-dayali-taniyicilar.md), [ilk ölçüm](reports/gold-v0-patterns/README.md)).
   - Açık bölümde beş etiketin korunması %0'dan %93,6–100'e, bütün etiketlerde sızıntısız belge oranı %11,1'den %15,4'e çıktı. Yapısal kapsam değişmedi.
@@ -65,6 +70,13 @@ Son güncelleme: 2026-12-07
    - CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm.
 2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM karar verir; araç Argilla.
 3. 0.2.0 yayını: `Cargo.toml` sürümü ve CHANGELOG başlığı ayrı bir PR'da, etiketi proje sahibi atar ([katkı kuralları](CONTRIBUTING.md#sürüm-çıkarma)). Paket sayfaları hazır.
+4. Politikanın ikinci adımı:
+   - YAML dosyası (çekirdeğin dışında okunur);
+   - izin ve engel listeleri;
+   - `mahrem policy check`;
+   - `kvkk-katı` ve `log-temizleme` ön ayarları.
+
+   Önce m.6 kategorilerinin bu ön ayarlardaki varsayılan eylemi kararlaştırılmalı.
 
 ## Yarım kalan iş
 

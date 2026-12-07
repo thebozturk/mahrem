@@ -230,7 +230,7 @@ The v0.1 rows are implemented: see [docs/detection.md](docs/detection.md). Each 
 
 | Path | Purpose | State |
 | --- | --- | --- |
-| `crates/mahrem-core` | Detection, masking and restoration engine | Structural recognizers, validators, Turkish case mapping, labels, fake value generators, masking sessions, suffix-aware restoration |
+| `crates/mahrem-core` | Detection, masking and restoration engine | Structural recognizers, validators, Turkish case mapping, labels, fake value generators, masking sessions, suffix-aware restoration, policy (actions per label, uncertainty band) |
 | `crates/mahrem-py` | Python bindings (PyO3, abi3 wheels) | Working |
 | `crates/mahrem-dataset` | Gold set and prediction file format, validator, metrics ([format](docs/gold-set/README.md)), restoration set runner | Working |
 | `crates/mahrem-ner` | Turkish NER on ONNX Runtime | Placeholder |
