@@ -34,3 +34,8 @@ pub use session::{
 pub use validators::{
     is_valid_card_number, is_valid_iban_tr, is_valid_tckn, is_valid_vkn, is_valid_ykn,
 };
+
+// Paket sayfasındaki (README) örnekler doctest olarak derlenip çalışır.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
