@@ -10,6 +10,9 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- İnce ayarın ön denemesi ([karar 0022](docs/decisions/0022-gliner2.5-onnx-ve-egitim-ortami.md)); betikler `tools/finetune/`.
+  - GLiNER2.5 ONNX'e aktarıldı. ONNX Runtime'da eşiği geçen span'ler PyTorch'la birebir aynı: açık bölümde 660/660, zor örneklerde 82/82.
+  - Eğitim bu makinede CPU'da tam ince ayarla yapılacak: batch 8 ile adım başına 1,93 sn. MPS 2,7 kat yavaş.
 - Geri yerleştirme çekirdeği ([kılavuz](docs/masking.md); kararlar [0019](docs/decisions/0019-etiket-bicimi-ve-numaralandirma.md), [0020](docs/decisions/0020-ek-cekimi.md), [0021](docs/decisions/0021-bozuk-etiket-ve-kacis.md)):
   - `Session`: `mask`, `mask_with`, `unmask`. Python'da `mahrem.session()` ve `mahrem.mask()`.
   - Tespit yalnızca yapısal; ad, adres ve kurum span olarak verilir. Tek operatör etiket. Eşleme yalnızca bellekte.
@@ -44,11 +47,10 @@ Son güncelleme: 2026-12-07
 
 ## Sıradaki
 
-1. İnce ayarın planı ([0018](docs/decisions/0018-model-karari-gliner2.5-ince-ayar.md)):
-   - eğitim verisi ikinci bir model ailesiyle ve aynı üretim hattıyla üretilir; özel nitelikli kategoriler ve kurum adları ağırlıklı;
-   - etiketlerin Türkçe sorgu adları;
-   - eğitim ortamı;
-   - GLiNER2.5'in ONNX'e dönüşümünün denenmesi.
+1. İnce ayarın eğitim verisi ([0018](docs/decisions/0018-model-karari-gliner2.5-ince-ayar.md)):
+   - ikinci bir model ailesiyle ve aynı üretim hattıyla üretilir; altın setten ayrı senaryolar;
+   - özel nitelikli kategoriler ve kurum adları ağırlıklı; etiketlerin Türkçe sorgu adları;
+   - altın setle tekilleştirilir; senaryo grubuyla ayrı bir doğrulama kümesi.
 2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM karar verir; araç Argilla.
 3. Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası. Aday raporunda kalan sızıntının bir kısmı bunlar.
 4. Veri üretimi, v1'den önce: yer tutucunun hemen ardından harf ya da `.harf` gelen metin reddedilir (`gold-v0-001299`'da `…@example.com.com`).

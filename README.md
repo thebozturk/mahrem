@@ -242,7 +242,7 @@ The v0.1 rows are implemented: see [docs/detection.md](docs/detection.md). Each 
 | `conformance/` | Test cases shared by Rust and Python | 58 cases |
 | `datasets/` | Open datasets (CC BY 4.0) | Hard cases: 82 documents; gold set v0, open part: 681; restoration set v0: 539 cases |
 | `reports/` | Published measurement reports | Structural recognizers on gold set v0: baseline and after the fixes; candidate models; restoration on restoration set v0 |
-| `tools/` | Measurement scripts, outside the packages | Candidate model adapter |
+| `tools/` | Measurement and fine-tuning scripts, outside the packages | Candidate model adapter; ONNX and training speed checks |
 
 ## Development
 

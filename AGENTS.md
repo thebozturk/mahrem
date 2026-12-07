@@ -45,7 +45,7 @@ Her bilgi tek bir dosyada durur. Aynı şeyi ikinci bir dosyaya yazma, bağlant�
 | `conformance/` | Rust ve Python'un birlikte okuduğu ortak test vakaları |
 | `datasets/` | Açık veri setleri (CC BY 4.0); CI hepsini doğrular. Kapalı bölüm burada durmaz |
 | `reports/` | Yayımlanan ölçüm raporları; her rapor kendi klasöründe, `mahrem-bench`'in JSON çıktılarıyla |
-| `tools/` | Ölçüm betikleri (aday modeller); bağımlılıkları kendi kilit dosyalarında, pakete girmez |
+| `tools/` | Ölçüm ve ince ayar betikleri; bağımlılıkları kendi kilit dosyalarında, pakete girmez |
 
 Hangi crate'in dolu, hangisinin yer tutucu olduğu README'deki "Repository layout" tablosundadır.
 
