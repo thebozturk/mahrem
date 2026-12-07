@@ -10,6 +10,10 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası ve IMEI ([karar 0027](docs/decisions/0027-kaliba-dayali-taniyicilar.md), [ilk ölçüm](reports/gold-v0-patterns/README.md)).
+  - Açık bölümde beş etiketin korunması %0'dan %93,6–100'e, bütün etiketlerde sızıntısız belge oranı %11,1'den %15,4'e çıktı. Yapısal kapsam değişmedi.
+  - Seri numarası yalnızca bağlamla bulunur. Sayılar geliştirme sayısıdır: değerleri projenin üreticisi yazdı, kapalı bölümde ölçülmedi.
+  - Fazla tahminlerin 25'i altın setteki boşluk: modelin metne kendisi yazdığı IP, MAC ve seri numaraları etiketsiz kalmış.
 - Oturum bildiği değerleri her mesajda arar ([karar 0026](docs/decisions/0026-oturum-bildigi-degerleri-arar.md)): NER'in ikinci kez kaçırdığı değer de aynı yer tutucuyla maskelenir. Açık bölümde, yalnızca ilk geçişler verilince sonraki 266 geçişin 264'ü maskelendi (önceden 41). Bedeli: sözcük olan bir ad ("Umut") sözcük olarak da maskelenir.
 - Eğitim verisinin tanımı ([`docs/training/`](docs/training/README.md); kararlar [0023](docs/decisions/0023-egitim-verisinin-bilesimi.md), [0024](docs/decisions/0024-gliner-sorgu-adlari.md), [0025](docs/decisions/0025-ince-ayar-secim-protokolu.md)):
   - 240 senaryo; zayıf etiketlere ağırlık (özel nitelikli payı %23'ten %39'a); altın setle örtüşmeyen değer listeleri. Örtüşmeyi bir test denetler.
@@ -59,8 +63,7 @@ Son güncelleme: 2026-12-07
    - Qwen3.5 9B 8-bit ile 50 örneklik pilot, sonra 8.800 örneklik üretim; altın setle tekilleştirme;
    - CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm.
 2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM karar verir; araç Argilla.
-3. Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası. Aday raporunda kalan sızıntının bir kısmı bunlar.
-4. Bir sonraki sürümde paket sayfaları (`crates/mahrem-core/README.md`, `crates/mahrem-py/README.md`) oturumu anlatmalı. Şimdilik yalnızca 0.1.0'ı anlatıyorlar.
+3. Bir sonraki sürümde paket sayfaları (`crates/mahrem-core/README.md`, `crates/mahrem-py/README.md`) oturumu anlatmalı. Şimdilik yalnızca 0.1.0'ı anlatıyorlar.
 
 ## Yarım kalan iş
 

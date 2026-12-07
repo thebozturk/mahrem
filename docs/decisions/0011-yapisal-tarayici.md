@@ -1,6 +1,6 @@
 # 0011: Yapısal tanıyıcılar regex yerine elle yazılmış bir tarayıcıyla
 
-Durum: kabul edildi; bağlamsız VKN ve yazıyla yazılmış numaralar için yerini [0017](0017-vkn-ve-yaziyla-numaralar.md) aldı
+Durum: kabul edildi; bağlamsız VKN ve yazıyla yazılmış numaralar için yerini [0017](0017-vkn-ve-yaziyla-numaralar.md) aldı; kalıba dayalı tanıyıcılarda regex beklentisi [0027](0027-kaliba-dayali-taniyicilar.md) ile ertelendi
 Tarih: 2026-11-20
 
 ## Bağlam
