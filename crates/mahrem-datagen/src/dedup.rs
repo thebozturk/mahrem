@@ -58,27 +58,51 @@ fn jaccard(a: &HashSet<String>, b: &HashSet<String>) -> f64 {
     }
 }
 
+/// Tekrar diye atılan bir kayıt.
+#[derive(Debug, Clone)]
+pub struct Dropped {
+    /// Atılan kaydın kimliği.
+    pub id: String,
+    /// Benzediği kaydın kimliği.
+    pub matched: String,
+    /// Benzediği kaydın kaynağı: `against`'teki sırası; `None` ise girdinin
+    /// kendisi.
+    pub source: Option<usize>,
+    /// Değerler dışında birebir aynı mı?
+    pub exact: bool,
+}
+
 /// Tekrarları ayıklar: `records` sırasıyla ilerler, kendisinden önce kalan
-/// bir kayda ya da `against`'teki bir kayda çok benzeyeni atar. Atılanların
-/// kimliklerini ve benzediği kaydı döner.
-pub fn dedup(records: &mut Vec<GoldRecord>, against: &[GoldRecord]) -> Vec<(String, String)> {
-    let fixed: Vec<(String, HashSet<String>)> = against
+/// bir kayda ya da `against` setlerinden birindeki bir kayda çok benzeyeni
+/// atar.
+// ponytail: ilk eşleşmede durur; birebir sayısı alt sınırdır.
+pub fn dedup(records: &mut Vec<GoldRecord>, against: &[Vec<GoldRecord>]) -> Vec<Dropped> {
+    let fixed: Vec<(Option<usize>, String, HashSet<String>)> = against
         .iter()
-        .map(|r| (r.id.clone(), shingles(&normalized_words(r))))
+        .enumerate()
+        .flat_map(|(i, set)| {
+            set.iter()
+                .map(move |r| (Some(i), r.id.clone(), shingles(&normalized_words(r))))
+        })
         .collect();
-    let mut kept: Vec<(String, HashSet<String>)> = Vec::new();
+    let mut kept: Vec<(Option<usize>, String, HashSet<String>)> = Vec::new();
     let mut dropped = Vec::new();
     records.retain(|r| {
         let sh = shingles(&normalized_words(r));
-        if let Some((id, _)) = fixed
+        if let Some((source, id, other)) = fixed
             .iter()
             .chain(kept.iter())
-            .find(|(_, other)| jaccard(&sh, other) >= THRESHOLD)
+            .find(|(_, _, other)| jaccard(&sh, other) >= THRESHOLD)
         {
-            dropped.push((r.id.clone(), id.clone()));
+            dropped.push(Dropped {
+                id: r.id.clone(),
+                matched: id.clone(),
+                source: *source,
+                exact: sh == *other,
+            });
             return false;
         }
-        kept.push((r.id.clone(), sh));
+        kept.push((None, r.id.clone(), sh));
         true
     });
     dropped

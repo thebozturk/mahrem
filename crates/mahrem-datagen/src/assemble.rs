@@ -11,7 +11,7 @@ use mahrem_dataset::{
 use mahrem_harness::seed_digest;
 use serde::Deserialize;
 
-use crate::dedup::dedup;
+use crate::dedup::{Dropped, dedup};
 use crate::error::io;
 use crate::{Error, Result};
 
@@ -136,8 +136,8 @@ pub struct BuildReport {
     pub open: usize,
     /// Kapalı bölümdeki belge sayısı.
     pub closed: usize,
-    /// Tekrar diye atılanlar: (atılan, benzediği).
-    pub dropped: Vec<(String, String)>,
+    /// Tekrar diye atılanlar.
+    pub dropped: Vec<Dropped>,
     /// Kapalı bölümün özeti.
     pub closed_digest: String,
     /// Bölme tohumunun özeti.
@@ -193,10 +193,11 @@ pub fn build(opts: &BuildOptions) -> Result<BuildReport> {
     }
     let warnings: Vec<String> = set.issues().iter().map(ToString::to_string).collect();
 
-    let mut against = Vec::new();
-    for path in &opts.against {
-        against.extend(load_jsonl(path)?);
-    }
+    let against = opts
+        .against
+        .iter()
+        .map(|p| load_jsonl(p))
+        .collect::<Result<Vec<_>>>()?;
     records.sort_by(|a, b| a.id.as_bytes().cmp(b.id.as_bytes()));
     let dropped = dedup(&mut records, &against);
 
@@ -243,7 +244,7 @@ fn write_report(
     open: &[GoldRecord],
     closed: &[GoldRecord],
     closed_digest: &str,
-    dropped: &[(String, String)],
+    dropped: &[Dropped],
     warnings: &[String],
 ) -> Result<(Vec<PartDeviations>, PathBuf)> {
     let composition = Composition::from_json(COMPOSITION_V0)
@@ -295,15 +296,51 @@ fn write_report(
             let _ = writeln!(report, "- {w}");
         }
     }
-    if !dropped.is_empty() {
-        let _ = writeln!(report, "\n## Tekrarlar\n");
-        for (a, b) in dropped {
-            let _ = writeln!(report, "- `{a}` → `{b}`");
-        }
-    }
+    write_duplicates(&mut report, &opts.against, dropped);
     let report_path = opts.out.join(format!("{}.report.md", opts.name));
     fs::write(&report_path, report).map_err(io(&report_path))?;
     Ok((deviations, report_path))
+}
+
+/// Tekrarlar kaynağa ve türe göre yalnızca sayı olarak yazılır. Dış setlerin
+/// (altın setin kapalı bölümü gibi) kimlikleri rapora girmez; yalnızca girdinin
+/// kendi içindeki tekrarlar kimlikle listelenir.
+fn write_duplicates(report: &mut String, against: &[PathBuf], dropped: &[Dropped]) {
+    let _ = writeln!(
+        report,
+        "\n## Tekrarlar\n\nDeğerler etiket adıyla değiştirilip karşılaştırılır. Birebir: değerler dışında aynı metin; yakın: benzerlik ≥ {}.\n",
+        crate::dedup::THRESHOLD
+    );
+    let _ = writeln!(
+        report,
+        "| Benzediği | Birebir | Yakın |\n| --- | --- | --- |"
+    );
+    let sources = std::iter::once(None).chain((0..against.len()).map(Some));
+    for source in sources {
+        let name = source.map_or_else(
+            || "girdinin kendisi".to_owned(),
+            |i| {
+                let f = against[i].file_name().unwrap_or_default().to_string_lossy();
+                format!("`{f}`")
+            },
+        );
+        let (exact, near) =
+            dropped
+                .iter()
+                .filter(|d| d.source == source)
+                .fold(
+                    (0, 0),
+                    |(e, n), d| if d.exact { (e + 1, n) } else { (e, n + 1) },
+                );
+        let _ = writeln!(report, "| {name} | {exact} | {near} |");
+    }
+    let own: Vec<&Dropped> = dropped.iter().filter(|d| d.source.is_none()).collect();
+    if !own.is_empty() {
+        let _ = writeln!(report, "\nGirdinin kendi içindeki tekrarlar:\n");
+        for d in own {
+            let _ = writeln!(report, "- `{}` → `{}`", d.id, d.matched);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -372,6 +409,40 @@ mod tests {
         assert!(!text.contains("eski-plan-tohumu"), "{text}");
         assert!(text.contains(&seed_digest(SEED)), "{text}");
         assert!(text.contains(&seed_digest("eski-plan-tohumu")), "{text}");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn duplicates_are_counted_by_source_without_foreign_ids() {
+        let dir = tmp("dups");
+        let hard = load_jsonl(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../datasets/hard-cases/hard-cases.jsonl"
+        )))
+        .unwrap();
+        let against = dir.join("karsi.jsonl");
+        fs::write(&against, canonical_jsonl(&hard[..1])).unwrap();
+        let copy = |r: &GoldRecord, id: &str| GoldRecord {
+            id: id.into(),
+            ..r.clone()
+        };
+        let input = dir.join("girdi.jsonl");
+        let records = [
+            copy(&hard[0], "kopya-1"),
+            copy(&hard[1], "ikiz-1"),
+            copy(&hard[1], "ikiz-2"),
+        ];
+        fs::write(&input, canonical_jsonl(&records)).unwrap();
+        let mut opts = options(&dir, vec![], SEED);
+        opts.handwritten = vec![input];
+        opts.against = vec![against];
+        let r = build(&opts).unwrap();
+        assert_eq!(r.open + r.closed, 1);
+        let text = fs::read_to_string(&r.report).unwrap();
+        assert!(text.contains("| `karsi.jsonl` | 1 | 0 |"), "{text}");
+        assert!(text.contains("| girdinin kendisi | 1 | 0 |"), "{text}");
+        assert!(text.contains("`ikiz-2` → `ikiz-1`"), "{text}");
+        assert!(!text.contains(&hard[0].id), "{text}");
         fs::remove_dir_all(dir).unwrap();
     }
 

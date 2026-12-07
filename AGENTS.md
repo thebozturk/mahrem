@@ -20,6 +20,7 @@ Her bilgi tek bir dosyada durur. Aynı şeyi ikinci bir dosyaya yazma, bağlant�
 | Altın set nasıl bir dağılımda, nasıl bölünür? | [docs/gold-set/composition.md](docs/gold-set/composition.md) |
 | Neyi, hangi sınırlarla etiketliyoruz? | [docs/gold-set/labeling-guideline.md](docs/gold-set/labeling-guideline.md) |
 | Sentetik veri nasıl üretilir? | [docs/datagen.md](docs/datagen.md) |
+| İnce ayarın eğitim verisi ve sorgu adları | [docs/training/](docs/training/README.md) |
 | Yapısal tespit neyi, nasıl bulur? | [docs/detection.md](docs/detection.md) |
 | Maskeleme ve geri yerleştirme nasıl çalışır? | [docs/masking.md](docs/masking.md) |
 | Ölçüm nasıl yapılır, metrikler ne demek? | [docs/benchmark.md](docs/benchmark.md) |

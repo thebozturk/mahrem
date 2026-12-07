@@ -67,3 +67,6 @@ Bu karar neyi kolaylaştırır, neyi zorlaştırır?
 | [0020](0020-ek-cekimi.md) | Ek yer tutucunun dışında kalır, geri yerleştirmede okunuşa göre yeniden çekimlenir |
 | [0021](0021-bozuk-etiket-ve-kacis.md) | Bozulan ve çevrilen yer tutucular çözülür, uydurulanlar kalır; girdideki yer tutucular kaçışa girer |
 | [0022](0022-gliner2.5-onnx-ve-egitim-ortami.md) | GLiNER2.5 ONNX Runtime ile çalışır; eğitim bu makinede CPU'da |
+| [0023](0023-egitim-verisinin-bilesimi.md) | Eğitim verisi: ikinci model ailesi, kendi senaryoları, altın setle örtüşmeyen değerler |
+| [0024](0024-gliner-sorgu-adlari.md) | Her etikete tek Türkçe sorgu adı; 25'i başlangıç modelinin adı |
+| [0025](0025-ince-ayar-secim-protokolu.md) | İnce ayarda seçim açık bölümde; kapalı bölüm sonda bir kez |
