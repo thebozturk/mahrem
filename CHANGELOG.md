@@ -2,6 +2,18 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/). Before 1.0, minor versions may change the API. Deprecations are announced in a release before the removal.
 
+## [Unreleased]
+
+### Added
+
+- `Session`: masks messages with numbered placeholders (`<KİŞİ_1>`) and restores the LLM's reply. The same value keeps its placeholder for the whole session, even when it is written differently. Suffixes stay outside the placeholder and are re-inflected for the real value on the way back: *<KİŞİ_1>'e* → *Ayşe'ye*, *<TELEFON_1>'den* → *…40'tan*, *<KİŞİ_1>'in* → *Mike'ın*. Placeholders the LLM translated or reformatted are resolved; invented ones are left as written and counted. Placeholder-shaped text in the input is never restored to a real value. Detection is structural only; other values are passed in as spans. Rust (`Session`, `Span`) and Python (`mahrem.session()`, `mahrem.mask()`). [Guide](docs/masking.md); decisions [0018](docs/decisions/0018-etiket-bicimi-ve-numaralandirma.md), [0019](docs/decisions/0019-ek-cekimi.md), [0020](docs/decisions/0020-bozuk-etiket-ve-kacis.md).
+- `suffix::reinflect` and `suffix::fits` (Rust): the suffix rules on their own.
+- Restoration set v0 (539 cases) and `mahrem-bench restore`. [First report](reports/restore-v0/README.md): 99.3%.
+
+### Changed
+
+- **Breaking (Rust):** `Label` and `Entity` are `#[non_exhaustive]`. A `match` on `Label` outside the crate needs a `_` arm, and an `Entity` can no longer be built with a struct literal.
+
 ## [0.1.0]
 
 Gate 1 is reached: on the closed part of gold set v0, structural protection is 99.5%, and the leak baseline is published ([report](reports/gold-v0-structural-2/README.md)).
