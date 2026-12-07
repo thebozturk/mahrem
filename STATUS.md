@@ -21,6 +21,10 @@ Son güncelleme: 2026-12-07
   - **Kapı 2'nin geri yerleştirme ölçütü (≥ %99) sağlandı.** Geçmeyen 4 vaka, sözlüğe bilerek alınmayan yabancı adlar.
   - Bu bir geliştirme sayısıdır: set ve motor aynı yazardan (LLM) çıktı.
   - `mahrem-bench restore` raporu yazar. Rust ve Python testleri sonucu bu raporla karşılaştırır. API sözleşmesi `conformance/session.jsonl`'da (14 vaka).
+- [Aday modeller altın set v0'da ölçüldü](reports/candidates-gold-v0/README.md): yedi hazır model, tek başına ve yapısal tanıyıcılarla birlikte; bütün etiketlerde sızıntısız belge oranı. Adaptör: `tools/candidates/predict.py`
+  - En iyi tek aday GLiNER2.5 KVKK TR (newmindai): yapısal tanıyıcılarla kapalı bölümde %49,8. BERTurk KVKK NER (btniq) ile birlikte %65,0; Kapı 2 %80 istiyor
+  - İngilizce ya da Türkçesiz çok dilli modeller (OpenAI Privacy Filter, GLiNER2-PII) %23–28'de; Presidio'nun varsayılan kurulumu Türkçe sözcükleri kişi adı sanıyor
+  - En zayıf alan KVKK m.6 özel nitelikli kategoriler: en iyi aday %38–44 koruyor
 - Sürüm 0.1.0 hazır: `Cargo.toml`, CHANGELOG ve paket sayfaları. Yayın etiketle başlar.
 - Kapı 1 geçildi ([karar 0017](docs/decisions/0017-vkn-ve-yaziyla-numaralar.md), [ikinci rapor](reports/gold-v0-structural-2/README.md)): yapısal korunma kapalı bölümde %99,5, açıkta %100. Kalan yanlış etiketler:
   - 5 ile başlayan 10 haneli hesap numarası telefon sanılıyor;
@@ -38,7 +42,7 @@ Son güncelleme: 2026-12-07
 
 ## Sıradaki
 
-1. Aday modellerin altın sette ölçülmesi: hazır Türkçe NER modelleri. Hazırlık'ın çıkış kapısı olan model kararına gider.
+1. Model kararı (Hazırlık'ın çıkış kapısı): hazır model, ince ayar ya da yeni model; [aday raporu](reports/candidates-gold-v0/README.md) dayanak.
 2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM karar verir; araç Argilla.
 3. Veri üretimi, v1'den önce: yer tutucunun hemen ardından harf ya da `.harf` gelen metin reddedilir (`gold-v0-001299`'da `…@example.com.com`).
 4. Bir sonraki sürümde paket sayfaları (`crates/mahrem-core/README.md`, `crates/mahrem-py/README.md`) oturumu anlatmalı. Şimdilik yalnızca 0.1.0'ı anlatıyorlar.

@@ -68,6 +68,24 @@ The terminal report and the `--json` report contain:
 
 The open and closed parts of the gold set are scored separately; every release report gives both. To have a tool scored on the closed part, send its prediction file: the closed part's text never leaves the project, and prediction files do not contain text.
 
+## Measuring other tools
+
+[`tools/candidates/predict.py`](../tools/candidates/predict.py) turns the output of other PII and NER models into prediction files: Presidio, OpenAI Privacy Filter and a multilingual fine-tune of it, GLiNER2 models and BERTurk-based NER. Each candidate's model, revision and label mapping are in the script. Its dependencies are pinned in `predict.py.lock` and stay out of the `mahrem` package.
+
+```sh
+uv run --script tools/candidates/predict.py berturk-ner gold.jsonl berturk.predictions.jsonl
+mahrem-bench score --gold gold.jsonl --pred berturk.predictions.jsonl
+
+# Together with Mahrem's structural recognizers
+mahrem-bench predict --gold gold.jsonl --out mahrem.predictions.jsonl
+uv run --script tools/candidates/predict.py merge berturk.predictions.jsonl mahrem.predictions.jsonl both.predictions.jsonl
+```
+
+- Labels without a counterpart are dropped. Leaks are counted whatever the label, so the mapping changes only per-label precision and recall.
+- Models are downloaded on the first run. Afterwards run with `HF_HUB_OFFLINE=1`, so nothing leaves the machine while the text is processed. `trust_remote_code` is never used.
+
+Results on gold set v0: [candidate models](../reports/candidates-gold-v0/README.md).
+
 ## Using your own data
 
 1. Label your documents in the [gold set format](gold-set/README.md), following the [labeling guideline](gold-set/labeling-guideline.md).
