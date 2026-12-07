@@ -63,3 +63,4 @@ Bu karar neyi kolaylaştırır, neyi zorlaştırır?
 | [0016](0016-sahte-eposta-example-com.md) | Sahte e-posta adresleri yalnızca `example.com` alan adındadır |
 | [0017](0017-vkn-ve-yaziyla-numaralar.md) | Bağlamsız VKN varsayılan eşikte bulunur; yazıyla yazılmış numaralar v0.1'de |
 | [0018](0018-model-karari-gliner2.5-ince-ayar.md) | Model kararı: GLiNER2.5 KVKK TR'den ince ayar |
+| [0019](0019-gliner2.5-onnx-ve-egitim-ortami.md) | GLiNER2.5 ONNX Runtime ile çalışır; eğitim bu makinede CPU'da |

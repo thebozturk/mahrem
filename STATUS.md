@@ -10,6 +10,7 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- İnce ayarın ön denemesi ([karar 0019](docs/decisions/0019-gliner2.5-onnx-ve-egitim-ortami.md)): GLiNER2.5 ONNX'e aktarıldı, ONNX Runtime ile eşiği geçen span'ler PyTorch'la birebir aynı (açık bölümde 660/660, zor örneklerde 82/82). Eğitim bu makinede CPU'da tam ince ayarla: batch 8 ile adım başına 1,93 sn; MPS 2,7 kat yavaş. Betikler `tools/finetune/`
 - Model kararı ([karar 0018](docs/decisions/0018-model-karari-gliner2.5-ince-ayar.md)): GLiNER2.5 KVKK TR'den (`newmindai/gliner2.5-kvkk-tr-v2`) ince ayar, Mahrem'in etiket kümesiyle. Hazırlık aşaması tamamlandı; etiketleme iş akışı v0.5'e taşındı
 - v0.1.0 yayımlandı: [`mahrem`](https://pypi.org/project/mahrem/) PyPI'de, [`mahrem-core`](https://crates.io/crates/mahrem-core) crates.io'da, [GitHub Release](https://github.com/thebozturk/mahrem/releases/tag/v0.1.0). Kapı 1 geçildi
 - [Aday modeller altın set v0'da ölçüldü](reports/candidates-gold-v0/README.md): yedi hazır model, tek başına ve yapısal tanıyıcılarla birlikte; bütün etiketlerde sızıntısız belge oranı. Adaptör: `tools/candidates/predict.py`
@@ -28,7 +29,7 @@ Son güncelleme: 2026-12-07
 
 ## Sıradaki
 
-1. İnce ayarın planı (0018): eğitim verisi ikinci bir model ailesiyle ve aynı üretim hattıyla, özel nitelikli kategoriler ve kurum adları ağırlıklı; etiketlerin Türkçe sorgu adları; eğitim ortamı; GLiNER2.5'in ONNX'e dönüşümünün denenmesi
+1. İnce ayar, eğitim verisi (0018): ikinci bir model ailesiyle ve aynı üretim hattıyla; altın setten ayrı senaryolar; özel nitelikli kategoriler ve kurum adları ağırlıklı; altın setle tekilleştirme ve senaryo grubuyla doğrulama kümesi
 2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler; uyuşmazlıkta yerel LLM; Argilla
 3. Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası; aday raporunda kalan sızıntının bir kısmı bunlar
 4. Veri üretimi, v1'den önce: yer tutucunun hemen ardından harf ya da `.harf` gelen metin reddedilir (`gold-v0-001299`'da `…@example.com.com`)
