@@ -32,7 +32,7 @@ Restored     Elif'in alerjisi için Ayşe Demir'e dönüş yapılmalı.
 The LLM never sees the name, the child's name, the health condition or the phone number. The mapping between placeholders and real values stays in your infrastructure. Note the last line: the LLM wrote `<KİŞİ_2>'ın`, and a plain find-and-replace would have produced *Elif'ın*. Mahrem re-inflects the suffix for the real value and returns *Elif'in*.
 
 > [!WARNING]
-> **Mahrem is in its preparation phase.** The released package (`pip install mahrem`, 0.1.0) gives you structural detection, checksum validators and Turkish case mapping. Masking sessions with suffix-aware restoration are in the source tree but not released, and they find only structural data on their own: names, addresses and organizations have to be passed in until the NER layer arrives. The gateway is still to come. See [Status](#status) and the [roadmap](ROADMAP.md), and watch the repository to follow along.
+> **Mahrem is pre-alpha: v0.5, the model layer, is in progress.** The released package (`pip install mahrem`, 0.1.0) gives you structural detection, checksum validators and Turkish case mapping. Masking sessions with suffix-aware restoration are in the source tree but not released, and they find only structural data on their own: names, addresses and organizations have to be passed in until the NER layer arrives. The gateway is still to come. See [Status](#status) and the [roadmap](ROADMAP.md), and watch the repository to follow along.
 
 ## Why Mahrem?
 
@@ -124,9 +124,9 @@ Mahrem moves forward by **measurement gates, not dates**: a phase starts only wh
 
 | Phase | Focus | Exit gate |
 | --- | --- | --- |
-| **Preparation** *(current)* | Gold set, labeling workflow, batch harness, evaluating existing models | Model decision |
+| Preparation *(done)* | Gold set, batch harness, evaluating existing models | Model decision *(met: fine-tuning, [candidates](reports/candidates-gold-v0/README.md))* |
 | v0.1 *(released, 0.1.0)* | Structural recognizers, Python package, benchmark CLI | Structural recall ≥ 99% *(met: 99.5%)* |
-| v0.5 | Turkish NER, masking operators, suffix-aware restoration | Leak-free documents ≥ 80%, restoration ≥ 99% |
+| **v0.5** *(current)* | Turkish NER (fine-tuned), labeling workflow, masking operators, suffix-aware restoration | Leak-free documents ≥ 80%, restoration ≥ 99% |
 | v1.0 | Gateway, LiteLLM adapter, vault access control, KVKK Art. 6 layer | Leak-free documents ≥ 90% (≥ 99% for high-risk data), real-data evaluation, legal review |
 
 The full plan, including candidates after v1.0, is in [ROADMAP.md](ROADMAP.md).

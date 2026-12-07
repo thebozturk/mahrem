@@ -6,7 +6,7 @@ Son güncelleme: 2026-12-07
 
 ## Aşama
 
-**Hazırlık** (ölçüm ve veri). Çıkış kapısı: model kararı. v0.5'in NER'den bağımsız geri yerleştirme çekirdeği öne alındı ve bitti.
+**v0.5** (model katmanı). Çıkış kapısı: Kapı 2, sızıntısız belge en az %80 ve geri yerleştirme en az %99. Geri yerleştirme ölçütü sağlandı; sızıntısız belge oranı ince ayarlı modeli bekliyor.
 
 ## Son biten
 
@@ -21,11 +21,12 @@ Son güncelleme: 2026-12-07
   - **Kapı 2'nin geri yerleştirme ölçütü (≥ %99) sağlandı.** Geçmeyen 4 vaka, sözlüğe bilerek alınmayan yabancı adlar.
   - Bu bir geliştirme sayısıdır: set ve motor aynı yazardan (LLM) çıktı.
   - `mahrem-bench restore` raporu yazar. Rust ve Python testleri sonucu bu raporla karşılaştırır. API sözleşmesi `conformance/session.jsonl`'da (14 vaka).
-- [Aday modeller altın set v0'da ölçüldü](reports/candidates-gold-v0/README.md): yedi hazır model, tek başına ve yapısal tanıyıcılarla birlikte; bütün etiketlerde sızıntısız belge oranı. Adaptör: `tools/candidates/predict.py`
-  - En iyi tek aday GLiNER2.5 KVKK TR (newmindai): yapısal tanıyıcılarla kapalı bölümde %49,8. BERTurk KVKK NER (btniq) ile birlikte %65,0; Kapı 2 %80 istiyor
-  - İngilizce ya da Türkçesiz çok dilli modeller (OpenAI Privacy Filter, GLiNER2-PII) %23–28'de; Presidio'nun varsayılan kurulumu Türkçe sözcükleri kişi adı sanıyor
-  - En zayıf alan KVKK m.6 özel nitelikli kategoriler: en iyi aday %38–44 koruyor
-- Sürüm 0.1.0 hazır: `Cargo.toml`, CHANGELOG ve paket sayfaları. Yayın etiketle başlar.
+- Model kararı ([karar 0018](docs/decisions/0018-model-karari-gliner2.5-ince-ayar.md)): GLiNER2.5 KVKK TR'den (`newmindai/gliner2.5-kvkk-tr-v2`) Mahrem'in etiket kümesiyle ince ayar. Hazırlık aşaması tamamlandı; etiketleme iş akışı v0.5'e taşındı.
+- [Aday modeller altın set v0'da ölçüldü](reports/candidates-gold-v0/README.md). Yedi hazır model, tek başına ve yapısal tanıyıcılarla birlikte ölçüldü; metrik bütün etiketlerde sızıntısız belge oranı. Adaptör: `tools/candidates/predict.py`.
+  - En iyi tek aday GLiNER2.5 KVKK TR (newmindai): yapısal tanıyıcılarla kapalı bölümde %49,8. BERTurk KVKK NER (btniq) ile birlikte %65,0; Kapı 2 %80 istiyor.
+  - İngilizce ya da Türkçesiz çok dilli modeller (OpenAI Privacy Filter, GLiNER2-PII) %23–28'de. Presidio'nun varsayılan kurulumu Türkçe sözcükleri kişi adı sanıyor.
+  - En zayıf alan KVKK m.6 özel nitelikli kategoriler: en iyi aday %38–44 koruyor.
+- v0.1.0 yayımlandı: [`mahrem`](https://pypi.org/project/mahrem/) PyPI'de, [`mahrem-core`](https://crates.io/crates/mahrem-core) crates.io'da, [GitHub Release](https://github.com/thebozturk/mahrem/releases/tag/v0.1.0).
 - Kapı 1 geçildi ([karar 0017](docs/decisions/0017-vkn-ve-yaziyla-numaralar.md), [ikinci rapor](reports/gold-v0-structural-2/README.md)): yapısal korunma kapalı bölümde %99,5, açıkta %100. Kalan yanlış etiketler:
   - 5 ile başlayan 10 haneli hesap numarası telefon sanılıyor;
   - checksum'ı tutan hesap numarası VKN sanılıyor;
@@ -34,6 +35,7 @@ Son güncelleme: 2026-12-07
   - Elle yazılmış belge yok ([karar 0015](docs/decisions/0015-v0-elle-yazilmis-belge-yok.md)).
   - Metin türü sapmaları kabul edildi; ayrıntı [composition.md](docs/gold-set/composition.md)'de.
 - Daha önce:
+  - [ilk açık rapor](reports/gold-v0-structural/README.md) (yapısal baz çizgisi);
   - ilk yayın v0.0.1 ve yayın akışı ([karar 0013](docs/decisions/0013-yayin-akisi.md));
   - sahte e-postalar yalnızca `example.com` ([karar 0016](docs/decisions/0016-sahte-eposta-example-com.md));
   - tohumların gizliliği ([karar 0014](docs/decisions/0014-tohumlarin-gizliligi.md));
@@ -42,15 +44,19 @@ Son güncelleme: 2026-12-07
 
 ## Sıradaki
 
-1. Model kararı (Hazırlık'ın çıkış kapısı): hazır model, ince ayar ya da yeni model; [aday raporu](reports/candidates-gold-v0/README.md) dayanak.
+1. İnce ayarın planı ([0018](docs/decisions/0018-model-karari-gliner2.5-ince-ayar.md)):
+   - eğitim verisi ikinci bir model ailesiyle ve aynı üretim hattıyla üretilir; özel nitelikli kategoriler ve kurum adları ağırlıklı;
+   - etiketlerin Türkçe sorgu adları;
+   - eğitim ortamı;
+   - GLiNER2.5'in ONNX'e dönüşümünün denenmesi.
 2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM karar verir; araç Argilla.
-3. Veri üretimi, v1'den önce: yer tutucunun hemen ardından harf ya da `.harf` gelen metin reddedilir (`gold-v0-001299`'da `…@example.com.com`).
-4. Bir sonraki sürümde paket sayfaları (`crates/mahrem-core/README.md`, `crates/mahrem-py/README.md`) oturumu anlatmalı. Şimdilik yalnızca 0.1.0'ı anlatıyorlar.
+3. Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası. Aday raporunda kalan sızıntının bir kısmı bunlar.
+4. Veri üretimi, v1'den önce: yer tutucunun hemen ardından harf ya da `.harf` gelen metin reddedilir (`gold-v0-001299`'da `…@example.com.com`).
+5. Bir sonraki sürümde paket sayfaları (`crates/mahrem-core/README.md`, `crates/mahrem-py/README.md`) oturumu anlatmalı. Şimdilik yalnızca 0.1.0'ı anlatıyorlar.
 
 ## Yarım kalan iş
 
-- `feat/geri-yerlestirme` dalının PR'ı açılmadı. Geri yerleştirme setinin beklenen çıktıları, PR'da anadili Türkçe biri tarafından okunmalı.
-- v0.1.0: etiket ve yayın onayı proje sahibinde ([sürüm çıkarma](CONTRIBUTING.md#sürüm-çıkarma)).
+Geri yerleştirme setinin beklenen çıktılarını anadili Türkçe biri okumalı.
 
 ## Açık sorular
 
