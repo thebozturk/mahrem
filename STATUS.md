@@ -10,6 +10,7 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- Sürüm 0.1.0 hazır: `Cargo.toml`, CHANGELOG, paket sayfaları; ROADMAP'te v0.1 tamamlandı. Yayın etiketle başlar
 - Yapısal tanıyıcılar ilk açık raporun kaçırdıklarına göre düzeltildi ([karar 0017](docs/decisions/0017-vkn-ve-yaziyla-numaralar.md)). [İkinci rapor](reports/gold-v0-structural-2/README.md): yapısal korunma kapalı bölümde %93,8 → **%99,5**, açıkta %100. **Kapı 1'in iki ölçütü de sağlandı** (yapısal recall %99, sızıntı baz çizgisi yayımlandı)
   - Yeni: yazıyla yazılmış numaralar, bağlamsız VKN varsayılan eşikte (0,5), noktayla gruplanmış numaralar, `+ 9 0`, Türkçe harfli e-posta, yerel kısmı "nokta"lı gizlenmiş e-posta. Tarihle başlayan dizi numara sayılmaz; telefon eşleşmesi satır sonunu aşıp tarihe taşımaz
   - Kurallar yalnızca açık bölüme ve zor örneklere bakılarak yazıldı; kapalı bölüm sonda bir kez ölçüldü. Kapalıda 2 IBAN hâlâ kaçıyor, içine bakılmadı
@@ -27,15 +28,15 @@ Son güncelleme: 2026-12-07
 
 ## Sıradaki
 
-1. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler; uyuşmazlıkta yerel LLM; Argilla
-2. Veri üretimi, v1'den önce: yer tutucunun hemen ardından harf ya da `.harf` gelen metin reddedilir (`gold-v0-001299`'da `…@example.com.com`)
+1. Aday modellerin altın sette ölçülmesi: hazır Türkçe NER modelleri; Hazırlık'ın çıkış kapısı olan model kararına gider
+2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler; uyuşmazlıkta yerel LLM; Argilla
+3. Veri üretimi, v1'den önce: yer tutucunun hemen ardından harf ya da `.harf` gelen metin reddedilir (`gold-v0-001299`'da `…@example.com.com`)
 
 ## Yarım kalan iş
 
-Yok.
+v0.1.0: etiket ve yayın onayı proje sahibinde ([sürüm çıkarma](CONTRIBUTING.md#sürüm-çıkarma)).
 
 ## Açık sorular
 
-- Kapı 1'in ölçütleri sağlandı. v0.1.0 yayımlansın mı? [Karar 0013](docs/decisions/0013-yayin-akisi.md) v0.1 adını Kapı 1'e bırakmıştı; aşama hâlâ Hazırlık, çıkış kapısı model kararı
 - Metin türü başına senaryo az olunca (müşteri hizmetlerinde 16) türlerin payı iki bölüme dengesiz dağılıyor. Bölüm başına 1.000 belgeye çıkarken senaryo sayısı artırılmalı mı?
 - `mahrem-llm` yalnızca `http` konuşuyor. TLS ilk uzak uçla (gateway) gelecek; `reqwest`'in TLS kökleri CDLA-Permissive-2.0 lisanslı, izin listesinde değil.

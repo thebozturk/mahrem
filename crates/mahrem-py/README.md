@@ -19,7 +19,7 @@ for e in mahrem.analyze("TCKN: 10000000146, tel 0 5 3 2 - 1 2 3 - 4 5 - 6 7"):
 # PHONE 23 50 0 5 3 2 - 1 2 3 - 4 5 - 6 7 0.99
 ```
 
-`analyze` finds TCKN/YKN, VKN, IBAN, payment card numbers, phone numbers and e-mail addresses, including spaced, hyphenated and line-broken numbers and written-out addresses (`ayse at example nokta com`).
+`analyze` finds TCKN/YKN, VKN, IBAN, payment card numbers, phone numbers and e-mail addresses, including spaced, hyphenated, dotted and line-broken numbers, numbers written in words (*sıfır beş yüz otuz iki …*) and written-out addresses (`ayse at example nokta com`). Structural protection is 99.5% on the closed part of the gold set ([report](https://github.com/thebozturk/mahrem/blob/main/reports/gold-v0-structural-2/README.md)).
 - **Offsets** are Python `str` indices.
 - **`min_score`** sets the threshold; the default is 0.5.
 

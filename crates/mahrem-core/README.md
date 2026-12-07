@@ -4,7 +4,7 @@ The Rust core of [Mahrem](https://github.com/thebozturk/mahrem): a privacy layer
 
 This early release contains the structural detection layer. Masking and restoration come in later versions.
 
-- **Structural recognizers:** TCKN/YKN, VKN, IBAN, payment card numbers, phone numbers and e-mail addresses in free text, including spaced, hyphenated and line-broken numbers and written-out e-mail addresses.
+- **Structural recognizers:** TCKN/YKN, VKN, IBAN, payment card numbers, phone numbers and e-mail addresses in free text, including spaced, hyphenated, dotted and line-broken numbers, numbers written in words and written-out e-mail addresses. Structural protection is 99.5% on the closed part of the gold set ([report](https://github.com/thebozturk/mahrem/blob/main/reports/gold-v0-structural-2/README.md)).
 - **Checksum validators** for Turkish identity, tax and bank numbers.
 - **Turkish-aware case mapping:** `İ` ↔ `i`, `I` ↔ `ı`.
 - **Labels:** the label set, including the KVKK Art. 6 special categories.

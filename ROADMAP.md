@@ -38,6 +38,8 @@ Durum: **sürüyor**
 
 ## v0.1: yapısal tanıyıcılar
 
+Durum: **tamamlandı**, v0.1.0. Kapı 1 geçildi: altın set v0'ın kapalı bölümünde yapısal korunma %99,5 ([rapor](reports/gold-v0-structural-2/README.md)).
+
 v0.1 bilerek dar tutulur. Bu kısım kesin çalışır ve tek başına işe yarar.
 
 - [x] Serbest metinde TCKN/YKN, VKN, IBAN, kart, telefon ve e-posta tespiti
@@ -115,7 +117,7 @@ Mahrem moves forward by measurement gates, not by dates: each phase starts only 
 | Phase | Focus | Exit gate |
 | --- | --- | --- |
 | Preparation (current) | Gold set, labeling workflow, harness, model evaluation | Model decision |
-| v0.1 | Structural recognizers (TCKN, VKN, IBAN, card, phone, e-mail), Python package, benchmark CLI | Structural recall ≥ 99% |
+| v0.1 (released, 0.1.0) | Structural recognizers (TCKN, VKN, IBAN, card, phone, e-mail), Python package, benchmark CLI | Structural recall ≥ 99% (met: 99.5%) |
 | v0.5 | Turkish NER, operators, suffix-aware restoration | Leak-free documents ≥ 80%, restoration ≥ 99% |
 | v1.0 | OpenAI-compatible gateway, LiteLLM adapter, vault access control, KVKK Art. 6 layer | Leak-free documents ≥ 90% (≥ 99% for high-risk data), real-data evaluation, legal review |
 | v1.x | Candidates: RAG, browser extension, log pipelines, MCP server, agent runtime preview | Defined after v1.0 |
