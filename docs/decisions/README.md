@@ -62,3 +62,4 @@ Bu karar neyi kolaylaştırır, neyi zorlaştırır?
 | [0015](0015-v0-elle-yazilmis-belge-yok.md) | Altın set v0'da elle yazılmış belge yoktur; v1'de en az %10 |
 | [0016](0016-sahte-eposta-example-com.md) | Sahte e-posta adresleri yalnızca `example.com` alan adındadır |
 | [0017](0017-vkn-ve-yaziyla-numaralar.md) | Bağlamsız VKN varsayılan eşikte bulunur; yazıyla yazılmış numaralar v0.1'de |
+| [0018](0018-model-karari-gliner2.5-ince-ayar.md) | Model kararı: GLiNER2.5 KVKK TR'den ince ayar |
