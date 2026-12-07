@@ -61,7 +61,7 @@ Durum: **sürüyor**
 - [ ] Operatörler: etiket (`<KİŞİ_1>`), kısmi maske, anahtarlı hash, Türkçe sahte veri
 - [x] Tutarlı numaralandırma: aynı değer oturum boyunca aynı etiketi alır
 - [x] Politika modeli: etiket başına eylem (maskele, engelle, uyar, izin) ve belirsizlik bandı ([0028](docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md))
-- [ ] Politika dosyası (YAML), değer listeleri, öteki ön ayarlar ve CLI
+- [x] Politika dosyası (YAML), değer listeleri, öteki ön ayarlar ve CLI ([0029](docs/decisions/0029-on-ayarlar-ve-deger-listeleri.md), [0030](docs/decisions/0030-politika-dosyasi.md), [başvuru](docs/policy.md))
 - [x] Türkçe ek uyumu ve geri yerleştirme: "<KİŞİ_1>'e" → "Ayşe'ye"; yabancı adlarda okunuşa göre ek ("Mike'ın"). Geri yerleştirme setinde %99,3 ([rapor](reports/restore-v0/README.md))
 
 **Kapı 2:** sızıntısız belge ≥ %80; geri yerleştirme ≥ %99.

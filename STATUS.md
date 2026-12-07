@@ -10,6 +10,10 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- Politika dosyası ([karar 0030](docs/decisions/0030-politika-dosyasi.md), [başvuru](docs/policy.md)):
+  - YAML, sürüm 1: taban ön ayar, `default`, `labels`, `values.allow`, `values.deny`. Bilinmeyen alan hatadır. Her hata satır ve sütun verir, listedeki değeri yazmaz.
+  - Yeni crate'ler: `mahrem-policy` dosyayı okur (`yaml-rust2`'nin olay akışı), `mahrem-cli` `mahrem policy check`'i verir. İkisi de yayımlanmıyor; çekirdek bağımlılıksız kaldı.
+  - Python'da `Policy.load`, `Policy.from_yaml` ve `PolicyFileError`. `conformance/policy-files.jsonl`'da 22 vaka.
 - Ön ayarlar ve değer listeleri ([karar 0029](docs/decisions/0029-on-ayarlar-ve-deger-listeleri.md), [kılavuz](docs/masking.md#presets)):
   - `kvkk-katı`: m.6 engellenir, gerisi maskelenir, bant 0,2'den başlar.
   - `log-temizleme`: her şey maskelenir, hiçbir şey engellenmez.
@@ -75,7 +79,6 @@ Son güncelleme: 2026-12-07
    - CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm.
 2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM karar verir; araç Argilla.
 3. 0.2.0 yayını: `Cargo.toml` sürümü ve CHANGELOG başlığı ayrı bir PR'da, etiketi proje sahibi atar ([katkı kuralları](CONTRIBUTING.md#sürüm-çıkarma)). Paket sayfaları hazır.
-4. Politika dosyası: YAML (`mahrem-policy` crate'i, çekirdeğin dışında), `mahrem policy check` (`mahrem` CLI'ı), Python'da `Policy.load`. Plan onaylandı.
 
 ## Yarım kalan iş
 

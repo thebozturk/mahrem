@@ -1,0 +1,19 @@
+[package]
+name = "mahrem-cli"
+description = "Mahrem komut satırı aracı (`mahrem`); şimdilik politika dosyasını doğrular"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "mahrem"
+path = "src/main.rs"
+
+[dependencies]
+mahrem-policy = { path = "../mahrem-policy" }
+
+[lints]
+workspace = true

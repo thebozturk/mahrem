@@ -74,3 +74,4 @@ Bu karar neyi kolaylaştırır, neyi zorlaştırır?
 | [0027](0027-kaliba-dayali-taniyicilar.md) | Kalıba dayalı tanıyıcılar da elle yazılmış tarayıcıyla; seri numarası yalnızca bağlamla |
 | [0028](0028-politika-eylemleri-ve-belirsizlik-bandi.md) | Politika: dört eylem, etiket başına, en katı kazanır; engelleme hata; belirsizlik bandında maskele ve işaretle |
 | [0029](0029-on-ayarlar-ve-deger-listeleri.md) | Ön ayarlar: `kvkk-katı` m.6'yı engeller, `log-temizleme` her şeyi maskeler; izin listesi engeli de geçer, engel listesi etiketinin eylemini alır |
+| [0030](0030-politika-dosyasi.md) | Politika dosyası YAML'dır, `mahrem-policy` crate'inde okunur; `yaml-rust2`'nin olay akışı, serde değil; hatalar konum verir, değer içermez; `mahrem policy check` |

@@ -62,6 +62,7 @@ assert!(s.mask("tel 0555 000 00 40").unwrap().text.ends_with("<TELEFON_1>"));
 - **Value lists:**
   - `with_allowed`: the value passes under any label, even one set to `engelle`;
   - `with_denied`: the value is looked for in every message, even when no recognizer finds it, and takes its label's action.
+- **Policy files:** This crate reads no files and has no dependencies. A policy written in YAML is read by the `mahrem-policy` crate, which builds a `Policy` ([reference](https://github.com/thebozturk/mahrem/blob/main/docs/policy.md)); it is not on crates.io yet.
 
 Details: [policy](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md#policy).
 

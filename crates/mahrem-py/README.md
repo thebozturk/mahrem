@@ -80,6 +80,7 @@ except mahrem.BlockedError as e:
 - **Value lists:**
   - `allow=[...]`: these values pass under any label, even one set to `engelle`;
   - `deny={"ORGANIZATION": [...]}`: these values are looked for in every message, even when no recognizer finds them, and take their label's action.
+- **Policy file:** `mahrem.Policy.load("politika.yaml")` reads a policy written in YAML, and `Policy.from_yaml(text)` reads one from a string. An invalid file raises `mahrem.PolicyFileError`, which gives `line` and `column` but never a listed value. [Reference](https://github.com/thebozturk/mahrem/blob/main/docs/policy.md).
 
 Details: [policy](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md#policy).
 

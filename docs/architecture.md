@@ -6,7 +6,10 @@ Bu belge crate sınırlarını ve bağımlılık yönünü anlatır. Ürünün n
 
 ```mermaid
 flowchart TD
-    Py["mahrem-py<br/>PyO3 bağlaması"] --> Core["mahrem-core<br/>yapısal tanıyıcılar, doğrulayıcılar,<br/>harf dönüşümü, etiketler, konum dönüşümü,<br/>sahte değer üreticileri, oturum, ek uyumu"]
+    Py["mahrem-py<br/>PyO3 bağlaması"] --> Core
+    Py --> Policy["mahrem-policy<br/>politika dosyası (YAML)"]
+    Policy --> Core
+    Cli["mahrem-cli<br/>mahrem (binary)"] --> Policy["mahrem-core<br/>yapısal tanıyıcılar, doğrulayıcılar,<br/>harf dönüşümü, etiketler, konum dönüşümü,<br/>sahte değer üreticileri, oturum, ek uyumu"]
     Dataset["mahrem-dataset<br/>altın set kayıtları, doğrulayıcı,<br/>geri yerleştirme seti koşucusu"] --> Core
     Datagen["mahrem-datagen<br/>sentetik veri (binary)"] --> Harness["mahrem-harness<br/>plan, aşama, shard, durum"]
     Datagen --> Llm["mahrem-llm<br/>OpenAI uyumlu istemci"]
@@ -18,14 +21,16 @@ flowchart TD
     Conf -. "okur" .- PyTest["mahrem-py testleri"]
 ```
 
-- Kod `mahrem-core`, `mahrem-py`, `mahrem-dataset`, `mahrem-harness`, `mahrem-llm`, `mahrem-datagen` ve `mahrem-bench` içindedir. Diğer crate'ler yer tutucudur ve hiçbir bağımlılıkları yoktur.
+- Kod `mahrem-core`, `mahrem-py`, `mahrem-policy`, `mahrem-cli`, `mahrem-dataset`, `mahrem-harness`, `mahrem-llm`, `mahrem-datagen` ve `mahrem-bench` içindedir. Diğer crate'ler yer tutucudur ve hiçbir bağımlılıkları yoktur.
 - `mahrem-core`'un çalışma zamanı bağımlılığı yoktur. Etiket listesi (`Label`) burada durur, çünkü motorun çıktısı bu türlerle ifade edilir.
 - Yapısal ve kalıba dayalı tanıyıcılar (`mahrem_core::detect`, `analyze`) çekirdektedir; bağımlılıksız, elle yazılmış bir tarayıcıdır. Gerekçe: [0011](decisions/0011-yapisal-tarayici.md), [0027](decisions/0027-kaliba-dayali-taniyicilar.md).
 - Oturum (`mahrem_core::session`, `Session`) çekirdektedir: maskeleme, yer tutucu numaralandırma, geri yerleştirme. Eşleme yalnızca bellekte durur; `mahrem-vault` gelince oraya taşınacak. Kılavuz: [masking.md](masking.md); gerekçeler: [0019](decisions/0019-etiket-bicimi-ve-numaralandirma.md), [0021](decisions/0021-bozuk-etiket-ve-kacis.md).
-- Politika modeli (`mahrem_core::policy`: eylem, eşik, belirsizlik bandı) çekirdektedir ve oturum onu uygular. Politika dosyası (YAML) çekirdeğe girmez: dosyayı okuyan katman bir `Policy` kurar, çekirdek bağımlılıksız kalır. Gerekçe: [0028](decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md).
+- Politika modeli (`mahrem_core::policy`: eylem, eşik, belirsizlik bandı) çekirdektedir ve oturum onu uygular. Gerekçe: [0028](decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md).
+- Politika dosyasını (YAML) `mahrem-policy` okur ve çekirdeğin `Policy`'sini kurar; çekirdek bağımlılıksız kalır. Python paketi ve `mahrem-cli` bu crate'i kullanır, gateway de kullanacak. Gerekçe: [0030](decisions/0030-politika-dosyasi.md), başvuru: [policy.md](policy.md).
+- `mahrem-cli` `mahrem` komutudur. Bugün yalnızca `mahrem policy check` var; PRD'deki öteki komutlar aynı ikiliye eklenecek.
 - Ek uyumu (`mahrem_core::suffix`) çekirdektedir. Geri yerleştirme ve veri üretimi aynı kuralları kullanır; modül eskiden `mahrem-datagen`'deydi. Gerekçe: [0020](decisions/0020-ek-cekimi.md).
 - Sahte değer üreticileri (`mahrem_core::fake`) de çekirdektedir: sentetik veri hattı ve ileride sahte veri operatörü aynı kodu kullanır. Gerekçe: [0010](decisions/0010-sahte-deger-ureticileri.md).
-- `mahrem-py` yalnızca çekirdeği dışarı açar; kendi mantığı yoktur.
+- `mahrem-py` çekirdeği ve politika dosyası okuyucusunu dışarı açar; kendi mantığı yoktur.
 - `mahrem-dataset` motor değil, veri aracıdır: altın set ve tahmin dosyalarının kayıt tipleri, doğrulayıcısı, dağılım raporu, açık/kapalı bölmesi ve kapalı bölüm özeti ([format](gold-set/README.md), [kompozisyon](gold-set/composition.md)). Geri yerleştirme setinin ([format](../datasets/restore-v0/README.md)) vakalarını çekirdeğin oturumuyla çalıştıran koşucu da buradadır. Bench ve veri üretimi bunu kullanacak. Gerekçe: [0004](decisions/0004-veri-seti-crate.md).
 - `mahrem-harness` toplu iş çalıştırıcıdır: deterministik plan, kaldığı yerden devam, köken kaydı. Hiçbir Mahrem crate'ine bağımlı değildir; LLM'i bilmez. Aşamayı yazan üst binary LLM'i çağırır. Gerekçe: [0008](decisions/0008-harness.md).
 - `mahrem-llm` OpenAI uyumlu istemcidir: yeniden deneme, eşzamanlılık sınırı, token sayacı. Hiçbir Mahrem crate'ine bağımlı değildir. Varsayılan olarak yalnızca yerel uca bağlanır: [0009](decisions/0009-llm-yerel-uc.md).

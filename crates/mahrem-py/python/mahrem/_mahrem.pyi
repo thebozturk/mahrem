@@ -1,3 +1,4 @@
+import os
 from collections.abc import Mapping, Sequence
 from typing import Literal, TypedDict
 
@@ -56,6 +57,12 @@ class Finding:
     @property
     def uncertain(self) -> bool: ...
 
+class PolicyFileError(ValueError):
+    """Politika dosyası geçersiz. İleti listelerdeki değerleri içermez."""
+
+    line: int | None
+    column: int | None
+
 class BlockedError(Exception):
     """Politika mesajı engelledi. Oturum değişmedi."""
 
@@ -94,6 +101,10 @@ class Policy:
         allow: Sequence[str] | None = None,
         deny: Mapping[str, Sequence[str]] | None = None,
     ) -> None: ...
+    @staticmethod
+    def from_yaml(text: str) -> Policy: ...
+    @staticmethod
+    def load(path: str | os.PathLike[str]) -> Policy: ...
     @staticmethod
     def preset(name: str) -> Policy: ...
     def rule(self, label: str) -> Rule: ...

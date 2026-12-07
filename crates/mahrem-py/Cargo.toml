@@ -14,6 +14,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 mahrem-core.workspace = true
+mahrem-policy = { path = "../mahrem-policy" }
 pyo3.workspace = true
 
 # PyO3 makroları unsafe kod üretir; bu yüzden workspace'teki `unsafe_code = "forbid"`

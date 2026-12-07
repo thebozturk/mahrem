@@ -23,6 +23,7 @@ Her bilgi tek bir dosyada durur. Aynı şeyi ikinci bir dosyaya yazma, bağlant�
 | İnce ayarın eğitim verisi ve sorgu adları | [docs/training/](docs/training/README.md) |
 | Yapısal tespit neyi, nasıl bulur? | [docs/detection.md](docs/detection.md) |
 | Maskeleme ve geri yerleştirme nasıl çalışır? | [docs/masking.md](docs/masking.md) |
+| Politika dosyası nasıl yazılır? | [docs/policy.md](docs/policy.md) |
 | Ölçüm nasıl yapılır, metrikler ne demek? | [docs/benchmark.md](docs/benchmark.md) |
 | Ölçüm sonuçları | [reports/](reports/) |
 | Neden böyle yaptık? | [docs/decisions/](docs/decisions/README.md) |
@@ -34,6 +35,7 @@ Her bilgi tek bir dosyada durur. Aynı şeyi ikinci bir dosyaya yazma, bağlant�
 | --- | --- |
 | `crates/mahrem-core` | Çekirdek: tespit, maskeleme, geri yerleştirme |
 | `crates/mahrem-py` | Python bağlaması (PyO3); Python API'si `python/mahrem/` altında |
+| `crates/mahrem-policy` | Politika dosyasını (YAML) okur, çekirdeğin `Policy`'sini kurar; başvuru: [docs/policy.md](docs/policy.md) |
 | `crates/mahrem-dataset` | Altın set ve tahmin dosyalarının kayıt tipleri ve doğrulayıcısı; format: [docs/gold-set/](docs/gold-set/README.md) |
 | `crates/mahrem-ner` | Türkçe NER (ONNX Runtime, CPU) |
 | `crates/mahrem-vault` | Etiket ile gerçek değer eşlemesinin şifreli saklanması |
@@ -43,6 +45,7 @@ Her bilgi tek bir dosyada durur. Aynı şeyi ikinci bir dosyaya yazma, bağlant�
 | `crates/mahrem-tools` | Ajanların ve MCP sunucusunun ortak araç tanımları |
 | `crates/mahrem-gateway` | LLM gateway (binary) |
 | `crates/mahrem-bench` | Benchmark CLI (binary); kılavuz: [docs/benchmark.md](docs/benchmark.md) |
+| `crates/mahrem-cli` | `mahrem` komut satırı aracı (binary); bugün yalnızca `mahrem policy check` |
 | `conformance/` | Rust ve Python'un birlikte okuduğu ortak test vakaları |
 | `datasets/` | Açık veri setleri (CC BY 4.0); CI hepsini doğrular. Kapalı bölüm burada durmaz |
 | `reports/` | Yayımlanan ölçüm raporları; her rapor kendi klasöründe, `mahrem-bench`'in JSON çıktılarıyla |

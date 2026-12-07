@@ -1,0 +1,19 @@
+[package]
+name = "mahrem-policy"
+description = "Mahrem politika dosyası (YAML): okur, doğrular ve mahrem-core'un Policy'sini kurar"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+mahrem-core.workspace = true
+yaml-rust2 = { version = "0.13.2", default-features = false }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

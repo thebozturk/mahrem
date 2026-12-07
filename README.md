@@ -163,6 +163,8 @@ print(s.unmask("<KİŞİ_1>'e <TELEFON_1>'den ulaşıldı."))
 
 Also in the source tree: `analyze` finds licence plates, passport numbers, IP and MAC addresses and device serial numbers, IMEI included. Serial numbers are found only next to a context word such as *seri no* ([details](docs/detection.md#pattern-recognizers), [first measurement](reports/gold-v0-patterns/README.md)).
 
+And a policy: each label is masked, blocked, flagged or let through, with presets (`kvkk-varsayılan`, `kvkk-katı`, `log-temizleme`) and allow and deny lists. A policy can be written as a YAML file and checked with `mahrem policy check` ([policy](docs/masking.md#policy), [policy file](docs/policy.md)).
+
 Checksum validators for Turkish identifiers and Turkish-aware case mapping, in Rust and Python:
 
 ```rust
@@ -232,6 +234,7 @@ The v0.1 rows are implemented: see [docs/detection.md](docs/detection.md). Each 
 | --- | --- | --- |
 | `crates/mahrem-core` | Detection, masking and restoration engine | Structural recognizers, validators, Turkish case mapping, labels, fake value generators, masking sessions, suffix-aware restoration, policy (actions per label, uncertainty band) |
 | `crates/mahrem-py` | Python bindings (PyO3, abi3 wheels) | Working |
+| `crates/mahrem-policy` | Policy file (YAML) reader; builds the core's policy ([reference](docs/policy.md)) | Working |
 | `crates/mahrem-dataset` | Gold set and prediction file format, validator, metrics ([format](docs/gold-set/README.md)), restoration set runner | Working |
 | `crates/mahrem-ner` | Turkish NER on ONNX Runtime | Placeholder |
 | `crates/mahrem-vault` | Encrypted placeholder ↔ value mapping | Placeholder |
@@ -241,7 +244,8 @@ The v0.1 rows are implemented: see [docs/detection.md](docs/detection.md). Each 
 | `crates/mahrem-tools` | Tool definitions shared by agents and the MCP server | Placeholder |
 | `crates/mahrem-gateway` | LLM gateway | Placeholder |
 | `crates/mahrem-bench` | Benchmark CLI: scores any tool's output against a gold set and runs the restoration set ([guide](docs/benchmark.md)) | Working |
-| `conformance/` | Test cases shared by Rust and Python | 58 cases |
+| `crates/mahrem-cli` | The `mahrem` command | `mahrem policy check` |
+| `conformance/` | Test cases shared by Rust and Python | 121 cases |
 | `datasets/` | Open datasets (CC BY 4.0) | Hard cases: 82 documents; gold set v0, open part: 681; restoration set v0: 539 cases |
 | `reports/` | Published measurement reports | Structural recognizers on gold set v0: baseline and after the fixes; candidate models; restoration on restoration set v0 |
 | `tools/` | Measurement and fine-tuning scripts, outside the packages | Candidate model adapter; ONNX and training speed checks |
