@@ -172,15 +172,24 @@ fn candidate(
     }
 }
 
+/// Ret gerekçesine yazılacak ek. Ek modelin metnidir; küçük Türkçe harflerden
+/// oluşmuyor ya da 10 karakterden uzunsa `?` yazılır.
+fn reason_suffix(s: &str) -> &str {
+    let shaped = s.chars().count() <= 10
+        && s.chars()
+            .all(|c| matches!(c, 'a'..='z' | 'ç' | 'ğ' | 'ı' | 'ö' | 'ş' | 'ü'));
+    if shaped { s } else { "?" }
+}
+
 /// Yer tutucuları değerlerle doldurur. Aynı yer tutucunun her geçişi aynı
 /// değeri alır; değer o yer tutucuya eklenen her eke uyar ve metnin başka
 /// bir yerinde geçmez.
 ///
 /// # Errors
 ///
-/// Eklere uyan değer bulunamazsa `ek-uyumsuz <ANAHTAR> <ek,ek>`; eklere uyan
-/// değer metinde ya da başka bir yer tutucuda zaten geçiyorsa
-/// `deger-cakismasi <ANAHTAR>`. Metin yazılmaz.
+/// Eklere uyan değer bulunamazsa `ek-uyumsuz <ANAHTAR> <ek,ek>`; ek biçimine
+/// uymayan ek `?` yazılır. Eklere uyan değer metinde ya da başka bir yer
+/// tutucuda zaten geçiyorsa `deger-cakismasi <ANAHTAR>`. Metin yazılmaz.
 pub fn fill(
     entities: &[Entity],
     pieces: &[Piece],
@@ -228,7 +237,8 @@ pub fn fill(
             if only_clash {
                 format!("deger-cakismasi {}", e.key)
             } else {
-                format!("ek-uyumsuz {} {}", e.key, slot.suffixes.join(","))
+                let suffixes: Vec<&str> = slot.suffixes.iter().map(|s| reason_suffix(s)).collect();
+                format!("ek-uyumsuz {} {}", e.key, suffixes.join(","))
             }
         })?;
         if e.label == Label::Person && first_person.is_none() && v.contains(' ') {
@@ -343,6 +353,20 @@ mod tests {
             fill(&es, &pieces, FC, &mut Rng::new(1)),
             Err("ek-uyumsuz SAĞLIK_1 e".into())
         );
+    }
+
+    #[test]
+    fn rejection_writes_only_suffix_shaped_text() {
+        let es = vec![ent(Label::Health, "SAĞLIK_1", false, Some("astım"))];
+        let keys = ["SAĞLIK_1".to_owned()];
+        let pieces = parse("{SAĞLIK_1}'e, {SAĞLIK_1}'yuzdokuzbinyediyuz", &keys).unwrap();
+        assert_eq!(
+            fill(&es, &pieces, FC, &mut Rng::new(1)),
+            Err("ek-uyumsuz SAĞLIK_1 e,?".into())
+        );
+        assert_eq!(reason_suffix("lerinden"), "lerinden");
+        assert_eq!(reason_suffix(""), "");
+        assert_eq!(reason_suffix("éa"), "?");
     }
 
     #[test]

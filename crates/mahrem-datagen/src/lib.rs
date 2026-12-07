@@ -5,9 +5,10 @@
 //! span'lerin yeri ve etiketi kesindir.
 //!
 //! Akış: [`spec`] belgeyi planlar → [`prompt`] isteği kurar → LLM yazar →
-//! [`template`] yer tutucuları ayrıştırır, [`check`] yer tutucu dışında kalmış
-//! veriyi arar → [`fill`] ekle uyumlu değerleri yerleştirir → [`hard`] zor
-//! durum dönüşümünü uygular → kayıt altın set doğrulayıcısından geçer.
+//! [`template`] yer tutucuları ayrıştırır, [`check`] yer tutucuya yapışık
+//! metni ve yer tutucu dışında kalmış veriyi arar → [`fill`] ekle uyumlu
+//! değerleri yerleştirir → [`hard`] zor durum dönüşümünü uygular → kayıt
+//! altın set doğrulayıcısından geçer.
 //! [`assemble`] çalıştırmaları birleştirir, tekilleştirir ve böler.
 //!
 //! Çalıştırma kılavuzu: `docs/datagen.md`.
