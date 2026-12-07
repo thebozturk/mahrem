@@ -69,6 +69,8 @@ Published before `build`, so the seeds cannot be chosen after the results are se
 | v0 | Plan seed, run `gold-v0` (`gold-v0-23c3e9d77ad8`) | `4b0597addc0ae09857d0a2b2266e8c0df5fc4dde6d778fdec6239da3adfd9791` |
 | v0 | Split seed | `63b7f11f87388c0077d00863a842610eca4fede66a4791633815b39757e119b7` |
 
+The first v0 build was withdrawn ([decision 0016](../decisions/0016-sahte-eposta-example-com.md)); the set was regenerated with the same seeds as run `gold-v0-f380c4968a62`. Its closed part digest is in [`datasets/gold-v0/`](../../datasets/gold-v0/README.md#digests).
+
 The scenario names in the prompts stay public. The groups missing from the open part are the closed part's scenarios; this reveals the distribution, which the open part already shows, but not the texts.
 
 ## Closed part
