@@ -1,6 +1,6 @@
-//! Yapısal tanıyıcılar zor örnekler setine karşı: yazıyla yazılmış numaralar
-//! (v0.5) dışındaki yapısal span'lerin hepsi aynı konumla bulunur; etiketsiz
-//! numaralarda yanlış alarm olmaz.
+//! Yapısal tanıyıcılar zor örnekler setine karşı: yazıyla yazılmışlar dahil
+//! bütün yapısal span'ler aynı konumla bulunur; etiketsiz numaralarda yanlış
+//! alarm olmaz.
 
 use std::path::Path;
 
@@ -16,11 +16,6 @@ const STRUCTURAL: &[Label] = &[
     Label::Phone,
     Label::Email,
 ];
-
-/// v0.1'in kapsamında mı? Yazıyla yazılmış numara (rakamsız) v0.5'te gelir.
-fn in_scope(label: Label, text: &str) -> bool {
-    label == Label::Email || text.chars().any(|c| c.is_ascii_digit())
-}
 
 #[test]
 fn hard_cases_structural() {
@@ -38,7 +33,7 @@ fn hard_cases_structural() {
             .filter(|s| STRUCTURAL.contains(&s.label))
             .collect();
         let found = analyze(&rec.text);
-        for g in gold.iter().filter(|g| in_scope(g.label, &g.text)) {
+        for g in &gold {
             expected_n += 1;
             if !found
                 .iter()

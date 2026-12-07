@@ -46,12 +46,23 @@ fn identity_numbers() {
 }
 
 #[test]
-fn vkn_without_context_is_below_threshold() {
-    assert!(found("Sipariş 1234567890 kargoya verildi.").is_empty());
-    let low = analyze_with("Sipariş 1234567890 kargoya verildi.", 0.3);
-    assert_eq!(low.len(), 1);
-    assert_eq!(low[0].label, Label::Vkn);
-    assert!(low[0].score < DEFAULT_MIN_SCORE);
+fn vkn_without_context_is_found_with_lower_score() {
+    let bare = analyze("Sipariş 1234567890 kargoya verildi.");
+    assert_eq!(bare.len(), 1);
+    assert_eq!(bare[0].label, Label::Vkn);
+    let with_context = analyze("Vergi no 1234567890");
+    assert!(bare[0].score < with_context[0].score);
+}
+
+#[test]
+fn dates_are_not_numbers() {
+    // Rakamları VKN checksum'ından geçen tarih-saatler.
+    for text in [
+        "2024-05-01 01:00 oturum açıldı",
+        "01.05.2024 05:00 tarihli kayıt",
+    ] {
+        assert!(found(text).is_empty(), "{text:?}: {:?}", found(text));
+    }
 }
 
 #[test]
@@ -76,6 +87,11 @@ fn iban() {
         "IBAN",
         "TR 33 0006 1005 1978 6457 8413 26",
     );
+    one(
+        "hesap TR.33.00.06.10.05.19.78.64.57.84.13.26 olarak",
+        "IBAN",
+        "TR.33.00.06.10.05.19.78.64.57.84.13.26",
+    );
     assert!(
         found("TR330006100519786457841327").is_empty(),
         "checksum tutmayan IBAN"
@@ -98,6 +114,11 @@ fn cards() {
         "Kart:\n4012 8888\n8888 1881",
         "CARD_NUMBER",
         "4012 8888\n8888 1881",
+    );
+    one(
+        "son ödeme 41.11.11.11.11.11.11.11 ile",
+        "CARD_NUMBER",
+        "41.11.11.11.11.11.11.11",
     );
     assert!(
         found("Numara 1234 5678 9012 3456").is_empty(),
@@ -126,6 +147,55 @@ fn phones() {
     one("Destek 0850 123 45 67", "PHONE", "0850 123 45 67");
     one("Londra +44 20 7946 0958", "PHONE", "+44 20 7946 0958");
     one("(0532 123 45 67)", "PHONE", "0532 123 45 67");
+    one(
+        "numaram 05.55.00.00.00.1 olarak",
+        "PHONE",
+        "05.55.00.00.00.1",
+    );
+    one(
+        "ara +9.05.55.00.00.00.1 lütfen",
+        "PHONE",
+        "+9.05.55.00.00.00.1",
+    );
+    one(
+        "ara + 9 0 5 5 5 0 0 0 0 0 0 1 lütfen",
+        "PHONE",
+        "+ 9 0 5 5 5 0 0 0 0 0 0 1",
+    );
+}
+
+#[test]
+fn spelled_numbers() {
+    one(
+        "iletişim: sıfır beş yüz elli beş yüz on iki otuz dört elli altı'dan",
+        "PHONE",
+        "sıfır beş yüz elli beş yüz on iki otuz dört elli altı",
+    );
+    one(
+        "tc numaram bir sıfır sıfır sıfır sıfır sıfır sıfır sıfır bir dört altı",
+        "TCKN",
+        "bir sıfır sıfır sıfır sıfır sıfır sıfır sıfır bir dört altı",
+    );
+    one(
+        "telefonum sıfır beş yüz elli beş, sıfır sıfır sıfır, sıfır sıfır, sıfır üç",
+        "PHONE",
+        "sıfır beş yüz elli beş, sıfır sıfır sıfır, sıfır sıfır, sıfır üç",
+    );
+    one(
+        "beni doksan beş yüz elli beş yüz on iki otuz dört elli altı numaradan ara",
+        "PHONE",
+        "doksan beş yüz elli beş yüz on iki otuz dört elli altı",
+    );
+    assert_eq!(
+        analyze("sıfır beş yüz elli beş yüz on iki otuz dört elli altı")[0].source,
+        "spelled"
+    );
+    for text in [
+        "iki yüz elli kişi geldi, üç gün kaldı, on iki saat sürdü.",
+        "bir iki üç dört diye saydı",
+    ] {
+        assert!(found(text).is_empty(), "{text:?}: {:?}", found(text));
+    }
 }
 
 #[test]
@@ -156,6 +226,17 @@ fn emails() {
     );
     one("ayse (at) example.com", "EMAIL", "ayse (at) example.com");
     one("Adres: ece@example.com.", "EMAIL", "ece@example.com");
+    one(
+        "EVRAKLARI FADİME.G@EXAMPLE.COM ADRESİNE",
+        "EMAIL",
+        "FADİME.G@EXAMPLE.COM",
+    );
+    one("yazın: ayşe@örnek.com.tr", "EMAIL", "ayşe@örnek.com.tr");
+    one(
+        "bilgi hasan nokta o60 [at] example nokta com adresine",
+        "EMAIL",
+        "hasan nokta o60 [at] example nokta com",
+    );
     assert!(found("@deniz_kaya bugün geldi; saat 10 at koşusu").is_empty());
 }
 
@@ -187,6 +268,9 @@ fn no_false_alarms() {
         "Toplam 1.250.000,00 TL ödendi; 12.500.000.000 TL bütçe.",
         "Hasta protokol no: 2026/00042",
         "Sürüm 10.100.200.150 yayında.",
+        "Bütçe 1.250.000.000.000 TL.",
+        "IP: 198.51.100.50\n2024-10-27 10:03:15 giriş",
+        "doğrulama kodu: 599469.\n2024-05-20 10:00 gönderildi",
         "Saat 14:30'da, 3 kişi, 25 TL.",
     ] {
         assert!(found(text).is_empty(), "{text:?}: {:?}", found(text));

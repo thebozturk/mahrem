@@ -63,20 +63,14 @@ fn predict_and_score_hard_cases() {
     assert!(o.status.success(), "{o:?}");
     let text = stdout(&o);
     let report: Value = serde_json::from_str(&std::fs::read_to_string(&json).unwrap()).unwrap();
-    // Kapsamdaki her yapısal span bulunur; yalnızca yazıyla yazılmış iki numara kaçar.
+    // Kapsamdaki her yapısal span bulunur, yazıyla yazılmışlar dahil.
     assert_eq!(report["scope"], "structural");
     assert_eq!(report["total"]["gold"], 27);
-    assert_eq!(report["total"]["protected"], 25);
+    assert_eq!(report["total"]["protected"], 27);
     assert_eq!(report["false_alarm_documents"], 0);
-    assert_eq!(
-        report["leak_free"].as_u64().unwrap() + 2,
-        report["documents_with_pii"].as_u64().unwrap()
-    );
+    assert_eq!(report["leak_free"], report["documents_with_pii"]);
     assert_eq!(report["gold"][0]["file"], "hard-cases.jsonl");
-    assert!(
-        text.contains("hard-0003") && text.contains("hard-0018"),
-        "{text}"
-    );
+    assert!(!text.contains("kaçtı"), "{text}");
 
     // Gizlilik: ne terminal çıktısında ne JSON'da altın metinden bir değer geçer.
     let json_text = std::fs::read_to_string(&json).unwrap();

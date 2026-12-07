@@ -32,12 +32,13 @@ for e in mahrem.analyze("TCKN: 10000000146, tel 0532 123 45 67"):
 | --- | --- | --- | --- |
 | `TCKN` | 11 digits, first not 0, TCKN checksum | 0.95; 0.99 with context | `tckn` |
 | `YKN` | Same checksum, starts with `99` | 0.95; 0.99 with context | `ykn` |
-| `VKN` | 10 digits, VKN checksum | **0.4**; 0.95 with context | `vkn` |
+| `VKN` | 10 digits, VKN checksum | **0.5**; 0.95 with context | `vkn` |
 | `IBAN` | `TR` + 24 digits, mod 97; `tr` in lower case too | 0.99 | `iban` |
 | `CARD_NUMBER` | Card network prefix and length (Visa, Mastercard, Amex, Troy, Discover, JCB, UnionPay) + Luhn | 0.9; 0.99 with context | `card` |
 | `PHONE` | Turkish mobile (`05xx`, `+90 5xx`, bare `5xx` with 10 digits), landline (`0` + area code), `0850`/`0800`, `444` numbers, international numbers with `+` | 0.6–0.85; +0.15 with context | `phone` |
-| `EMAIL` | `local@domain.tld` | 0.99 | `email` |
-| `EMAIL` | Written out: `ayse at example nokta com`, `ayse[at]example[nokta]com`, `(at)`, `dot` | 0.9 | `email-obfuscated` |
+| `EMAIL` | `local@domain.tld`; Turkish letters too (`FADİME.G@EXAMPLE.COM`, `ayşe@örnek.com.tr`) | 0.99 | `email` |
+| `EMAIL` | Written out: `ayse at example nokta com`, `ayse[at]example[nokta]com`, `(at)`, `dot`; the local part too (`ayse nokta kaya at …`) | 0.9 | `email-obfuscated` |
+| Any number above | Written in words: *sıfır beş yüz otuz iki …* ([below](#numbers-written-in-words)) | As for digits | `spelled` |
 
 **Context words** are matched by prefix, in Turkish and English, up to five words before and three words after the number:
 - TCKN/YKN: *tc, kimlik, ykn*;
@@ -45,7 +46,7 @@ for e in mahrem.analyze("TCKN: 10000000146, tel 0532 123 45 67"):
 - card: *kart, kredi, visa*;
 - phone: *tel, telefon, cep, gsm, numara*.
 
-**VKN:** About one in ten random 10-digit numbers passes the VKN checksum, so order and customer numbers would be flagged. Without a context word a VKN gets 0.4, below the default threshold. With a context word before or after it ("VKN: …", "… vergi numarasıyla") it gets 0.95.
+**VKN:** About one in ten random 10-digit numbers passes the VKN checksum, so some order and customer numbers are masked too. Without a context word a VKN gets 0.5, exactly the default threshold; with a context word before or after it ("VKN: …", "… vergi numarasıyla") it gets 0.95. Masking is reversible: a masked order number comes back in the answer, but a leaked VKN cannot be taken back ([decision 0017](decisions/0017-vkn-ve-yaziyla-numaralar.md)).
 
 ## Irregular writing
 
@@ -55,6 +56,8 @@ A number may be broken up by spaces, hyphens, dots, slashes or parentheses, up t
 | --- | --- |
 | `0 5 5 5 - 0 0 0 - 0 0 - 0 4` | `PHONE` |
 | `+90 (555) 000 00 01`, `(0212) 000 00 02` | `PHONE`, including `+` and the area-code parentheses |
+| `+ 9 0 5 5 5 0 0 0 0 0 0 1` | `PHONE`; one space may follow the `+` |
+| `05.55.00.00.00.1`, `TR.33.00.06.10.…` | `PHONE`, `IBAN`: five or more dotted groups |
 | `TR33 0006 1005⏎1978 6457 8413 26` | `IBAN`, including the line break |
 | `4111-1111-1111-1111` | `CARD_NUMBER` |
 
@@ -62,7 +65,24 @@ A number may be broken up by spaces, hyphens, dots, slashes or parentheses, up t
 
 **Not treated as numbers:**
 - digits glued to letters, such as codes like `TK000111222` or `sk-example-0000`;
-- dot-separated groups of at most three digits: IP addresses, version numbers, amounts like `1.250.000`.
+- dot-separated groups of at most three digits, when there are at most four groups or every group after the first has three digits: IP addresses, version numbers, amounts like `1.250.000.000.000`;
+- a stretch that starts with a date: `2024-05-01 01:00` and `01.05.2024 05` reach ten digits;
+- a number never starts inside a dot-joined chain: in `10.97.87.50⏎2024-05-15`, the last octet of the IP does not join the date on the next line;
+- a dot followed by a line break ends the number: `kodu 599469.⏎2024-05-20`.
+
+## Numbers written in words
+
+Number words are read into groups of 0–999 and the groups are written side by side; the result goes through the same checks as digits.
+
+| Written as | Read as | Found as |
+| --- | --- | --- |
+| *sıfır beş yüz otuz iki yüz yirmi üç kırk beş altmış yedi* | 0 532 123 45 67 | `PHONE` |
+| *bir sıfır sıfır sıfır sıfır sıfır sıfır sıfır bir dört altı* | 1 0 0 0 0 0 0 0 1 4 6 | `TCKN` |
+| *doksan beş yüz elli beş …* | 90 555 … | `PHONE` (+90) |
+
+- A group runs from hundreds to units; a word that cannot continue it starts a new group (*bir dört* → 1, 4). A digit before *yüz* is that group's hundreds (*doksan beş yüz* → 90, 5…). *Sıfır* is always its own group.
+- Words may be separated by spaces, commas, hyphens and one line break: *sıfır beş yüz elli beş, sıfır sıfır*.
+- Case and Turkish letters do not matter (*SIFIR*, *sifir*).
 
 ## Overlaps
 
@@ -70,7 +90,7 @@ When candidates overlap, the longest one wins; if they are equally long, the hig
 
 ## Known limits
 
-- **Numbers written in words** (*sıfır beş yüz otuz iki*) are not detected; they come in v0.5.
+- **Numbers written in words:** *bin* and *milyon* are not read, nor digits mixed with words (*0 beş yüz …*). A suffix glued to the last word without an apostrophe (*kırk sekizden*) drops that word.
 - **IBANs** are detected only for Turkey.
 - **Phone numbers** have no checksum. A 10- or 11-digit number with a mobile or area-code prefix is reported, even if it is something else.
 - **Landline numbers** are detected only with a leading `0` or `+90`.

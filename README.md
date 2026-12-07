@@ -178,7 +178,7 @@ The main metric is the **leak-free document rate**: the share of documents in wh
 - **Hard cases:** text without Turkish characters, names that are words, spaced and split numbers, numbers written out in words. Open: [`datasets/hard-cases`](datasets/README.md).
 - **Synthetic only:** the project never collects real personal data.
 
-Every release report shows results on both the open and the closed part. First report: [structural recognizers on gold set v0](reports/gold-v0-structural/README.md).
+Every release report shows results on both the open and the closed part. Latest: [structural recognizers on gold set v0](reports/gold-v0-structural-2/README.md), 99.5% structural protection on the closed part.
 
 ## Supported data
 
@@ -229,7 +229,7 @@ The v0.1 rows are implemented: see [docs/detection.md](docs/detection.md). Each 
 | `crates/mahrem-bench` | Benchmark CLI: scores any tool's output against a gold set ([guide](docs/benchmark.md)) | Working |
 | `conformance/` | Test cases shared by Rust and Python | 38 cases |
 | `datasets/` | Open datasets (CC BY 4.0) | Hard cases: 82 documents; gold set v0, open part: 681 |
-| `reports/` | Published measurement reports | Structural recognizers on gold set v0 |
+| `reports/` | Published measurement reports | Structural recognizers on gold set v0: baseline and after the fixes |
 
 ## Development
 

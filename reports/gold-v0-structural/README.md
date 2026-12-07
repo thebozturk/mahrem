@@ -2,7 +2,7 @@
 
 The first open report: Mahrem's structural recognizers (`analyze`), measured with `mahrem-bench` on [gold set v0](../../datasets/gold-v0/README.md), open and closed part, and on the [hard cases](../../datasets/README.md). Metrics are defined in the [benchmark guide](../../docs/benchmark.md).
 
-This is a baseline. The recognizers were measured as they are; nothing was changed for this report.
+This is a baseline. The recognizers were measured as they are; nothing was changed for this report. The [second run](../gold-v0-structural-2/README.md) measures them after the fixes.
 
 ## Setup
 

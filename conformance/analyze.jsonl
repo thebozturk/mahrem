@@ -1,7 +1,7 @@
 {"text": "TCKN: 10000000146, tel 0532 123 45 67", "expected": [{"label": "TCKN", "start": 6, "end": 17, "text": "10000000146", "source": "tckn"}, {"label": "PHONE", "start": 23, "end": 37, "text": "0532 123 45 67", "source": "phone"}]}
 {"text": "Yabancı kimlik no: 99000000042.", "expected": [{"label": "YKN", "start": 19, "end": 30, "text": "99000000042", "source": "ykn"}]}
 {"text": "VKN: 123-456-7890", "expected": [{"label": "VKN", "start": 5, "end": 17, "text": "123-456-7890", "source": "vkn"}]}
-{"text": "Sipariş 1234567890 kargoya verildi.", "expected": []}
+{"text": "Sipariş 1234567890 kargoya verildi.", "expected": [{"label": "VKN", "start": 8, "end": 18, "text": "1234567890", "source": "vkn"}]}
 {"text": "İadeyi TR33 0006 1005 1978 6457 8413 26 hesabına yapın.", "expected": [{"label": "IBAN", "start": 7, "end": 39, "text": "TR33 0006 1005 1978 6457 8413 26", "source": "iban"}]}
 {"text": "IBAN:\nTR33 0006 1005\n1978 6457 8413 26", "expected": [{"label": "IBAN", "start": 6, "end": 38, "text": "TR33 0006 1005\n1978 6457 8413 26", "source": "iban"}]}
 {"text": "kart numaram 5555 5555 5555 4444, son kullanma 12/29", "expected": [{"label": "CARD_NUMBER", "start": 13, "end": 32, "text": "5555 5555 5555 4444", "source": "card"}]}
@@ -13,3 +13,9 @@
 {"text": "Öğrenci İçin: 10000000146", "expected": [{"label": "TCKN", "start": 14, "end": 25, "text": "10000000146", "source": "tckn"}]}
 {"text": "kart 4111 1111 1111 1111 TC 10000000146", "expected": [{"label": "CARD_NUMBER", "start": 5, "end": 24, "text": "4111 1111 1111 1111", "source": "card"}, {"label": "TCKN", "start": 28, "end": 39, "text": "10000000146", "source": "tckn"}]}
 {"text": "Kargo takip kodum TK000111222, ip=198.51.100.23, tarih 04.07.1988", "expected": []}
+{"text": "numaram 05.55.00.00.00.1 olarak", "expected": [{"label": "PHONE", "start": 8, "end": 24, "text": "05.55.00.00.00.1", "source": "phone"}]}
+{"text": "ara + 9 0 5 5 5 0 0 0 0 0 0 1 lütfen", "expected": [{"label": "PHONE", "start": 4, "end": 29, "text": "+ 9 0 5 5 5 0 0 0 0 0 0 1", "source": "phone"}]}
+{"text": "telefonum sıfır beş yüz elli beş, sıfır sıfır sıfır, sıfır sıfır, sıfır üç", "expected": [{"label": "PHONE", "start": 10, "end": 74, "text": "sıfır beş yüz elli beş, sıfır sıfır sıfır, sıfır sıfır, sıfır üç", "source": "spelled"}]}
+{"text": "EVRAKLARI FADİME.G@EXAMPLE.COM ADRESİNE", "expected": [{"label": "EMAIL", "start": 10, "end": 30, "text": "FADİME.G@EXAMPLE.COM", "source": "email"}]}
+{"text": "bilgi hasan nokta o60 [at] example nokta com adresine", "expected": [{"label": "EMAIL", "start": 6, "end": 44, "text": "hasan nokta o60 [at] example nokta com", "source": "email-obfuscated"}]}
+{"text": "IP: 198.51.100.50\n2024-05-01 01:00 giriş", "expected": []}

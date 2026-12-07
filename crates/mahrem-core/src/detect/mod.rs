@@ -4,7 +4,9 @@
 //! nokta, eğik çizgi, parantez, tek satır sonu) birleşerek aday dizi olur;
 //! dizinin içinde grup sınırlarında başlayıp biten her pencere tanıyıcılara
 //! sorulur: uzunluk, önek ve checksum. E-posta ayrıca taranır; "at" ve
-//! "nokta" ile yazılmış biçim de tanınır. Gerekçe: `docs/decisions/0011-yapisal-tarayici.md`.
+//! "nokta" ile yazılmış biçim de tanınır. Yazıyla yazılmış numaralar ("sıfır
+//! beş yüz otuz iki …") rakama çevrilip aynı denetimlerden geçer. Gerekçe:
+//! `docs/decisions/0011-yapisal-tarayici.md`, `docs/decisions/0017-vkn-ve-yaziyla-numaralar.md`.
 //!
 //! Konumlar giriş metni üzerinde Unicode code point cinsinden, bitiş
 //! hariçtir (Python `str` indeksleriyle aynı).
@@ -21,10 +23,11 @@
 mod context;
 mod email;
 mod numbers;
+mod spelled;
 
 use crate::Label;
 
-/// Varsayılan en düşük skor. Bağlamsız VKN (0,4) bunun altında kalır.
+/// Varsayılan en düşük skor. Bağlamsız VKN (0,5) tam bu eşikte bulunur.
 pub const DEFAULT_MIN_SCORE: f32 = 0.5;
 
 /// Bulunan bir varlık.
@@ -83,6 +86,7 @@ pub fn analyze_with(text: &str, min_score: f32) -> Vec<Entity> {
     let chars: Vec<char> = text.chars().collect();
     let mut found = numbers::scan(&chars);
     found.extend(email::scan(&chars));
+    found.extend(spelled::scan(&chars));
     found.retain(|c| c.entity.score >= min_score);
     resolve(found)
 }

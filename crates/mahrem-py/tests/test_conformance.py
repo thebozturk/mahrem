@@ -37,12 +37,13 @@ def test_analyze_conformance(case: dict) -> None:
 
 
 def test_analyze_threshold() -> None:
+    # Bağlamsız VKN tam varsayılan eşikte bulunur; daha yüksek eşikte elenir.
     text = "Sipariş 1234567890 kargoya verildi."
-    assert mahrem.analyze(text) == []
-    low = mahrem.analyze(text, min_score=0.3)
-    assert [e.label for e in low] == ["VKN"]
-    assert low[0].score < mahrem.DEFAULT_MIN_SCORE
-    assert "VKN" in repr(low[0])
+    found = mahrem.analyze(text)
+    assert [e.label for e in found] == ["VKN"]
+    assert found[0].score >= mahrem.DEFAULT_MIN_SCORE
+    assert mahrem.analyze(text, min_score=0.6) == []
+    assert "VKN" in repr(found[0])
 
 
 def test_version() -> None:

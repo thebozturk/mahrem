@@ -1,0 +1,142 @@
+{
+  "documents": 603,
+  "documents_with_pii": 288,
+  "documents_without_pii": 315,
+  "false_alarm_documents": 1,
+  "false_alarm_rate": 0.0031746031746031746,
+  "gold": [
+    {
+      "digest": "32a844611ea6185b0a71168ad35e242effe33f641c2329e6e1b9daa3d3f95234",
+      "documents": 603,
+      "file": "gold-v0.closed.jsonl"
+    }
+  ],
+  "high_risk_documents": 155,
+  "high_risk_leak_free": 153,
+  "high_risk_leak_free_rate": 0.9870967741935484,
+  "labels": {
+    "CARD_NUMBER": {
+      "exact": 38,
+      "exact_precision": 0.926829268292683,
+      "exact_recall": 1.0,
+      "gold": 38,
+      "overlap": 38,
+      "overlap_precision": 0.926829268292683,
+      "overlap_recall": 1.0,
+      "predicted": 41,
+      "predicted_exact": 38,
+      "predicted_overlap": 38,
+      "protected": 38,
+      "protection": 1.0
+    },
+    "EMAIL": {
+      "exact": 110,
+      "exact_precision": 1.0,
+      "exact_recall": 1.0,
+      "gold": 110,
+      "overlap": 110,
+      "overlap_precision": 1.0,
+      "overlap_recall": 1.0,
+      "predicted": 110,
+      "predicted_exact": 110,
+      "predicted_overlap": 110,
+      "protected": 110,
+      "protection": 1.0
+    },
+    "IBAN": {
+      "exact": 49,
+      "exact_precision": 1.0,
+      "exact_recall": 0.9607843137254902,
+      "gold": 51,
+      "overlap": 49,
+      "overlap_precision": 1.0,
+      "overlap_recall": 0.9607843137254902,
+      "predicted": 49,
+      "predicted_exact": 49,
+      "predicted_overlap": 49,
+      "protected": 49,
+      "protection": 0.9607843137254902
+    },
+    "PHONE": {
+      "exact": 131,
+      "exact_precision": 0.9703703703703703,
+      "exact_recall": 1.0,
+      "gold": 131,
+      "overlap": 131,
+      "overlap_precision": 0.9703703703703703,
+      "overlap_recall": 1.0,
+      "predicted": 135,
+      "predicted_exact": 131,
+      "predicted_overlap": 131,
+      "protected": 131,
+      "protection": 1.0
+    },
+    "TCKN": {
+      "exact": 62,
+      "exact_precision": 1.0,
+      "exact_recall": 1.0,
+      "gold": 62,
+      "overlap": 62,
+      "overlap_precision": 1.0,
+      "overlap_recall": 1.0,
+      "predicted": 62,
+      "predicted_exact": 62,
+      "predicted_overlap": 62,
+      "protected": 62,
+      "protection": 1.0
+    },
+    "VKN": {
+      "exact": 12,
+      "exact_precision": 0.8571428571428571,
+      "exact_recall": 0.8571428571428571,
+      "gold": 14,
+      "overlap": 12,
+      "overlap_precision": 0.8571428571428571,
+      "overlap_recall": 0.8571428571428571,
+      "predicted": 14,
+      "predicted_exact": 12,
+      "predicted_overlap": 12,
+      "protected": 14,
+      "protection": 1.0
+    },
+    "YKN": {
+      "exact": 14,
+      "exact_precision": 1.0,
+      "exact_recall": 1.0,
+      "gold": 14,
+      "overlap": 14,
+      "overlap_precision": 1.0,
+      "overlap_recall": 1.0,
+      "predicted": 14,
+      "predicted_exact": 14,
+      "predicted_overlap": 14,
+      "protected": 14,
+      "protection": 1.0
+    }
+  },
+  "leak_free": 286,
+  "leak_free_rate": 0.9930555555555556,
+  "mahrem_bench_version": "0.0.1",
+  "min_score": 0.5,
+  "missing_predictions": 0,
+  "predictions": {
+    "file": "gold-v0.closed.predictions.jsonl",
+    "sha256": "50a5cea448f8d09b3ec785ba685296822a23f39ce43194522c488b95bee38058"
+  },
+  "scope": "structural",
+  "tool": "mahrem-core 0.0.1 (c88cc86)",
+  "total": {
+    "exact": 416,
+    "exact_precision": 0.9788235294117648,
+    "exact_recall": 0.9904761904761905,
+    "gold": 420,
+    "overlap": 416,
+    "overlap_precision": 0.9788235294117648,
+    "overlap_recall": 0.9904761904761905,
+    "predicted": 425,
+    "predicted_exact": 416,
+    "predicted_overlap": 416,
+    "protected": 418,
+    "protection": 0.9952380952380953
+  }
+}
