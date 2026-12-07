@@ -34,15 +34,16 @@ fn check_prints_the_resolved_policy_without_values() {
         stdout.starts_with("-: geçerli\nön ayar: kvkk-katı\n"),
         "{stdout}"
     );
-    assert!(stdout.contains("varsayılan kural: maskele, eşik 0.5, bant başı 0.2"));
+    assert!(stdout.contains("varsayılan kural: maskele, operatör etiket, eşik 0.5, bant başı 0.2"));
     assert!(
-        stdout.contains("HEALTH             engelle  0.5   0.2"),
+        stdout.contains("HEALTH             engelle  etiket   0.5   0.2"),
         "{stdout}"
     );
     assert!(
-        stdout.contains("IP_ADDRESS         uyar     0.5   0.2"),
+        stdout.contains("IP_ADDRESS         uyar     etiket   0.5   0.2"),
         "{stdout}"
     );
+    assert!(!stdout.contains("hash"), "{stdout}");
     assert!(stdout.contains("izin listesi: 1 değer"));
     assert!(stdout.contains("engel listesi: 2 değer (ORGANIZATION 2)"));
     let stderr = text(&out.stderr);
@@ -53,6 +54,26 @@ fn check_prints_the_resolved_policy_without_values() {
     for secret in ["0850", "Kartal", "Mavi"] {
         assert!(!stdout.contains(secret) && !stderr.contains(secret));
     }
+}
+
+#[test]
+fn check_says_when_a_hash_key_is_needed() {
+    let yaml = "version: 1\npreset: log-temizleme\nlabels:\n  TCKN: {operator: kısmi}\n";
+    let out = mahrem(&["policy", "check", "-"], yaml);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let stdout = text(&out.stdout);
+    assert!(
+        stdout.contains("varsayılan kural: maskele, operatör hash, eşik 0.5, bant başı 0.2"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("TCKN               maskele  kısmi    0.5   0.2"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("en az 16 baytlık bir anahtar vermeli"),
+        "{stdout}"
+    );
 }
 
 #[test]

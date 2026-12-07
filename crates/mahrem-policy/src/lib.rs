@@ -30,7 +30,7 @@ use std::fmt;
 use std::path::Path;
 
 use mahrem_core::policy::DEFAULT_PRESET;
-use mahrem_core::{Action, Label, Policy, Rule};
+use mahrem_core::{Action, Label, Operator, Policy, Rule};
 
 use tree::{Kind, Node};
 
@@ -41,7 +41,7 @@ pub const VERSION: &str = "1";
 pub const MAX_BYTES: usize = 1 << 20;
 
 const FIELDS: &[&str] = &["version", "preset", "default", "labels", "values"];
-const RULE_FIELDS: &[&str] = &["action", "threshold", "uncertain_from"];
+const RULE_FIELDS: &[&str] = &["action", "operator", "threshold", "uncertain_from"];
 const VALUE_FIELDS: &[&str] = &["allow", "deny"];
 
 /// Okunmuş politika dosyası.
@@ -176,7 +176,8 @@ pub fn parse(text: &str) -> Result<PolicyFile, FileError> {
     })?;
 
     // Önce varsayılan kural: kuralı yazılmamış etiketler onu kullanır.
-    if let Some(node) = fields.get("default").filter(|n| !n.is_null()) {
+    let default = fields.get("default").filter(|n| !n.is_null());
+    if let Some(node) = default {
         let rule = rule(node, policy.default_rule())?;
         policy.set_default(rule);
     }
@@ -184,8 +185,18 @@ pub fn parse(text: &str) -> Result<PolicyFile, FileError> {
         for (key, value) in entries(node)? {
             let label = label(key)?;
             let rule = rule(value, policy.rule(label))?;
+            if !rule.operator().supports(label) {
+                return Err(operator_node(value).error(unsupported(rule.operator(), label)));
+            }
             policy.set(label, rule);
         }
+    }
+    // Varsayılan kuralın operatörü, kuralı yazılmamış her etikete uymalı.
+    if let Err(e) = policy.validate() {
+        let at = default.map_or(&root, operator_node);
+        return Err(at.error(format!(
+            "varsayılan kural, kuralı yazılmamış etiketleri de kapsar: {e}"
+        )));
     }
 
     let mut warnings = Vec::new();
@@ -298,17 +309,29 @@ fn label(node: &Node) -> Result<Label, FileError> {
         .map_err(|e: mahrem_core::UnknownLabel| node.error(e.to_string()))
 }
 
-/// Kural: eylem adı ya da `{action, threshold, uncertain_from}`. Yazılmayan
-/// alanlar `base`'den gelir.
+/// Kural: eylem adı ya da `{action, operator, threshold, uncertain_from}`.
+/// Yazılmayan alanlar `base`'den gelir; operatör yalnızca eylem `maskele`
+/// kalırsa devralınır, yoksa `etiket` olur.
 fn rule(node: &Node, base: Rule) -> Result<Rule, FileError> {
     if let Kind::Scalar { .. } = node.kind {
         let action = action(node)?;
-        return with(node, action, base.threshold(), base.uncertain_from());
+        let operator = inherited(action, base);
+        return with(
+            node,
+            action,
+            operator,
+            base.threshold(),
+            base.uncertain_from(),
+        );
     }
     let fields = fields(node, RULE_FIELDS)?;
     let action = match fields.get("action") {
         Some(n) => self::action(n)?,
         None => base.action(),
+    };
+    let operator = match fields.get("operator") {
+        Some(n) => self::operator(n)?,
+        None => inherited(action, base),
     };
     let threshold = match fields.get("threshold") {
         Some(n) => score(n)?,
@@ -318,21 +341,54 @@ fn rule(node: &Node, base: Rule) -> Result<Rule, FileError> {
         Some(n) => score(n)?,
         None => base.uncertain_from(),
     };
-    with(node, action, threshold, uncertain_from)
+    with(node, action, operator, threshold, uncertain_from)
+}
+
+/// Yazılmayan operatör: eylem `maskele` ise `base`'in operatörü.
+fn inherited(action: Action, base: Rule) -> Operator {
+    if action == Action::Mask {
+        base.operator()
+    } else {
+        Operator::Tag
+    }
 }
 
 fn with(
     node: &Node,
     action: Action,
+    operator: Operator,
     threshold: f32,
     uncertain_from: f32,
 ) -> Result<Rule, FileError> {
     Rule::new(action)
+        .with_operator(operator)
+        .map_err(|e| operator_node(node).error(e.to_string()))?
         .with_thresholds(threshold, uncertain_from)
         .map_err(|e| node.error(e.to_string()))
 }
 
+/// Kuralın `operator` alanı; yazılmamışsa kuralın kendisi.
+fn operator_node(node: &Node) -> &Node {
+    match &node.kind {
+        Kind::Map(entries) => entries
+            .iter()
+            .find(|(k, _)| matches!(&k.kind, Kind::Scalar { text, .. } if text == "operator"))
+            .map_or(node, |(_, v)| v),
+        _ => node,
+    }
+}
+
+fn unsupported(operator: Operator, label: Label) -> String {
+    mahrem_core::PolicyError::OperatorNotForLabel { operator, label }.to_string()
+}
+
 fn action(node: &Node) -> Result<Action, FileError> {
+    text_of(node)?
+        .parse()
+        .map_err(|e: mahrem_core::PolicyError| node.error(e.to_string()))
+}
+
+fn operator(node: &Node) -> Result<Operator, FileError> {
     text_of(node)?
         .parse()
         .map_err(|e: mahrem_core::PolicyError| node.error(e.to_string()))
@@ -395,6 +451,21 @@ mod tests {
         assert_eq!(f.policy.allowed().collect::<Vec<_>>(), ["08500000000"]);
         assert_eq!(f.warnings.len(), 1);
         assert_eq!(f.warnings[0].line, Some(8));
+    }
+
+    #[test]
+    fn operators_are_inherited_only_by_maskele() {
+        let f = parse(
+            "version: 1\npreset: log-temizleme\nlabels:\n  IP_ADDRESS: uyar\n  PHONE: {threshold: 0.6}\n",
+        )
+        .unwrap();
+        assert!(f.policy.uses_hash());
+        assert_eq!(f.policy.rule(Label::IpAddress).operator(), Operator::Tag);
+        assert_eq!(f.policy.rule(Label::Phone).operator(), Operator::Hash);
+        let e = err("version: 1\ndefault:\n  operator: kısmi\n");
+        assert!(e.message.starts_with("varsayılan kural"), "{e}");
+        let e = err("version: 1\nlabels:\n  EMAIL: {action: uyar, operator: hash}\n");
+        assert!(e.message.contains("yalnızca maskele"), "{e}");
     }
 
     #[test]

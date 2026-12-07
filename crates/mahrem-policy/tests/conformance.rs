@@ -23,6 +23,7 @@ fn rule(r: Rule) -> Value {
     let round = |x: f32| (f64::from(x) * 1e6).round() / 1e6;
     json!({
         "action": r.action().as_str(),
+        "operator": r.operator().as_str(),
         "threshold": round(r.threshold()),
         "uncertain_from": round(r.uncertain_from()),
     })

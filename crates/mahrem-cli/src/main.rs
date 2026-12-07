@@ -94,8 +94,9 @@ fn report(path: &str, file: &PolicyFile) -> String {
     let _ = writeln!(out, "ön ayar: {}", file.preset);
     let _ = writeln!(
         out,
-        "varsayılan kural: {}, eşik {}, bant başı {}",
+        "varsayılan kural: {}, operatör {}, eşik {}, bant başı {}",
         d.action(),
+        d.operator(),
         d.threshold(),
         d.uncertain_from()
     );
@@ -108,15 +109,16 @@ fn report(path: &str, file: &PolicyFile) -> String {
     } else {
         let _ = writeln!(
             out,
-            "\n{:<18} {:<8} {:<5} bant başı",
-            "etiket", "eylem", "eşik"
+            "\n{:<18} {:<8} {:<8} {:<5} bant başı",
+            "etiket", "eylem", "operatör", "eşik"
         );
         for (label, r) in rules {
             let _ = writeln!(
                 out,
-                "{:<18} {:<8} {:<5} {}",
+                "{:<18} {:<8} {:<8} {:<5} {}",
                 label.id(),
                 r.action().as_str(),
+                r.operator().as_str(),
                 r.threshold(),
                 r.uncertain_from()
             );
@@ -141,6 +143,13 @@ fn report(path: &str, file: &PolicyFile) -> String {
         let total: usize = denied.iter().map(|(_, n)| n).sum();
         let parts: Vec<String> = denied.iter().map(|(l, n)| format!("{l} {n}")).collect();
         let _ = writeln!(out, "engel listesi: {total} değer ({})", parts.join(", "));
+    }
+    if p.uses_hash() {
+        let _ = writeln!(
+            out,
+            "\nhash operatörü kullanılıyor: oturumu açan uygulama en az {} baytlık bir anahtar vermeli",
+            mahrem_core::HashKey::MIN_LEN
+        );
     }
     out
 }

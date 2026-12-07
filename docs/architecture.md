@@ -6,10 +6,11 @@ Bu belge crate sınırlarını ve bağımlılık yönünü anlatır. Ürünün n
 
 ```mermaid
 flowchart TD
-    Py["mahrem-py<br/>PyO3 bağlaması"] --> Core
+    Py["mahrem-py<br/>PyO3 bağlaması"] --> Core["mahrem-core<br/>tanıyıcılar, doğrulayıcılar,<br/>harf dönüşümü, etiketler, konum dönüşümü,<br/>sahte değer üreticileri, oturum, ek uyumu,<br/>politika, operatörler"]
     Py --> Policy["mahrem-policy<br/>politika dosyası (YAML)"]
     Policy --> Core
-    Cli["mahrem-cli<br/>mahrem (binary)"] --> Policy["mahrem-core<br/>yapısal tanıyıcılar, doğrulayıcılar,<br/>harf dönüşümü, etiketler, konum dönüşümü,<br/>sahte değer üreticileri, oturum, ek uyumu"]
+    Cli["mahrem-cli<br/>mahrem (binary)"] --> Policy
+    Cli --> Core
     Dataset["mahrem-dataset<br/>altın set kayıtları, doğrulayıcı,<br/>geri yerleştirme seti koşucusu"] --> Core
     Datagen["mahrem-datagen<br/>sentetik veri (binary)"] --> Harness["mahrem-harness<br/>plan, aşama, shard, durum"]
     Datagen --> Llm["mahrem-llm<br/>OpenAI uyumlu istemci"]
@@ -22,11 +23,11 @@ flowchart TD
 ```
 
 - Kod `mahrem-core`, `mahrem-py`, `mahrem-policy`, `mahrem-cli`, `mahrem-dataset`, `mahrem-harness`, `mahrem-llm`, `mahrem-datagen` ve `mahrem-bench` içindedir. Diğer crate'ler yer tutucudur ve hiçbir bağımlılıkları yoktur.
-- `mahrem-core`'un çalışma zamanı bağımlılığı yoktur. Etiket listesi (`Label`) burada durur, çünkü motorun çıktısı bu türlerle ifade edilir.
+- `mahrem-core`'un çalışma zamanı bağımlılıkları yalnızca RustCrypto'nun `hmac` ve `sha2` crate'leridir; anahtarlı hash operatörü için. Gerekçe: [0032](decisions/0032-operatorler.md). Etiket listesi (`Label`) burada durur, çünkü motorun çıktısı bu türlerle ifade edilir.
 - Yapısal, kalıba dayalı ve gizli bilgi tanıyıcıları (`mahrem_core::detect`, `analyze`) çekirdektedir; bağımlılıksız, elle yazılmış bir tarayıcıdır. Gerekçe: [0011](decisions/0011-yapisal-tarayici.md), [0027](decisions/0027-kaliba-dayali-taniyicilar.md), [0031](decisions/0031-gizli-bilgiler.md).
 - Oturum (`mahrem_core::session`, `Session`) çekirdektedir: maskeleme, yer tutucu numaralandırma, geri yerleştirme. Eşleme yalnızca bellekte durur; `mahrem-vault` gelince oraya taşınacak. Kılavuz: [masking.md](masking.md); gerekçeler: [0019](decisions/0019-etiket-bicimi-ve-numaralandirma.md), [0021](decisions/0021-bozuk-etiket-ve-kacis.md).
-- Politika modeli (`mahrem_core::policy`: eylem, eşik, belirsizlik bandı) çekirdektedir ve oturum onu uygular. Gerekçe: [0028](decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md).
-- Politika dosyasını (YAML) `mahrem-policy` okur ve çekirdeğin `Policy`'sini kurar; çekirdek bağımlılıksız kalır. Python paketi ve `mahrem-cli` bu crate'i kullanır, gateway de kullanacak. Gerekçe: [0030](decisions/0030-politika-dosyasi.md), başvuru: [policy.md](policy.md).
+- Politika modeli (`mahrem_core::policy`: eylem, operatör, eşik, belirsizlik bandı) çekirdektedir ve oturum onu uygular. Operatörler (`mahrem_core::operator`: kısmi maske, anahtarlı hash) de çekirdektedir; hash anahtarını uygulama verir, çekirdek ortam değişkeni okumaz. Gerekçeler: [0028](decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md), [0032](decisions/0032-operatorler.md).
+- Politika dosyasını (YAML) `mahrem-policy` okur ve çekirdeğin `Policy`'sini kurar; çekirdek dosya okumaz. Python paketi ve `mahrem-cli` bu crate'i kullanır, gateway de kullanacak. Gerekçe: [0030](decisions/0030-politika-dosyasi.md), başvuru: [policy.md](policy.md).
 - `mahrem-cli` `mahrem` komutudur. Bugün yalnızca `mahrem policy check` var; PRD'deki öteki komutlar aynı ikiliye eklenecek.
 - Ek uyumu (`mahrem_core::suffix`) çekirdektedir. Geri yerleştirme ve veri üretimi aynı kuralları kullanır; modül eskiden `mahrem-datagen`'deydi. Gerekçe: [0020](decisions/0020-ek-cekimi.md).
 - Sahte değer üreticileri (`mahrem_core::fake`) de çekirdektedir: sentetik veri hattı ve ileride sahte veri operatörü aynı kodu kullanır. Gerekçe: [0010](decisions/0010-sahte-deger-ureticileri.md).

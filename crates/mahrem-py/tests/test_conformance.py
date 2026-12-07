@@ -95,6 +95,7 @@ def test_session_conformance(case: dict) -> None:
 
 
 POLICY_CASES = _load("policy.jsonl")
+OPERATOR_CASES = _load("operators.jsonl")
 
 
 def _policy(spec: str | dict) -> mahrem.Policy:
@@ -102,6 +103,7 @@ def _policy(spec: str | dict) -> mahrem.Policy:
         return mahrem.Policy.preset(spec)
     return mahrem.Policy(
         spec.get("default", "maskele"),
+        operator=spec.get("operator", "etiket"),
         threshold=spec.get("threshold", 0.5),
         uncertain_from=spec.get("uncertain_from", 0.3),
         labels=spec.get("labels"),
@@ -116,13 +118,16 @@ def _findings(items: list) -> list[dict]:
     ]
 
 
-@pytest.mark.parametrize("case", POLICY_CASES, ids=lambda c: c["name"])
-def test_policy_conformance(case: dict) -> None:
+def _session(case: dict) -> mahrem.Session:
+    return mahrem.session(policy=_policy(case["policy"]), hash_key=case.get("hash_key"))
+
+
+def _run_policy_case(case: dict, *, operators: bool) -> None:
     if case.get("error"):
         with pytest.raises(ValueError):
-            _policy(case["policy"])
+            _session(case)
         return
-    s = mahrem.session(policy=_policy(case["policy"]))
+    s = _session(case)
     for turn in case["turns"]:
         entities = [tuple(e) for e in turn.get("entities", [])]
         if "blocked" in turn:
@@ -140,10 +145,25 @@ def test_policy_conformance(case: dict) -> None:
                 "end": r.end,
                 "uncertain": r.uncertain,
             }
+            | ({"operator": r.operator} if operators else {})
             for r in m.replacements
         ]
         assert got == turn["replacements"]
         assert _findings(m.warnings) == turn["warnings"]
+    if "reply" in case:
+        assert s.unmask(case["reply"]).text == case["unmasked"]
+
+
+@pytest.mark.parametrize("case", POLICY_CASES, ids=lambda c: c["name"])
+def test_policy_conformance(case: dict) -> None:
+    _run_policy_case(case, operators=False)
+
+
+@pytest.mark.parametrize("case", OPERATOR_CASES, ids=lambda c: c["name"])
+def test_operator_conformance(case: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Anahtarsız vaka ortamdaki anahtarı okumasın.
+    monkeypatch.delenv("MAHREM_HASH_KEY", raising=False)
+    _run_policy_case(case, operators=True)
 
 
 POLICY_FILE_CASES = _load("policy-files.jsonl")
@@ -152,6 +172,7 @@ POLICY_FILE_CASES = _load("policy-files.jsonl")
 def _rule(r: mahrem.Rule) -> dict:
     return {
         "action": r.action,
+        "operator": r.operator,
         "threshold": round(r.threshold, 6),
         "uncertain_from": round(r.uncertain_from, 6),
     }

@@ -5,7 +5,7 @@ use std::sync::Mutex;
 
 use pyo3::exceptions::{PyException, PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::PyDict;
+use pyo3::types::{PyBytes, PyDict, PyString};
 
 pyo3::create_exception!(
     mahrem,
@@ -109,14 +109,19 @@ fn analyze(text: &str, min_score: f32) -> Vec<Entity> {
         .collect()
 }
 
-/// Değiştirilen bir parça. Gerçek değeri içermez.
+/// Değiştirilen bir parça. Gerçek değeri içermez; kısmi maske değerin bir
+/// kısmını içerir.
 #[pyclass(frozen, get_all, module = "mahrem")]
 #[derive(Clone)]
 struct Replacement {
     /// Etiket kimliği.
     label: String,
-    /// Yerine konan yer tutucu: `<KİŞİ_1>`.
+    /// Yerine konan metin: yer tutucu (`<KİŞİ_1>`), kısmi maske
+    /// (`*********46`) ya da hash (`<TCKN_h3f9a2c1b4e7d>`).
     placeholder: String,
+    /// Yerine konan metni yazan operatör: `etiket`, `kısmi` ya da `hash`.
+    /// Yalnızca `etiket` geri yerleştirilir.
+    operator: &'static str,
     /// Girdideki başlangıç (code point, dahil).
     start: usize,
     /// Girdideki bitiş (code point, hariç).
@@ -135,9 +140,10 @@ fn py_bool(b: bool) -> &'static str {
 impl Replacement {
     fn __repr__(&self) -> String {
         format!(
-            "Replacement(label={:?}, placeholder={:?}, start={}, end={}, escaped={}, uncertain={})",
+            "Replacement(label={:?}, placeholder={:?}, operator={:?}, start={}, end={}, escaped={}, uncertain={})",
             self.label,
             self.placeholder,
+            self.operator,
             self.start,
             self.end,
             py_bool(self.escaped),
@@ -221,6 +227,7 @@ impl From<mahrem_core::Masked> for Masked {
                 .map(|r| Replacement {
                     label: r.label.id().to_owned(),
                     placeholder: r.placeholder,
+                    operator: r.operator.as_str(),
                     start: r.start,
                     end: r.end,
                     escaped: r.escaped,
@@ -236,18 +243,35 @@ fn value_error(e: impl std::fmt::Display) -> PyErr {
     PyValueError::new_err(e.to_string())
 }
 
-fn core_rule(action: &str, threshold: f32, uncertain_from: f32) -> PyResult<mahrem_core::Rule> {
+/// Kural. Yazılmayan operatör (`None`), eylem `maskele` ise `base`'dir,
+/// değilse `etiket`.
+fn core_rule(
+    action: &str,
+    operator: Option<&str>,
+    base: mahrem_core::Operator,
+    threshold: f32,
+    uncertain_from: f32,
+) -> PyResult<mahrem_core::Rule> {
     let action: mahrem_core::Action = action.parse().map_err(value_error)?;
+    let operator = match operator {
+        Some(o) => o.parse().map_err(value_error)?,
+        None if action == mahrem_core::Action::Mask => base,
+        None => mahrem_core::Operator::Tag,
+    };
     mahrem_core::Rule::new(action)
-        .with_thresholds(threshold, uncertain_from)
+        .with_operator(operator)
+        .and_then(|r| r.with_thresholds(threshold, uncertain_from))
         .map_err(value_error)
 }
 
-/// Bir etiketin kuralı: eylem, eşik ve belirsizlik bandının alt sınırı.
+/// Bir etiketin kuralı: eylem, operatör, eşik ve belirsizlik bandının alt
+/// sınırı.
 #[pyclass(frozen, get_all, module = "mahrem")]
 struct Rule {
     /// Eylem: `maskele`, `engelle`, `uyar` ya da `izin`.
     action: &'static str,
+    /// Operatör: `etiket`, `kısmi` ya da `hash`.
+    operator: &'static str,
     /// Eşik: skoru bunun üstündeki tespit kesindir.
     threshold: f32,
     /// Belirsizlik bandının alt sınırı.
@@ -258,8 +282,8 @@ struct Rule {
 impl Rule {
     fn __repr__(&self) -> String {
         format!(
-            "Rule(action={:?}, threshold={}, uncertain_from={})",
-            self.action, self.threshold, self.uncertain_from
+            "Rule(action={:?}, operator={:?}, threshold={}, uncertain_from={})",
+            self.action, self.operator, self.threshold, self.uncertain_from
         )
     }
 }
@@ -268,17 +292,22 @@ impl From<mahrem_core::Rule> for Rule {
     fn from(r: mahrem_core::Rule) -> Self {
         Self {
             action: r.action().as_str(),
+            operator: r.operator().as_str(),
             threshold: r.threshold(),
             uncertain_from: r.uncertain_from(),
         }
     }
 }
 
-/// Politika: etiket başına eylem, eşik ve belirsizlik bandı; değer listeleri.
+/// Politika: etiket başına eylem, operatör, eşik ve belirsizlik bandı; değer
+/// listeleri.
 ///
+/// - `operator`: varsayılan kuralın operatörü, `etiket`, `kısmi` ya da `hash`.
 /// - `labels` etiket kimliğinden eyleme (`{"HEALTH": "engelle"}`) ya da
-///   kurala (`{"VKN": {"action": "maskele", "threshold": 0.6}}`) gider.
-///   Kuralda verilmeyen eşikler politikanın eşikleridir.
+///   kurala (`{"VKN": {"action": "maskele", "threshold": 0.6}}`, `{"TCKN":
+///   {"operator": "kısmi"}}`) gider. Kuralda verilmeyen eşikler politikanın
+///   eşikleridir. Verilmeyen operatör, eylem `maskele` ise varsayılan kuralın
+///   operatörüdür, değilse `etiket`.
 /// - `allow`: hiçbir etikette maskelenmeyen değerler, `engelle` dahil.
 /// - `deny`: etiket kimliğinden değerlere (`{"ORGANIZATION": ["Proje
 ///   Kartal"]}`). Bu değerler tanıyıcı bulmasa da aranır ve etiketinin
@@ -291,7 +320,7 @@ struct Policy {
     inner: mahrem_core::Policy,
 }
 
-const RULE_KEYS: &[&str] = &["action", "threshold", "uncertain_from"];
+const RULE_KEYS: &[&str] = &["action", "operator", "threshold", "uncertain_from"];
 
 #[pymethods]
 impl Policy {
@@ -299,6 +328,7 @@ impl Policy {
     #[pyo3(signature = (
         default = "maskele",
         *,
+        operator = "etiket",
         threshold = mahrem_core::DEFAULT_MIN_SCORE,
         uncertain_from = mahrem_core::policy::DEFAULT_UNCERTAIN_FROM,
         labels = None,
@@ -307,30 +337,44 @@ impl Policy {
     ))]
     fn new(
         default: &str,
+        operator: &str,
         threshold: f32,
         uncertain_from: f32,
         labels: Option<&Bound<'_, PyDict>>,
         allow: Option<Vec<String>>,
         deny: Option<&Bound<'_, PyDict>>,
     ) -> PyResult<Self> {
-        let mut inner = mahrem_core::Policy::new(core_rule(default, threshold, uncertain_from)?);
+        let default_rule = core_rule(
+            default,
+            Some(operator),
+            mahrem_core::Operator::Tag,
+            threshold,
+            uncertain_from,
+        )?;
+        let base = default_rule.operator();
+        let mut inner = mahrem_core::Policy::new(default_rule);
         for (key, value) in labels.into_iter().flat_map(PyDictMethods::iter) {
             let label: mahrem_core::Label =
                 key.extract::<String>()?.parse().map_err(value_error)?;
             let rule = if let Ok(action) = value.extract::<String>() {
-                core_rule(&action, threshold, uncertain_from)?
+                core_rule(&action, None, base, threshold, uncertain_from)?
             } else if let Ok(d) = value.cast::<PyDict>() {
                 for k in d.keys() {
                     let k: String = k.extract()?;
                     if !RULE_KEYS.contains(&k.as_str()) {
                         return Err(PyValueError::new_err(format!(
-                            "{label}: bilinmeyen alan {k:?}; alanlar: action, threshold, uncertain_from"
+                            "{label}: bilinmeyen alan {k:?}; alanlar: {}",
+                            RULE_KEYS.join(", ")
                         )));
                     }
                 }
                 let action = match d.get_item("action")? {
                     Some(a) => a.extract::<String>()?,
                     None => default.to_owned(),
+                };
+                let operator = match d.get_item("operator")? {
+                    Some(o) => Some(o.extract::<String>()?),
+                    None => None,
                 };
                 let t = match d.get_item("threshold")? {
                     Some(v) => v.extract()?,
@@ -340,7 +384,7 @@ impl Policy {
                     Some(v) => v.extract()?,
                     None => uncertain_from,
                 };
-                core_rule(&action, t, u)?
+                core_rule(&action, operator.as_deref(), base, t, u)?
             } else {
                 return Err(PyTypeError::new_err(format!(
                     "{label}: kural bir eylem adı ya da sözlük olmalı"
@@ -363,6 +407,7 @@ impl Policy {
                 inner.deny_value(label, &value).map_err(value_error)?;
             }
         }
+        inner.validate().map_err(value_error)?;
         Ok(Self { inner })
     }
 
@@ -442,8 +487,13 @@ impl Policy {
     /// değerler yazılmaz, yalnızca sayıları.
     fn __repr__(&self) -> String {
         let d = self.inner.default_rule();
+        let operator = if d.operator() == mahrem_core::Operator::Tag {
+            String::new()
+        } else {
+            format!(", operator={:?}", d.operator().as_str())
+        };
         let mut out = format!(
-            "Policy({:?}, threshold={}, uncertain_from={}",
+            "Policy({:?}{operator}, threshold={}, uncertain_from={}",
             d.action().as_str(),
             d.threshold(),
             d.uncertain_from()
@@ -452,15 +502,22 @@ impl Policy {
             .inner
             .labels()
             .map(|(label, r)| {
+                let inherited = if r.action() == mahrem_core::Action::Mask {
+                    d.operator()
+                } else {
+                    mahrem_core::Operator::Tag
+                };
                 if r.threshold().total_cmp(&d.threshold()).is_eq()
                     && r.uncertain_from().total_cmp(&d.uncertain_from()).is_eq()
+                    && r.operator() == inherited
                 {
                     format!("{:?}: {:?}", label.id(), r.action().as_str())
                 } else {
                     format!(
-                        "{:?}: {{\"action\": {:?}, \"threshold\": {}, \"uncertain_from\": {}}}",
+                        "{:?}: {{\"action\": {:?}, \"operator\": {:?}, \"threshold\": {}, \"uncertain_from\": {}}}",
                         label.id(),
                         r.action().as_str(),
+                        r.operator().as_str(),
                         r.threshold(),
                         r.uncertain_from()
                     )
@@ -610,21 +667,65 @@ impl Session {
     }
 }
 
-impl Session {
-    fn with_policy(policy: mahrem_core::Policy) -> Self {
-        Self {
-            inner: Mutex::new(mahrem_core::Session::with_policy(policy)),
+/// Hash anahtarının ortam değişkeni; `hash_key` verilmezse okunur.
+const HASH_KEY_ENV: &str = "MAHREM_HASH_KEY";
+
+/// `hash_key` argümanı: `bytes` ya da `str` (UTF-8). Verilmemişse ve politika
+/// `hash` kullanıyorsa `MAHREM_HASH_KEY` ortam değişkeni okunur.
+fn hash_key_arg(
+    py: Python<'_>,
+    key: Option<&Bound<'_, PyAny>>,
+    policy: &mahrem_core::Policy,
+) -> PyResult<Option<mahrem_core::HashKey>> {
+    let bytes: Vec<u8> = match key {
+        Some(k) if k.is_instance_of::<PyBytes>() => k.cast::<PyBytes>()?.as_bytes().to_vec(),
+        Some(k) if k.is_instance_of::<PyString>() => k.extract::<String>()?.into_bytes(),
+        Some(_) => return Err(PyTypeError::new_err("hash_key bytes ya da str olmalı")),
+        None if policy.uses_hash() => {
+            let environ = py.import("os")?.getattr("environ")?;
+            match environ
+                .call_method1("get", (HASH_KEY_ENV,))?
+                .extract::<Option<String>>()?
+            {
+                Some(k) => k.into_bytes(),
+                None => {
+                    return Err(PyValueError::new_err(format!(
+                        "{}; hash_key= ile ya da {HASH_KEY_ENV} ortam değişkeniyle verilmeli",
+                        mahrem_core::PolicyError::MissingHashKey
+                    )));
+                }
+            }
         }
-    }
+        None => return Ok(None),
+    };
+    mahrem_core::HashKey::new(bytes)
+        .map(Some)
+        .map_err(value_error)
 }
 
 #[pymethods]
 impl Session {
     /// `policy`: bir `Policy`, bir ön ayar adı ya da `None` (`kvkk-varsayılan`).
+    /// `hash_key`: `hash` operatörünün anahtarı, `bytes` ya da `str`, en az 16
+    /// bayt. Verilmezse ve politika `hash` kullanıyorsa `MAHREM_HASH_KEY`
+    /// okunur; o da yoksa `ValueError`.
     #[new]
-    #[pyo3(signature = (*, policy = None))]
-    fn new(policy: Option<&Bound<'_, PyAny>>) -> PyResult<Self> {
-        Ok(Self::with_policy(policy_arg(policy)?))
+    #[pyo3(signature = (*, policy = None, hash_key = None))]
+    fn new(
+        py: Python<'_>,
+        policy: Option<&Bound<'_, PyAny>>,
+        hash_key: Option<&Bound<'_, PyAny>>,
+    ) -> PyResult<Self> {
+        let policy = policy_arg(policy)?;
+        let key = hash_key_arg(py, hash_key, &policy)?;
+        let mut options = mahrem_core::SessionOptions::new(policy);
+        if let Some(key) = key {
+            options = options.with_hash_key(key);
+        }
+        let inner = mahrem_core::Session::with_options(options).map_err(value_error)?;
+        Ok(Self {
+            inner: Mutex::new(inner),
+        })
     }
 
     /// Metni maskeler. `entities`: yapısal tanıyıcıların bulmadığı değerler,
@@ -688,24 +789,30 @@ impl Session {
 }
 
 /// Yeni maskeleme oturumu. `policy`: bir `Policy`, bir ön ayar adı ya da
-/// `None` (`kvkk-varsayılan`).
+/// `None` (`kvkk-varsayılan`). `hash_key`: `hash` operatörünün anahtarı;
+/// verilmezse ve gerekiyorsa `MAHREM_HASH_KEY` okunur.
 #[pyfunction]
-#[pyo3(signature = (*, policy = None))]
-fn session(policy: Option<&Bound<'_, PyAny>>) -> PyResult<Session> {
-    Session::new(policy)
+#[pyo3(signature = (*, policy = None, hash_key = None))]
+fn session(
+    py: Python<'_>,
+    policy: Option<&Bound<'_, PyAny>>,
+    hash_key: Option<&Bound<'_, PyAny>>,
+) -> PyResult<Session> {
+    Session::new(py, policy, hash_key)
 }
 
 /// Metni tek seferlik bir oturumda maskeler. Geri yerleştirme gerekiyorsa
 /// [`session`] kullanılır.
 #[pyfunction]
-#[pyo3(signature = (text, entities = None, *, policy = None))]
+#[pyo3(signature = (text, entities = None, *, policy = None, hash_key = None))]
 fn mask(
     py: Python<'_>,
     text: &str,
     entities: Option<Vec<(usize, usize, String)>>,
     policy: Option<&Bound<'_, PyAny>>,
+    hash_key: Option<&Bound<'_, PyAny>>,
 ) -> PyResult<Masked> {
-    Session::new(policy)?.mask(py, text, entities)
+    Session::new(py, policy, hash_key)?.mask(py, text, entities)
 }
 
 /// `mahrem._mahrem` modülü.

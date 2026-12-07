@@ -21,7 +21,7 @@ All notable changes are listed here. Versions follow [semantic versioning](https
   - [Guide](docs/masking.md#policy); [decision 0028](docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md).
 - Policy presets and value lists:
   - `kvkk-katı` blocks the KVKK Art. 6 special categories, masks everything else and starts the band at 0.2.
-  - `log-temizleme` masks everything, blocks nothing and starts the band at 0.2.
+  - `log-temizleme` replaces every value with a keyed hash, blocks nothing and starts the band at 0.2. A session with it needs a hash key (see operators below).
   - Allow list: the listed values are never masked, even under `engelle`.
   - Deny list: values given with a label are looked for in every message and take their label's action.
   - Errors, the Rust `Debug` output and the Python `repr` never show the listed values.
@@ -32,7 +32,7 @@ All notable changes are listed here. Versions follow [semantic versioning](https
   - Every error gives a line and column. Errors never show a listed value.
   - `mahrem policy check FILE`, the first command of the new `mahrem` CLI, validates a file and prints the resolved rules.
   - Python: `Policy.load(path)`, `Policy.from_yaml(text)` and `mahrem.PolicyFileError`. Warnings are `UserWarning`s.
-  - Rust: the new `mahrem-policy` crate reads the file; it is not published yet. `mahrem-core` gains `Policy::set_default` and still has no dependencies.
+  - Rust: the new `mahrem-policy` crate reads the file; it is not published yet. `mahrem-core` gains `Policy::set_default`.
   - [Reference](docs/policy.md); [decision 0030](docs/decisions/0030-politika-dosyasi.md).
 - `analyze` finds secrets (`SECRET`):
   - **By format, without context:**
@@ -45,12 +45,20 @@ All notable changes are listed here. Versions follow [semantic versioning](https
     - values of fields such as `token=` or `"password":`.
   - **Randomness** is used only with context, so hashes, UUIDs and commit SHAs are not reported.
   - [Guide](docs/detection.md#secrets), [decision 0031](docs/decisions/0031-gizli-bilgiler.md), [first measurement](reports/gold-v0-secrets/README.md).
+- Operators: what replaces a masked value, set per label next to the action.
+  - `etiket` (the default): a placeholder, restored in the reply.
+  - `kısmi`: a partial mask with a fixed format per label: `*********46`, `**** **** **** 1111`, `a***@example.com`. Only numbers with a known format and e-mail have one.
+  - `hash`: the first 12 hex digits of an HMAC-SHA256, `<TCKN_h3f9a2c1b4e7d>`. The same key gives the same hash in every session. The key is at least 16 bytes and never in the policy file: in Rust `SessionOptions::with_hash_key(HashKey)`, in Python `session(hash_key=...)` or the `MAHREM_HASH_KEY` environment variable.
+  - `kısmi` and `hash` are not restored, and work only with `maskele`. `sahte` (fake values) is reserved.
+  - The API: in Rust, `Operator`, `HashKey`, `Rule::with_operator`, `Policy::validate`, `SessionOptions::new` and `Replacement::operator`; `Session::with_policy` and `with_options` return a `Result`, since a policy that uses `hash` needs a key. In Python, `Policy(operator=...)`, an `operator` field in rules, `Rule.operator` and `Replacement.operator`. In a policy file, an `operator` field in rules.
+  - [Guide](docs/masking.md#operators); [decision 0032](docs/decisions/0032-operatorler.md).
 
 ### Changed
 
 - **Breaking (Rust):** `Label` and `Entity` are `#[non_exhaustive]`. A `match` on `Label` outside the crate needs a `_` arm, and an `Entity` can no longer be built with a struct literal.
 - In a session, SGK, MERSİS, account, passport, driver's licence and serial numbers and licence plates are the same value when their letters and digits are equal: `34 ABC 123` and `34abc123` get one placeholder.
 - `analyze` returns the five new pattern labels and `SECRET` as well. Code that expects only the six structural labels should filter by label.
+- `mahrem-core` has its first runtime dependencies: RustCrypto's `hmac` and `sha2`, for the keyed hash.
 
 ## [0.1.0]
 

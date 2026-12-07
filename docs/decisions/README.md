@@ -76,3 +76,4 @@ Bu karar neyi kolaylaştırır, neyi zorlaştırır?
 | [0029](0029-on-ayarlar-ve-deger-listeleri.md) | Ön ayarlar: `kvkk-katı` m.6'yı engeller, `log-temizleme` her şeyi maskeler; izin listesi engeli de geçer, engel listesi etiketinin eylemini alır |
 | [0030](0030-politika-dosyasi.md) | Politika dosyası YAML'dır, `mahrem-policy` crate'inde okunur; `yaml-rust2`'nin olay akışı, serde değil; hatalar konum verir, değer içermez; `mahrem policy check` |
 | [0031](0031-gizli-bilgiler.md) | Gizli bilgiler: önekli anahtar, JWT ve özel anahtar biçimle; parola ve kodlar yalnızca önündeki bağlam sözcüğüyle; rastgelelik yalnızca bağlamla |
+| [0032](0032-operatorler.md) | Operatörler: `kısmi` etikete göre sabit, `hash` HMAC-SHA256'nın 12 hanesi; anahtar zorunlu ve dosyada değil; `log-temizleme` hash'e geçti; çekirdeğin ilk bağımlılıkları `hmac` ve `sha2` |

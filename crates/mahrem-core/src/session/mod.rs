@@ -40,12 +40,17 @@
 //!   [`Masked::warnings`]'te görünür; `izin` eylemli değere dokunulmaz.
 //!   Belirsizlik bandındaki tespit maskelenir ve [`Replacement::uncertain`]
 //!   ile işaretlenir.
+//! - **Operatör** ([`Operator`]): `etiket` yer tutucu yazar. `kısmi`
+//!   (`*********46`) ve `hash` (`<TCKN_h3f9a2c1b4e7d>`) geri çevrilmez: yanıtta
+//!   gerçek değer geri gelmez. Bu değerler de sonraki mesajlarda aranır ve
+//!   aynı çıktıyı alır. `hash` bir anahtar ister ([`SessionOptions::hash_key`]).
 //!
 //! Konumlar code point cinsinden, bitiş hariçtir. Gerekçeler:
 //! `docs/decisions/0019-etiket-bicimi-ve-numaralandirma.md`,
 //! `docs/decisions/0020-ek-cekimi.md`, `docs/decisions/0021-bozuk-etiket-ve-kacis.md`,
 //! `docs/decisions/0026-oturum-bildigi-degerleri-arar.md`,
-//! `docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md`.
+//! `docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md`,
+//! `docs/decisions/0032-operatorler.md`.
 
 mod known;
 mod mapping;
@@ -56,7 +61,8 @@ use std::fmt;
 use crate::Label;
 use crate::detect::analyze_with;
 use crate::offset::CodePointIndex;
-use crate::policy::{Action, Policy};
+use crate::operator::{HashKey, Operator, partial};
+use crate::policy::{Action, Policy, PolicyError};
 use crate::suffix::reinflect;
 
 pub(crate) use known::searchable;
@@ -64,11 +70,33 @@ use mapping::Mapping;
 pub(crate) use mapping::normalize;
 
 /// Oturum ayarları. Varsayılan politika `kvkk-varsayılan` ön ayarıdır.
+///
+/// `Debug` çıktısı anahtarı yazmaz.
 #[derive(Debug, Clone, Default, PartialEq)]
 #[non_exhaustive]
 pub struct SessionOptions {
-    /// Etiketlerin eylemi, eşiği ve belirsizlik bandı.
+    /// Etiketlerin eylemi, operatörü, eşiği ve belirsizlik bandı.
     pub policy: Policy,
+    /// `hash` operatörünün anahtarı. Politika `hash` kullanıyorsa zorunludur.
+    pub hash_key: Option<HashKey>,
+}
+
+impl SessionOptions {
+    /// Verilen politikayla, anahtarsız ayarlar.
+    #[must_use]
+    pub fn new(policy: Policy) -> Self {
+        Self {
+            policy,
+            hash_key: None,
+        }
+    }
+
+    /// `hash` operatörünün anahtarını verir.
+    #[must_use]
+    pub fn with_hash_key(mut self, key: HashKey) -> Self {
+        self.hash_key = Some(key);
+        self
+    }
 }
 
 /// Dışarıdan verilen kişisel veri aralığı: bir NER modelinin ya da başka bir
@@ -202,14 +230,19 @@ pub struct Masked {
     pub warnings: Vec<Finding>,
 }
 
-/// Değiştirilen bir parça. Gerçek değeri içermez.
+/// Değiştirilen bir parça. Gerçek değeri içermez; kısmi maske değerin bir
+/// kısmını içerir.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Replacement {
     /// Etiket.
     pub label: Label,
-    /// Yerine konan yer tutucu: `<KİŞİ_1>`.
+    /// Yerine konan metin: yer tutucu (`<KİŞİ_1>`), kısmi maske
+    /// (`*********46`) ya da hash (`<TCKN_h3f9a2c1b4e7d>`).
     pub placeholder: String,
+    /// Yerine konan metni yazan operatör. Yalnızca [`Operator::Tag`] geri
+    /// yerleştirilir. Kaçış her zaman `etiket`'tir.
+    pub operator: Operator,
     /// Girdideki başlangıç (code point, dahil).
     pub start: usize,
     /// Girdideki bitiş (code point, hariç).
@@ -345,18 +378,32 @@ impl Session {
     }
 
     /// Verilen ayarlarla yeni oturum.
-    #[must_use]
-    pub fn with_options(options: SessionOptions) -> Self {
-        Self {
+    ///
+    /// # Errors
+    ///
+    /// - Bir etiketin operatörü o etikette yoksa
+    ///   [`PolicyError::OperatorNotForLabel`] ([`Policy::validate`]).
+    /// - Politika `hash` kullanıyor ama anahtar verilmemişse
+    ///   [`PolicyError::MissingHashKey`].
+    pub fn with_options(options: SessionOptions) -> Result<Self, PolicyError> {
+        options.policy.validate()?;
+        if options.policy.uses_hash() && options.hash_key.is_none() {
+            return Err(PolicyError::MissingHashKey);
+        }
+        Ok(Self {
             options,
             mapping: Mapping::default(),
-        }
+        })
     }
 
-    /// Verilen politikayla yeni oturum.
-    #[must_use]
-    pub fn with_policy(policy: Policy) -> Self {
-        Self::with_options(SessionOptions { policy })
+    /// Verilen politikayla, hash anahtarı olmadan yeni oturum.
+    ///
+    /// # Errors
+    ///
+    /// [`Session::with_options`] ile aynı: `hash` kullanan politika
+    /// (`log-temizleme`) anahtar ister.
+    pub fn with_policy(policy: Policy) -> Result<Self, PolicyError> {
+        Self::with_options(SessionOptions::new(policy))
     }
 
     /// Ayarlar.
@@ -564,12 +611,12 @@ impl Session {
                 continue;
             };
             out.push_str(&text[pos..start]);
-            let n = self.mapping.assign(c.label, &text[start..end], escaped);
-            let placeholder = tag::format(c.label, n);
+            let (operator, placeholder) = self.render(c.label, &text[start..end], escaped);
             out.push_str(&placeholder);
             replacements.push(Replacement {
                 label: c.label,
                 placeholder,
+                operator,
                 start: c.start,
                 end: c.end,
                 escaped,
@@ -583,6 +630,34 @@ impl Session {
             replacements,
             warnings,
         })
+    }
+
+    /// Maskelenen değerin yerine yazılan: etiketin operatörüyle. Belirsizlik
+    /// bandındaki `engelle` eylemli değerin kuralı `etiket`'tir; kaçış her
+    /// zaman `etiket`'tir. Geri çevrilmeyen operatörün değeri yine hatırlanır:
+    /// sonraki mesajlarda aranır ve aynı çıktıyı alır.
+    fn render(&mut self, label: Label, value: &str, escaped: bool) -> (Operator, String) {
+        let operator = if escaped {
+            Operator::Tag
+        } else {
+            self.options.policy.rule(label).operator()
+        };
+        match (operator, &self.options.hash_key) {
+            (Operator::Partial, _) => {
+                self.mapping.remember(label, value);
+                (operator, partial(label, value))
+            }
+            (Operator::Hash, Some(key)) => {
+                self.mapping.remember(label, value);
+                (operator, key.render(label, value))
+            }
+            // Anahtarsız `hash`'i `with_options` reddeder; buraya yalnızca
+            // `etiket` gelir.
+            _ => {
+                let n = self.mapping.assign(label, value, escaped);
+                (Operator::Tag, tag::format(label, n))
+            }
+        }
     }
 
     /// LLM yanıtındaki yer tutuculara gerçek değerleri koyar; ekleri gerçek
@@ -824,7 +899,7 @@ mod tests {
 
     #[test]
     fn a_blocked_message_leaves_the_session_untouched() {
-        let mut s = Session::with_policy(policy(&[(Label::Tckn, Action::Block)]));
+        let mut s = Session::with_policy(policy(&[(Label::Tckn, Action::Block)])).unwrap();
         s.mask("Tel 0555 000 00 40").unwrap();
         let err = s.mask("Tel 0555 000 00 06, TCKN 10000000146").unwrap_err();
         assert_eq!(err.findings.len(), 1);
@@ -834,7 +909,7 @@ mod tests {
         // Engellenen mesajdaki telefon eşlemeye girmedi.
         assert_eq!(s.mask("0555 000 00 07").unwrap().text, "<TELEFON_2>");
         // Verilen span da engellenir.
-        let mut s = Session::with_policy(policy(&[(Label::Health, Action::Block)]));
+        let mut s = Session::with_policy(policy(&[(Label::Health, Action::Block)])).unwrap();
         let r = s.mask_with("Tanı: grip", &[Span::new(Label::Health, 6, 10)]);
         assert!(matches!(r, Err(MaskError::Blocked(_))));
     }
@@ -844,7 +919,8 @@ mod tests {
         let mut s = Session::with_policy(policy(&[
             (Label::IpAddress, Action::Warn),
             (Label::Email, Action::Allow),
-        ]));
+        ]))
+        .unwrap();
         let m = s
             .mask("IP 203.0.113.7, ali@example.com, tel 0555 000 00 40")
             .unwrap();
@@ -866,7 +942,7 @@ mod tests {
             .unwrap()
             .with_denied(Label::Organization, "Proje Kartal")
             .unwrap();
-        let mut s = Session::with_policy(policy);
+        let mut s = Session::with_policy(policy).unwrap();
         // İzin listesi `engelle`'yi de geçer; başka yazımı da aynı değerdir.
         let m = s
             .mask("Test TCKN 100 000 001 46, tel 0555 000 00 40")
@@ -894,7 +970,7 @@ mod tests {
             .unwrap()
             .with_denied(Label::Health, "Akdeniz anemisi")
             .unwrap();
-        let mut s = Session::with_policy(policy);
+        let mut s = Session::with_policy(policy).unwrap();
         let err = s
             .mask("Tanı: akdeniz anemisi, tel 0555 000 00 40")
             .unwrap_err();
@@ -908,7 +984,7 @@ mod tests {
 
     #[test]
     fn a_warned_span_does_not_stop_escaping() {
-        let mut s = Session::with_policy(policy(&[(Label::Person, Action::Warn)]));
+        let mut s = Session::with_policy(policy(&[(Label::Person, Action::Warn)])).unwrap();
         s.mask("Tel 0555 000 00 40").unwrap();
         // Uyarılan span metinde kalır; içindeki yer tutucu yine kaçışa girer.
         let m = s
@@ -930,6 +1006,7 @@ mod tests {
         // Eşik 0,6: bantta kalır, yine maskelenir.
         let strict = Rule::new(Action::Mask).with_thresholds(0.6, 0.3).unwrap();
         let m = Session::with_policy(Policy::new(strict))
+            .unwrap()
             .mask(text)
             .unwrap();
         assert_eq!(m.text, "Sipariş <VKN_1> kargoya verildi.");
@@ -937,12 +1014,14 @@ mod tests {
         // Bant yoksa atılır.
         let no_band = Rule::new(Action::Mask).with_thresholds(0.6, 0.6).unwrap();
         let m = Session::with_policy(Policy::new(no_band))
+            .unwrap()
             .mask(text)
             .unwrap();
         assert_eq!(m.text, text);
         // Bant engellemeyi tetiklemez.
         let block = Rule::new(Action::Block).with_thresholds(0.6, 0.3).unwrap();
         let m = Session::with_policy(Policy::default().with(Label::Vkn, block))
+            .unwrap()
             .mask(text)
             .unwrap();
         assert!(m.replacements[0].uncertain);
@@ -954,11 +1033,12 @@ mod tests {
         let mut s = Session::with_policy(policy(&[
             (Label::Phone, Action::Warn),
             (Label::Email, Action::Block),
-        ]));
+        ]))
+        .unwrap();
         let r = s.mask("tel 0555 000 00 40, ali@example.com");
         assert_eq!(r.unwrap_err().findings[0].label, Label::Email);
         // Çakışmada daha kısa ama daha katı aralık kazanır.
-        let mut s = Session::with_policy(policy(&[(Label::Organization, Action::Warn)]));
+        let mut s = Session::with_policy(policy(&[(Label::Organization, Action::Warn)])).unwrap();
         let text = "Ege Koleji Ali Bey";
         let m = s
             .mask_with(
@@ -971,6 +1051,119 @@ mod tests {
             .unwrap();
         assert_eq!(m.text, "Ege Koleji <KİŞİ_1> Bey");
         assert!(m.warnings.is_empty());
+    }
+
+    fn partial(labels: &[Label]) -> Policy {
+        let rule = Rule::new(Action::Mask)
+            .with_operator(Operator::Partial)
+            .unwrap();
+        labels
+            .iter()
+            .fold(Policy::default(), |p, &l| p.with(l, rule))
+    }
+
+    fn key() -> HashKey {
+        HashKey::new("mahrem-ornek-anahtar-0001").unwrap()
+    }
+
+    #[test]
+    fn partial_masks_are_not_restored() {
+        let mut s = Session::with_policy(partial(&[Label::Tckn, Label::CardNumber])).unwrap();
+        let m = s
+            .mask("TCKN 10000000146, kart 4111 1111 1111 1111, tel 0555 000 00 40")
+            .unwrap();
+        assert_eq!(
+            m.text,
+            "TCKN *********46, kart **** **** **** 1111, tel <TELEFON_1>"
+        );
+        let ops: Vec<Operator> = m.replacements.iter().map(|r| r.operator).collect();
+        assert_eq!(ops, [Operator::Partial, Operator::Partial, Operator::Tag]);
+        // Yanıtta kısmi maske olduğu gibi kalır; yer tutucu geri yerleşir.
+        let u = s.unmask("*********46 ve <TELEFON_1>'e yazıldı.");
+        assert_eq!(u.text, "*********46 ve 0555 000 00 40'a yazıldı.");
+        assert_eq!(u.tags.len(), 1);
+    }
+
+    #[test]
+    fn hidden_values_are_found_again() {
+        let mut s = Session::with_policy(partial(&[Label::AccountId])).unwrap();
+        let text = "Müşteri no 77-123-456 kayıtlı.";
+        let start = text[..text.find("77").unwrap()].chars().count();
+        let m = s
+            .mask_with(
+                text,
+                &[Span::new(
+                    Label::AccountId,
+                    start,
+                    start + "77-123-456".len(),
+                )],
+            )
+            .unwrap();
+        assert_eq!(m.text, "Müşteri no **-***-*56 kayıtlı.");
+        // Span verilmeden de bulunur ve aynı operatörü alır.
+        let m = s.mask("No: 77 123 456, tekrar.").unwrap();
+        assert_eq!(m.text, "No: ** *** *56, tekrar.");
+        assert_eq!(m.replacements[0].operator, Operator::Partial);
+    }
+
+    #[test]
+    fn hashes_need_a_key_and_are_stable_across_sessions() {
+        let logs = Policy::preset("log-temizleme").unwrap();
+        assert_eq!(
+            Session::with_policy(logs.clone()).unwrap_err(),
+            PolicyError::MissingHashKey
+        );
+        let options = SessionOptions::new(logs).with_hash_key(key());
+        assert!(!format!("{options:?}").contains("anahtar"));
+        let mut a = Session::with_options(options.clone()).unwrap();
+        let mut b = Session::with_options(options).unwrap();
+        let text = "Tanı: grip, tel 0555 000 00 40";
+        let health = [Span::new(Label::Health, 6, 10)];
+        let ma = a.mask_with(text, &health).unwrap();
+        let mb = b.mask_with("Tel +90 555 000 00 40", &[]).unwrap();
+        let phone = &ma.replacements[1].placeholder;
+        assert!(phone.starts_with("<TELEFON_h"), "{phone}");
+        assert!(ma.text.starts_with("Tanı: <SAĞLIK_h"), "{}", ma.text);
+        assert_eq!(&mb.replacements[0].placeholder, phone);
+        // Hash yer tutucu değildir: geri yerleştirilmez, kaçışa da girmez.
+        let u = a.unmask(&ma.text);
+        assert_eq!(u.text, ma.text);
+        assert!(u.tags.is_empty());
+        let again = a.mask(&ma.text).unwrap();
+        assert_eq!(again.text, ma.text);
+        // Hash'lenen değer sonraki mesajda span'siz de bulunur.
+        let m = a.mask("Yine grip.").unwrap();
+        assert_eq!(m.text, format!("Yine {}.", ma.replacements[0].placeholder));
+    }
+
+    #[test]
+    fn sessions_reject_operators_their_labels_lack() {
+        let rule = Rule::new(Action::Mask)
+            .with_operator(Operator::Partial)
+            .unwrap();
+        let p = Policy::default().with(Label::Person, rule);
+        assert!(matches!(
+            Session::with_policy(p),
+            Err(PolicyError::OperatorNotForLabel { .. })
+        ));
+        // Anahtar fazladan verilebilir.
+        let options = SessionOptions::new(Policy::default()).with_hash_key(key());
+        assert!(Session::with_options(options).is_ok());
+    }
+
+    #[test]
+    fn the_band_masks_blocked_values_with_a_tag() {
+        // `engelle` kuralı `etiket`'tir; bantta maskelenen değer geri gelir.
+        let block = Rule::new(Action::Block).with_thresholds(0.6, 0.3).unwrap();
+        let hashed = Rule::new(Action::Mask)
+            .with_operator(Operator::Hash)
+            .unwrap();
+        let policy = Policy::new(hashed).with(Label::Vkn, block);
+        let mut s =
+            Session::with_options(SessionOptions::new(policy).with_hash_key(key())).unwrap();
+        let m = s.mask("Sipariş 1234567890 kargoya verildi.").unwrap();
+        assert_eq!(m.text, "Sipariş <VKN_1> kargoya verildi.");
+        assert_eq!(m.replacements[0].operator, Operator::Tag);
     }
 
     #[test]

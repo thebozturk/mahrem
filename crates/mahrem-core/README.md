@@ -42,7 +42,7 @@ Restoration passes 535 of the 539 cases in the restoration set, 99.3% ([report](
 use mahrem_core::{Action, Label, Policy, Rule, Session};
 
 let policy = Policy::default().with(Label::Tckn, Rule::new(Action::Block));
-let mut s = Session::with_policy(policy);
+let mut s = Session::with_policy(policy).unwrap();
 let blocked = s.mask("TCKN 10000000146, tel 0555 000 00 40").unwrap_err();
 assert_eq!(blocked.findings[0].label, Label::Tckn);
 assert!(s.mask("tel 0555 000 00 40").unwrap().text.ends_with("<TELEFON_1>"));
@@ -58,13 +58,41 @@ assert!(s.mask("tel 0555 000 00 40").unwrap().text.ends_with("<TELEFON_1>"));
 - **Presets:** `Policy::preset(name)`:
   - `kvkk-varsayılan` (the default);
   - `kvkk-katı`: KVKK Art. 6 special categories are blocked, and the band starts at 0.2;
-  - `log-temizleme`: everything is masked, nothing is blocked.
+  - `log-temizleme`: everything is replaced by a keyed hash, nothing is blocked. The session needs a hash key.
 - **Value lists:**
   - `with_allowed`: the value passes under any label, even one set to `engelle`;
   - `with_denied`: the value is looked for in every message, even when no recognizer finds it, and takes its label's action.
-- **Policy files:** This crate reads no files and has no dependencies. A policy written in YAML is read by the `mahrem-policy` crate, which builds a `Policy` ([reference](https://github.com/thebozturk/mahrem/blob/main/docs/policy.md)); it is not on crates.io yet.
+- **Policy files:** This crate reads no files. A policy written in YAML is read by the `mahrem-policy` crate, which builds a `Policy` ([reference](https://github.com/thebozturk/mahrem/blob/main/docs/policy.md)); it is not on crates.io yet.
 
 Details: [policy](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md#policy).
+
+## Operators
+
+```rust
+use mahrem_core::{Action, HashKey, Label, Operator, Policy, Rule, Session, SessionOptions};
+
+// Partial mask: the last digits stay visible.
+let partial = Rule::new(Action::Mask).with_operator(Operator::Partial).unwrap();
+let mut s = Session::with_policy(Policy::default().with(Label::Tckn, partial)).unwrap();
+assert_eq!(s.mask("TCKN 10000000146").unwrap().text, "TCKN *********46");
+
+// Keyed hash: the same value gets the same hash in every session.
+let key = HashKey::new("example-key-of-16-bytes-or-more").unwrap();
+let logs = Policy::preset("log-temizleme").unwrap();
+let mut s = Session::with_options(SessionOptions::new(logs).with_hash_key(key)).unwrap();
+let m = s.mask("Tel 0555 000 00 40").unwrap();
+assert!(m.text.starts_with("Tel <TELEFON_h"));
+```
+
+- **What replaces a masked value** is set per label:
+  - `etiket` (the default): a placeholder, restored in the reply;
+  - `kısmi`: a partial mask such as `*********46`, `**** **** **** 1111` or `a***@example.com`. It exists for numbers with a known format and for e-mail, not for names or addresses;
+  - `hash`: the first 12 hex digits of an HMAC-SHA256, such as `<TELEFON_h74ddc8cff817>`. Logs can be joined on it without the value.
+- **`kısmi` and `hash` are not reversible:** the reply keeps them as written. They work only with `maskele`.
+- **The hash key** is at least 16 bytes and comes from your application, never from the policy file. A policy that uses `hash` without a key fails when the session is opened.
+- **Dependencies:** the hash uses RustCrypto's `hmac` and `sha2`, the crate's only dependencies.
+
+Details: [operators](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md#operators).
 
 ## Detect
 

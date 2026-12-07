@@ -13,6 +13,7 @@ name = "mahrem"
 path = "src/main.rs"
 
 [dependencies]
+mahrem-core.workspace = true
 mahrem-policy = { path = "../mahrem-policy" }
 
 [lints]

@@ -1,4 +1,4 @@
-//! Politika: her etiketin eylemi, eşiği ve belirsizlik bandı.
+//! Politika: her etiketin eylemi, operatörü, eşiği ve belirsizlik bandı.
 //!
 //! Bir [`Policy`] her etiket için bir [`Rule`] verir. Kuralı ayrıca
 //! belirtilmeyen etiket varsayılan kuralı kullanır.
@@ -6,6 +6,9 @@
 //! - **Eylem** ([`Action`]): `maskele`, `engelle`, `uyar` ya da `izin`. Bir
 //!   mesajda en katı eylem kazanır: engelle > maskele > uyar > izin.
 //!   `engelle` bütün mesajı reddeder; oturumda hata olarak döner.
+//! - **Operatör** ([`Operator`]): maskelenen değerin yerine ne yazılacağı:
+//!   `etiket` (varsayılan), `kısmi` ya da `hash`. Yalnızca `maskele`
+//!   eyleminde `etiket`'ten başkası seçilebilir.
 //! - **Eşik:** skoru eşiğin üstündeki tespit kesindir.
 //! - **Belirsizlik bandı:** skoru `uncertain_from` ile eşik arasındaki tespit
 //!   de maskelenir ve belirsiz diye işaretlenir. Bant engellemeyi tetiklemez:
@@ -21,11 +24,13 @@
 //!   0,3'ten başlar.
 //! - `kvkk-katı`: KVKK m.6 özel nitelikli verileri engellenir, gerisi
 //!   maskelenir; eşik 0,5, bant 0,2'den başlar.
-//! - `log-temizleme`: m.6 dahil her etiket maskelenir, hiçbir şey engellenmez;
-//!   eşik 0,5, bant 0,2'den başlar.
+//! - `log-temizleme`: m.6 dahil her etiket anahtarlı hash'le maskelenir,
+//!   hiçbir şey engellenmez; eşik 0,5, bant 0,2'den başlar. Oturum bir hash
+//!   anahtarı ister.
 //!
 //! Gerekçe: `docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md`,
-//! `docs/decisions/0029-on-ayarlar-ve-deger-listeleri.md`.
+//! `docs/decisions/0029-on-ayarlar-ve-deger-listeleri.md`,
+//! `docs/decisions/0032-operatorler.md`.
 //!
 //! ```
 //! use mahrem_core::{Action, Label, Policy, Rule};
@@ -54,6 +59,7 @@ use std::str::FromStr;
 
 use crate::Label;
 use crate::detect::DEFAULT_MIN_SCORE;
+pub use crate::operator::Operator;
 use crate::session::{normalize, searchable};
 
 /// Varsayılan belirsizlik bandının alt sınırı.
@@ -129,20 +135,24 @@ impl FromStr for Action {
     }
 }
 
-/// Bir etiketin kuralı: eylem, eşik ve belirsizlik bandının alt sınırı.
+/// Bir etiketin kuralı: eylem, operatör, eşik ve belirsizlik bandının alt
+/// sınırı.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rule {
     action: Action,
+    operator: Operator,
     threshold: f32,
     uncertain_from: f32,
 }
 
 impl Rule {
-    /// Varsayılan eşik (0,5) ve bantla (0,3'ten) bir kural.
+    /// `etiket` operatörü, varsayılan eşik (0,5) ve bantla (0,3'ten) bir
+    /// kural.
     #[must_use]
     pub const fn new(action: Action) -> Self {
         Self {
             action,
+            operator: Operator::Tag,
             threshold: DEFAULT_MIN_SCORE,
             uncertain_from: DEFAULT_UNCERTAIN_FROM,
         }
@@ -151,10 +161,27 @@ impl Rule {
     /// Varsayılan eşik ve geniş bantla (0,2'den) bir kural.
     const fn wide(action: Action) -> Self {
         Self {
-            action,
             threshold: DEFAULT_MIN_SCORE,
             uncertain_from: WIDE_UNCERTAIN_FROM,
+            ..Self::new(action)
         }
+    }
+
+    /// Operatörü değiştirir.
+    ///
+    /// # Errors
+    ///
+    /// Eylem `maskele` değilken `etiket`'ten başka bir operatörde
+    /// [`PolicyError::OperatorNeedsMask`]. Etikete uygunluk politikanın
+    /// tamamında denetlenir ([`Policy::validate`]).
+    pub fn with_operator(self, operator: Operator) -> Result<Self, PolicyError> {
+        if operator != Operator::Tag && self.action != Action::Mask {
+            return Err(PolicyError::OperatorNeedsMask {
+                operator,
+                action: self.action,
+            });
+        }
+        Ok(Self { operator, ..self })
     }
 
     /// Eşiği ve bandın alt sınırını değiştirir. `uncertain_from` eşiğe
@@ -184,6 +211,13 @@ impl Rule {
     #[must_use]
     pub const fn action(&self) -> Action {
         self.action
+    }
+
+    /// Operatör: maskelenen değerin yerine ne yazılacağı. Belirsizlik
+    /// bandında maskelenen `engelle` eylemli değer `etiket` alır.
+    #[must_use]
+    pub const fn operator(&self) -> Operator {
+        self.operator
     }
 
     /// Eşik: skoru bunun üstündeki tespit kesindir.
@@ -272,7 +306,10 @@ impl Policy {
                 }
                 Ok(p)
             }
-            "log-temizleme" => Ok(Self::new(Rule::wide(Action::Mask))),
+            "log-temizleme" => Ok(Self::new(Rule {
+                operator: Operator::Hash,
+                ..Rule::wide(Action::Mask)
+            })),
             _ => Err(PolicyError::UnknownPreset(name.to_owned())),
         }
     }
@@ -422,6 +459,31 @@ impl Policy {
             .collect()
     }
 
+    /// Her etiketin operatörü o etikette kullanılabilir mi? Kısmi maske
+    /// yalnızca biçimi bilinen numaralarda ve e-postada vardır; varsayılan
+    /// kuralda `kısmi`, kuralı ayrıca belirtilmeyen her etiketi kapsar.
+    ///
+    /// # Errors
+    ///
+    /// Uygun olmayan ilk etikette [`PolicyError::OperatorNotForLabel`].
+    pub fn validate(&self) -> Result<(), PolicyError> {
+        for &label in Label::ALL {
+            let operator = self.rule(label).operator;
+            if !operator.supports(label) {
+                return Err(PolicyError::OperatorNotForLabel { operator, label });
+            }
+        }
+        Ok(())
+    }
+
+    /// Bir kural `hash` operatörünü kullanıyor mu? Kullanıyorsa oturum bir
+    /// hash anahtarı ister.
+    #[must_use]
+    pub fn uses_hash(&self) -> bool {
+        self.default.operator == Operator::Hash
+            || self.rules.iter().any(|(_, r)| r.operator == Operator::Hash)
+    }
+
     /// Hiçbir kuralın altına inmediği en düşük skor: tanıyıcılar bu
     /// eşikle çalışır.
     pub(crate) fn floor(&self) -> f32 {
@@ -438,10 +500,34 @@ impl Policy {
 pub enum PolicyError {
     /// Bilinmeyen eylem adı.
     UnknownAction(String),
+    /// Bilinmeyen operatör adı.
+    UnknownOperator(String),
     /// Bilinmeyen ön ayar.
     UnknownPreset(String),
-    /// Adı ayrılmış ama henüz olmayan eylem.
+    /// Adı ayrılmış ama henüz olmayan eylem ya da operatör.
     NotYet(String),
+    /// `etiket`'ten başka bir operatör `maskele` dışında bir eylemle.
+    OperatorNeedsMask {
+        /// Operatör.
+        operator: Operator,
+        /// Kuralın eylemi.
+        action: Action,
+    },
+    /// Operatör bu etikette yok: kısmi maske yalnızca biçimi bilinen
+    /// numaralarda ve e-postada vardır.
+    OperatorNotForLabel {
+        /// Operatör.
+        operator: Operator,
+        /// Etiket.
+        label: Label,
+    },
+    /// Politika `hash` kullanıyor ama oturuma anahtar verilmedi.
+    MissingHashKey,
+    /// Hash anahtarı çok kısa.
+    HashKeyTooShort {
+        /// Verilen anahtarın uzunluğu (bayt).
+        len: usize,
+    },
     /// Değer listesinde boş değer.
     EmptyValue,
     /// Engel listesindeki değer aranamaz: çok kısa ya da yaş.
@@ -470,6 +556,10 @@ impl fmt::Display for PolicyError {
                 f,
                 "bilinmeyen eylem {s:?}; eylemler: maskele, engelle, uyar, izin"
             ),
+            PolicyError::UnknownOperator(s) => write!(
+                f,
+                "bilinmeyen operatör {s:?}; operatörler: etiket, kısmi, hash"
+            ),
             PolicyError::UnknownPreset(s) => {
                 write!(
                     f,
@@ -478,6 +568,30 @@ impl fmt::Display for PolicyError {
                 )
             }
             PolicyError::NotYet(s) => write!(f, "{s:?} henüz yok"),
+            PolicyError::OperatorNeedsMask { operator, action } => write!(
+                f,
+                "{operator} operatörü yalnızca maskele eylemiyle kullanılır; eylem {action}"
+            ),
+            PolicyError::OperatorNotForLabel { operator, label } => {
+                let supported: Vec<&str> = Label::ALL
+                    .iter()
+                    .filter(|l| operator.supports(**l))
+                    .map(|l| l.id())
+                    .collect();
+                write!(
+                    f,
+                    "{operator} operatörü {label} etiketinde yok; olduğu etiketler: {}",
+                    supported.join(", ")
+                )
+            }
+            PolicyError::MissingHashKey => {
+                f.write_str("politika hash operatörünü kullanıyor ama hash anahtarı verilmedi")
+            }
+            PolicyError::HashKeyTooShort { len } => write!(
+                f,
+                "hash anahtarı en az {} bayt olmalı; verilen {len} bayt",
+                crate::HashKey::MIN_LEN
+            ),
             PolicyError::EmptyValue => f.write_str("değer listesinde boş değer"),
             PolicyError::Unsearchable { label } => write!(
                 f,
@@ -579,7 +693,49 @@ mod tests {
         assert_eq!(changed.rule(Label::Health).action(), Action::Block);
         let logs = Policy::preset("log-temizleme").unwrap();
         assert_eq!(logs.labels().count(), 0);
-        assert_eq!(logs.default_rule(), Rule::wide(Action::Mask));
+        assert_eq!(logs.default_rule().action(), Action::Mask);
+        assert_eq!(logs.default_rule().operator(), Operator::Hash);
+        assert!((logs.default_rule().uncertain_from() - 0.2).abs() < 1e-6);
+        assert!(logs.uses_hash());
+        assert!(!strict.uses_hash());
+        for name in PRESETS {
+            assert_eq!(Policy::preset(name).unwrap().validate(), Ok(()), "{name}");
+        }
+    }
+
+    #[test]
+    fn operators_need_mask_and_a_fitting_label() {
+        let partial = Rule::new(Action::Mask)
+            .with_operator(Operator::Partial)
+            .unwrap();
+        assert_eq!(partial.operator(), Operator::Partial);
+        assert_eq!(
+            Rule::new(Action::Warn).with_operator(Operator::Hash),
+            Err(PolicyError::OperatorNeedsMask {
+                operator: Operator::Hash,
+                action: Action::Warn
+            })
+        );
+        assert!(
+            Rule::new(Action::Block)
+                .with_operator(Operator::Tag)
+                .is_ok()
+        );
+        let p = Policy::default().with(Label::Tckn, partial);
+        assert_eq!(p.validate(), Ok(()));
+        assert!(!p.uses_hash());
+        let p = p.with(Label::Person, partial);
+        assert_eq!(
+            p.validate(),
+            Err(PolicyError::OperatorNotForLabel {
+                operator: Operator::Partial,
+                label: Label::Person
+            })
+        );
+        // Varsayılan kuralda kısmi, kuralı belirtilmeyen etiketleri de kapsar.
+        let p = Policy::new(partial);
+        let err = p.validate().unwrap_err();
+        assert!(err.to_string().contains("PHONE"), "{err}");
     }
 
     #[test]
