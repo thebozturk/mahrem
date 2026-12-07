@@ -70,3 +70,4 @@ Bu karar neyi kolaylaştırır, neyi zorlaştırır?
 | [0023](0023-egitim-verisinin-bilesimi.md) | Eğitim verisi: ikinci model ailesi, kendi senaryoları, altın setle örtüşmeyen değerler |
 | [0024](0024-gliner-sorgu-adlari.md) | Her etikete tek Türkçe sorgu adı; 25'i başlangıç modelinin adı |
 | [0025](0025-ince-ayar-secim-protokolu.md) | İnce ayarda seçim açık bölümde; kapalı bölüm sonda bir kez |
+| [0026](0026-oturum-bildigi-degerleri-arar.md) | Oturum bildiği değerleri her mesajda arar; kayıt numaraları harf ve rakamlarıyla karşılaştırılır |

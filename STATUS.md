@@ -10,6 +10,7 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- Oturum bildiği değerleri her mesajda arar ([karar 0026](docs/decisions/0026-oturum-bildigi-degerleri-arar.md)): NER'in ikinci kez kaçırdığı değer de aynı yer tutucuyla maskelenir. Açık bölümde, yalnızca ilk geçişler verilince sonraki 266 geçişin 264'ü maskelendi (önceden 41). Bedeli: sözcük olan bir ad ("Umut") sözcük olarak da maskelenir.
 - Eğitim verisinin tanımı ([`docs/training/`](docs/training/README.md); kararlar [0023](docs/decisions/0023-egitim-verisinin-bilesimi.md), [0024](docs/decisions/0024-gliner-sorgu-adlari.md), [0025](docs/decisions/0025-ince-ayar-secim-protokolu.md)):
   - 240 senaryo; zayıf etiketlere ağırlık (özel nitelikli payı %23'ten %39'a); altın setle örtüşmeyen değer listeleri. Örtüşmeyi bir test denetler.
   - Her etikete tek Türkçe sorgu adı; 25'i başlangıç modelinin adı.
@@ -67,7 +68,6 @@ Geri yerleştirme setinin beklenen çıktılarını anadili Türkçe biri okumal
 
 ## Açık sorular
 
-- Bir değer yalnızca verilen ya da bulunan span'de maskelenir. Oturumun önceden maskelediği bir değer sonraki mesajda span'siz geçerse açıkta kalır. Oturum, bildiği değerleri metinde ayrıca aramalı mı?
 - Sözlükte olmayan yabancı adların okunuşu yazımdan nasıl tahmin edilmeli: kuralla mı, küçük bir modelle mi?
 - Metin türü başına senaryo az olunca (müşteri hizmetlerinde 16) türlerin payı iki bölüme dengesiz dağılıyor. Bölüm başına 1.000 belgeye çıkarken senaryo sayısı artırılmalı mı?
 - `mahrem-llm` yalnızca `http` konuşuyor. TLS ilk uzak uçla (gateway) gelecek. Ancak `reqwest`'in TLS kökleri CDLA-Permissive-2.0 lisanslı ve bu lisans izin listesinde yok.

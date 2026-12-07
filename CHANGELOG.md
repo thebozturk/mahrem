@@ -9,10 +9,12 @@ All notable changes are listed here. Versions follow [semantic versioning](https
 - `Session`: masks messages with numbered placeholders (`<KİŞİ_1>`) and restores the LLM's reply. The same value keeps its placeholder for the whole session, even when it is written differently. Suffixes stay outside the placeholder and are re-inflected for the real value on the way back: *<KİŞİ_1>'e* → *Ayşe'ye*, *<TELEFON_1>'den* → *…40'tan*, *<KİŞİ_1>'in* → *Mike'ın*. Placeholders the LLM translated or reformatted are resolved; invented ones are left as written and counted. Placeholder-shaped text in the input is never restored to a real value. Detection is structural only; other values are passed in as spans. Rust (`Session`, `Span`) and Python (`mahrem.session()`, `mahrem.mask()`). [Guide](docs/masking.md); decisions [0019](docs/decisions/0019-etiket-bicimi-ve-numaralandirma.md), [0020](docs/decisions/0020-ek-cekimi.md), [0021](docs/decisions/0021-bozuk-etiket-ve-kacis.md).
 - `suffix::reinflect` and `suffix::fits` (Rust): the suffix rules on their own.
 - Restoration set v0 (539 cases) and `mahrem-bench restore`. [First report](reports/restore-v0/README.md): 99.3%.
+- `Session` looks for the values it has already masked in every later message and in the rest of the same message, so a value that a detector or NER misses the second time is still masked, with the same placeholder. Numbers are found in any spacing, other values in any case and only as whole words; ages are not searched for. [Guide](docs/masking.md#values-the-session-already-knows); [decision 0026](docs/decisions/0026-oturum-bildigi-degerleri-arar.md).
 
 ### Changed
 
 - **Breaking (Rust):** `Label` and `Entity` are `#[non_exhaustive]`. A `match` on `Label` outside the crate needs a `_` arm, and an `Entity` can no longer be built with a struct literal.
+- In a session, SGK, MERSİS, account, passport, driver's licence and serial numbers and licence plates are the same value when their letters and digits are equal: `34 ABC 123` and `34abc123` get one placeholder.
 
 ## [0.1.0]
 
