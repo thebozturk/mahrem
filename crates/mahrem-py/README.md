@@ -2,11 +2,51 @@
 
 **A privacy layer for LLMs, built for Turkish.** Mahrem masks personal data in Turkish text before it reaches an LLM and restores the real values, with correct Turkish suffixes, in the reply.
 
-This early release contains the structural detection layer. Masking and restoration come in later versions; see the [roadmap](https://github.com/thebozturk/mahrem/blob/main/ROADMAP.md).
+This release detects structured personal data and masks it in a session. Names, addresses and organizations are not detected yet. Until the NER layer arrives, pass them in as entities; see the [roadmap](https://github.com/thebozturk/mahrem/blob/main/ROADMAP.md).
 
 ```sh
 pip install mahrem
 ```
+
+## Mask and restore
+
+```python
+import mahrem
+
+s = mahrem.session()
+text = "Ben Ayşe Demir, telefonum 0555 000 00 40. Kızım Elif'in okulu Ege Koleji."
+masked = s.mask(text, [(4, 14, "PERSON"), (48, 52, "PERSON"), (62, 72, "ORGANIZATION")])
+print(masked.text)
+# Ben <KİŞİ_1>, telefonum <TELEFON_1>. Kızım <KİŞİ_2>'in okulu <KURUM_1>.
+
+# The LLM's reply: each suffix is re-inflected for the real value.
+reply = "<KİŞİ_2>'ın okulu <KURUM_1>'de. <KİŞİ_1>'a <TELEFON_1>'den ulaşacağız."
+print(s.unmask(reply))
+# Elif'in okulu Ege Koleji'nde. Ayşe Demir'e 0555 000 00 40'tan ulaşacağız.
+
+# A value the session knows is masked again without an entity.
+print(s.mask("AYŞE DEMİR'in plakası 34 ABC 123.").text)
+# <KİŞİ_1>'in plakası <PLAKA_1>.
+```
+
+- **One session per conversation.** A value keeps its placeholder across messages, even when it is written differently: `0555 000 00 40` and `+90 555 000 00 40` are the same value.
+- **Entities** are `(start, end, label)` tuples:
+  - `start` and `end` are Python `str` indices;
+  - `label` is a label ID such as `PERSON` ([labels](https://github.com/thebozturk/mahrem/blob/main/docs/gold-set/README.md));
+  - an index outside the text raises `ValueError`.
+- **Known values:** Once a value is masked, the session looks for it in later messages, so a name your NER misses the second time is still masked.
+- **Suffixes** stay outside the placeholder and are re-inflected on the way back: *<KİŞİ_1>'e* → *Ayşe'ye*, *<TELEFON_1>'den* → *…40'tan*, *<KİŞİ_1>'in* → *Mike'ın*.
+- **Changed placeholders:** Placeholders the LLM translated or reformatted (`<PERSON_1>`, `[KİŞİ 1]`) are restored. Invented ones are left as written and counted in `unmask(...).unresolved`.
+- **Escaping:** Placeholder-shaped text in the input is never turned into a real value.
+- **No values in the results:**
+  - `masked.replacements` lists each replaced span with its label and placeholder;
+  - `unmask(...).tags` lists each placeholder found in the reply;
+  - neither holds the real value.
+- **Memory only:** The mapping lives only in the session's memory. It is lost when the session is dropped.
+- **One-off masking:** `mahrem.mask(text)` masks once, in a session that is thrown away.
+- **Threads:** A session can be shared between threads; calls are serialized.
+
+Restoration passes 535 of the 539 cases in the restoration set, 99.3% ([report](https://github.com/thebozturk/mahrem/blob/main/reports/restore-v0/README.md)). The set and the engine have the same author, so this is a development number. Details: [masking](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md).
 
 ## Find personal data
 
@@ -19,7 +59,17 @@ for e in mahrem.analyze("TCKN: 10000000146, tel 0 5 3 2 - 1 2 3 - 4 5 - 6 7"):
 # PHONE 23 50 0 5 3 2 - 1 2 3 - 4 5 - 6 7 0.99
 ```
 
-`analyze` finds TCKN/YKN, VKN, IBAN, payment card numbers, phone numbers and e-mail addresses, including spaced, hyphenated, dotted and line-broken numbers, numbers written in words (*sıfır beş yüz otuz iki …*) and written-out addresses (`ayse at example nokta com`). Structural protection is 99.5% on the closed part of the gold set ([report](https://github.com/thebozturk/mahrem/blob/main/reports/gold-v0-structural-2/README.md)).
+`analyze` finds two kinds of data:
+- **Structural:**
+  - TCKN/YKN, VKN, IBAN, payment card numbers, phone numbers and e-mail addresses;
+  - numbers written with spaces, hyphens, dots or line breaks, or in words (*sıfır beş yüz otuz iki …*); e-mail addresses written out (`ayse at example nokta com`);
+  - structural protection is 99.5% on the closed part of the gold set ([report](https://github.com/thebozturk/mahrem/blob/main/reports/gold-v0-structural-2/README.md)).
+- **By pattern:**
+  - licence plates, passport numbers, IP and MAC addresses, and device serial numbers, IMEI included;
+  - serial numbers are found only next to a context word such as *seri no*;
+  - measured so far on the open part only ([report](https://github.com/thebozturk/mahrem/blob/main/reports/gold-v0-patterns/README.md)).
+
+Options:
 - **Offsets** are Python `str` indices.
 - **`min_score`** sets the threshold; the default is 0.5.
 
@@ -34,6 +84,10 @@ mahrem.to_lowercase_tr("İSTANBUL ILGAZ")  # 'istanbul ılgaz', not 'i̇stanbul 
 ```
 
 Also available: `is_valid_ykn`, `is_valid_vkn`, `is_valid_card_number` and `to_uppercase_tr`.
+
+## Upgrading from 0.1
+
+`analyze` returns five more labels: `LICENSE_PLATE`, `PASSPORT`, `IP_ADDRESS`, `MAC_ADDRESS` and `SERIAL_NUMBER`. If you expect only the structural ones, filter by label. All changes: [changelog](https://github.com/thebozturk/mahrem/blob/main/CHANGELOG.md).
 
 ## About
 

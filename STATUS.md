@@ -10,6 +10,7 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- Paket sayfaları ([`mahrem-core`](crates/mahrem-core/README.md), [`mahrem`](crates/mahrem-py/README.md)) 0.2.0'ı anlatıyor: oturum, bilinen değerler, kalıba dayalı tanıyıcılar ve 0.1'den geçiş. Örnekleri testler çalıştırıyor: Rust'ta doctest, Python'da `test_readme.py`.
 - Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası ve IMEI ([karar 0027](docs/decisions/0027-kaliba-dayali-taniyicilar.md), [ilk ölçüm](reports/gold-v0-patterns/README.md)).
   - Açık bölümde beş etiketin korunması %0'dan %93,6–100'e, bütün etiketlerde sızıntısız belge oranı %11,1'den %15,4'e çıktı. Yapısal kapsam değişmedi.
   - Seri numarası yalnızca bağlamla bulunur. Sayılar geliştirme sayısıdır: değerleri projenin üreticisi yazdı, kapalı bölümde ölçülmedi.
@@ -63,7 +64,7 @@ Son güncelleme: 2026-12-07
    - Qwen3.5 9B 8-bit ile 50 örneklik pilot, sonra 8.800 örneklik üretim; altın setle tekilleştirme;
    - CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm.
 2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM karar verir; araç Argilla.
-3. Bir sonraki sürümde paket sayfaları (`crates/mahrem-core/README.md`, `crates/mahrem-py/README.md`) oturumu anlatmalı. Şimdilik yalnızca 0.1.0'ı anlatıyorlar.
+3. 0.2.0 yayını: `Cargo.toml` sürümü ve CHANGELOG başlığı ayrı bir PR'da, etiketi proje sahibi atar ([katkı kuralları](CONTRIBUTING.md#sürüm-çıkarma)). Paket sayfaları hazır.
 
 ## Yarım kalan iş
 

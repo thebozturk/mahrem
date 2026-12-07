@@ -2,26 +2,83 @@
 
 The Rust core of [Mahrem](https://github.com/thebozturk/mahrem): a privacy layer for LLMs, built for Turkish. Mahrem masks personal data in Turkish text before it reaches an LLM and restores the real values, with correct Turkish suffixes, in the reply.
 
-This early release contains the structural detection layer. Masking and restoration come in later versions.
+This release detects structured personal data and masks it in a session. Names, addresses and organizations are not detected yet. Until the NER layer arrives, pass them in as spans.
 
-- **Structural recognizers:** TCKN/YKN, VKN, IBAN, payment card numbers, phone numbers and e-mail addresses in free text, including spaced, hyphenated, dotted and line-broken numbers, numbers written in words and written-out e-mail addresses. Structural protection is 99.5% on the closed part of the gold set ([report](https://github.com/thebozturk/mahrem/blob/main/reports/gold-v0-structural-2/README.md)).
-- **Checksum validators** for Turkish identity, tax and bank numbers.
-- **Turkish-aware case mapping:** `İ` ↔ `i`, `I` ↔ `ı`.
-- **Labels:** the label set, including the KVKK Art. 6 special categories.
-- **Fake value generators:** seeded and reproducible, with valid checksums.
+## Mask and restore
 
 ```rust
-use mahrem_core::{Label, analyze, is_valid_tckn, to_lowercase_tr};
+use mahrem_core::{Label, Session, Span};
+
+let mut s = Session::new();
+let m = s.mask("Telefonum 0555 000 00 40, akşam arayın.");
+assert_eq!(m.text, "Telefonum <TELEFON_1>, akşam arayın.");
+
+// Names come from your own NER, as spans: code points, end-exclusive.
+let m = s.mask_with("Ben Ayşe.", &[Span::new(Label::Person, 4, 8)]).unwrap();
+assert_eq!(m.text, "Ben <KİŞİ_1>.");
+
+// The LLM's reply: each suffix is re-inflected for the real value.
+let u = s.unmask("<KİŞİ_1>'e <TELEFON_1>'den ulaşıldı.");
+assert_eq!(u.text, "Ayşe'ye 0555 000 00 40'tan ulaşıldı.");
+assert_eq!(u.unresolved(), 0);
+
+// A value the session knows is masked again without a span.
+let m = s.mask("AYŞE'nin plakası 34 ABC 123.");
+assert_eq!(m.text, "<KİŞİ_1>'nin plakası <PLAKA_1>.");
+```
+
+- **One session per conversation.** A value keeps its placeholder across messages, even when it is written differently: `0555 000 00 40` and `+90 555 000 00 40` are the same value.
+- **Known values:** Once a value is masked, the session looks for it in later messages, so a name your NER misses the second time is still masked.
+- **Suffixes** stay outside the placeholder and are re-inflected on the way back: *<KİŞİ_1>'e* → *Ayşe'ye*, *<TELEFON_1>'den* → *…40'tan*, *<KİŞİ_1>'in* → *Mike'ın*.
+- **Changed placeholders:** Placeholders the LLM translated or reformatted (`<PERSON_1>`, `[KİŞİ 1]`) are restored. Invented ones are left as written and counted in `unresolved()`.
+- **Escaping:** Placeholder-shaped text in the input is never turned into a real value.
+- **Memory only:** The mapping lives only in the session's memory. It is lost when the session is dropped.
+
+Restoration passes 535 of the 539 cases in the restoration set, 99.3% ([report](https://github.com/thebozturk/mahrem/blob/main/reports/restore-v0/README.md)). The set and the engine have the same author, so this is a development number. Details: [masking](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md).
+
+## Detect
+
+```rust
+use mahrem_core::{Label, analyze};
 
 let found = analyze("TCKN: 10000000146, tel 0 5 3 2 - 1 2 3 - 4 5 - 6 7");
 assert_eq!(found[0].label, Label::Tckn);
 assert_eq!(found[1].label, Label::Phone);
+```
+
+- **Structural recognizers:**
+  - TCKN/YKN, VKN, IBAN, payment card numbers, phone numbers and e-mail addresses in free text;
+  - numbers written with spaces, hyphens, dots or line breaks, or in words; e-mail addresses written out;
+  - structural protection is 99.5% on the closed part of the gold set ([report](https://github.com/thebozturk/mahrem/blob/main/reports/gold-v0-structural-2/README.md)).
+- **Pattern recognizers:**
+  - licence plates, passport numbers, IP and MAC addresses, and device serial numbers, IMEI included;
+  - serial numbers are found only next to a context word;
+  - measured so far on the open part only ([report](https://github.com/thebozturk/mahrem/blob/main/reports/gold-v0-patterns/README.md)).
+- **Offsets** are Unicode code points, end-exclusive.
+
+Details: [detection](https://github.com/thebozturk/mahrem/blob/main/docs/detection.md).
+
+## Also in the crate
+
+```rust
+use mahrem_core::{is_valid_tckn, to_lowercase_tr};
 
 assert!(is_valid_tckn("10000000146"));
 assert_eq!(to_lowercase_tr("İSTANBUL ILGAZ"), "istanbul ılgaz");
 ```
 
-Offsets are Unicode code points, end-exclusive. Details: [detection](https://github.com/thebozturk/mahrem/blob/main/docs/detection.md).
+- **Checksum validators** for Turkish identity, tax and bank numbers.
+- **Turkish-aware case mapping:** `İ` ↔ `i`, `I` ↔ `ı`.
+- **Suffix rules** on their own: `suffix::reinflect`, `suffix::fits`.
+- **Labels:** the label set, including the KVKK Art. 6 special categories.
+- **Fake value generators:** seeded and reproducible, with valid checksums.
+
+## Upgrading from 0.1
+
+- `Label` and `Entity` are `#[non_exhaustive]`. A `match` on `Label` needs a `_` arm, and an `Entity` can no longer be built with a struct literal.
+- `analyze` returns five more labels: `LICENSE_PLATE`, `PASSPORT`, `IP_ADDRESS`, `MAC_ADDRESS` and `SERIAL_NUMBER`. If you expect only the structural ones, filter by label.
+
+All changes: [changelog](https://github.com/thebozturk/mahrem/blob/main/CHANGELOG.md).
 
 Mahrem is pseudonymization, not anonymization: whoever holds the mapping can reverse it.
 
