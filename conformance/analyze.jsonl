@@ -12,10 +12,22 @@
 {"text": "mailim mertyilmaz at example nokta net, oradan yazın", "expected": [{"label": "EMAIL", "start": 7, "end": 38, "text": "mertyilmaz at example nokta net", "source": "email-obfuscated"}]}
 {"text": "Öğrenci İçin: 10000000146", "expected": [{"label": "TCKN", "start": 14, "end": 25, "text": "10000000146", "source": "tckn"}]}
 {"text": "kart 4111 1111 1111 1111 TC 10000000146", "expected": [{"label": "CARD_NUMBER", "start": 5, "end": 24, "text": "4111 1111 1111 1111", "source": "card"}, {"label": "TCKN", "start": 28, "end": 39, "text": "10000000146", "source": "tckn"}]}
-{"text": "Kargo takip kodum TK000111222, ip=198.51.100.23, tarih 04.07.1988", "expected": []}
+{"text": "Kargo takip kodum TK000111222, ip=198.51.100.23, tarih 04.07.1988", "expected": [{"label": "IP_ADDRESS", "start": 34, "end": 47, "text": "198.51.100.23", "source": "ipv4"}]}
 {"text": "numaram 05.55.00.00.00.1 olarak", "expected": [{"label": "PHONE", "start": 8, "end": 24, "text": "05.55.00.00.00.1", "source": "phone"}]}
 {"text": "ara + 9 0 5 5 5 0 0 0 0 0 0 1 lütfen", "expected": [{"label": "PHONE", "start": 4, "end": 29, "text": "+ 9 0 5 5 5 0 0 0 0 0 0 1", "source": "phone"}]}
 {"text": "telefonum sıfır beş yüz elli beş, sıfır sıfır sıfır, sıfır sıfır, sıfır üç", "expected": [{"label": "PHONE", "start": 10, "end": 74, "text": "sıfır beş yüz elli beş, sıfır sıfır sıfır, sıfır sıfır, sıfır üç", "source": "spelled"}]}
 {"text": "EVRAKLARI FADİME.G@EXAMPLE.COM ADRESİNE", "expected": [{"label": "EMAIL", "start": 10, "end": 30, "text": "FADİME.G@EXAMPLE.COM", "source": "email"}]}
 {"text": "bilgi hasan nokta o60 [at] example nokta com adresine", "expected": [{"label": "EMAIL", "start": 6, "end": 44, "text": "hasan nokta o60 [at] example nokta com", "source": "email-obfuscated"}]}
-{"text": "IP: 198.51.100.50\n2024-05-01 01:00 giriş", "expected": []}
+{"text": "IP: 198.51.100.50\n2024-05-01 01:00 giriş", "expected": [{"label": "IP_ADDRESS", "start": 4, "end": 17, "text": "198.51.100.50", "source": "ipv4"}]}
+{"text": "Sunucu IP: 198.51.100.23, yedek 203.0.113.7:8080.", "expected": [{"label": "IP_ADDRESS", "start": 11, "end": 24, "text": "198.51.100.23", "source": "ipv4"}, {"label": "IP_ADDRESS", "start": 32, "end": 43, "text": "203.0.113.7", "source": "ipv4"}]}
+{"text": "[WARN] 2001:db8::8a2e:370:7334 bağlantıyı kesti", "expected": [{"label": "IP_ADDRESS", "start": 7, "end": 30, "text": "2001:db8::8a2e:370:7334", "source": "ipv6"}]}
+{"text": "MAC adresi 00:00:5E:00:53:01, yedek kart 00-00-5e-00-53-02.", "expected": [{"label": "MAC_ADDRESS", "start": 11, "end": 28, "text": "00:00:5E:00:53:01", "source": "mac"}, {"label": "MAC_ADDRESS", "start": 41, "end": 58, "text": "00-00-5e-00-53-02", "source": "mac"}]}
+{"text": "Aracın plakası 34 ZZZ 000, eşiminki 06-Z-0000.", "expected": [{"label": "LICENSE_PLATE", "start": 15, "end": 25, "text": "34 ZZZ 000", "source": "plate"}, {"label": "LICENSE_PLATE", "start": 36, "end": 45, "text": "06-Z-0000", "source": "plate"}]}
+{"text": "Pasaport no: U00000001", "expected": [{"label": "PASSPORT", "start": 13, "end": 22, "text": "U00000001", "source": "passport"}]}
+{"text": "Cihazın IMEI numarası 490000000000007, seri numarası EX-0000-0001.", "expected": [{"label": "SERIAL_NUMBER", "start": 22, "end": 37, "text": "490000000000007", "source": "imei"}, {"label": "SERIAL_NUMBER", "start": 53, "end": 65, "text": "EX-0000-0001", "source": "serial"}]}
+{"text": "Kayıt: 350000000000006", "expected": [{"label": "SERIAL_NUMBER", "start": 7, "end": 22, "text": "350000000000006", "source": "imei"}]}
+{"text": "Sürüm 10.100.200.150 yayında; saat 10:05:10, std::fmt", "expected": []}
+{"text": "16 GB 512 GB SSD, 12 KM 300 metre", "expected": []}
+{"text": "Kargo takip kodum TK000111222, sipariş 1000234, ehliyet belge no A000001", "expected": []}
+{"text": "İstek 123e4567-e89b-12d3-a456-426614174000 tamamlandı", "expected": []}
+{"text": "Sn. Ayşe Kaya, AB12345678 numaralı siparişiniz", "expected": []}

@@ -11,7 +11,7 @@
 //! - [`label`]: kişisel veri etiketleri, kimlikleri ve placeholder adları.
 //! - [`offset`]: code point ile bayt konumu arasında dönüşüm.
 //! - [`fake`]: tohumlu sahte değer üreticileri (sentetik veri ve sahte veri operatörü).
-//! - [`detect`]: yapısal tanıyıcılar; [`analyze`] metindeki TCKN/YKN, VKN, IBAN, kart, telefon ve e-postayı bulur.
+//! - [`detect`]: yapısal tanıyıcılar; [`analyze`] metindeki TCKN/YKN, VKN, IBAN, kart, telefon, e-posta, plaka, pasaport, IP, MAC ve cihaz seri numarasını bulur.
 //! - [`suffix`]: Türkçe ek uyumu; bir eki yerine konacak değere göre yeniden çekimler.
 //! - [`session`]: maskeleme ve geri yerleştirme; [`Session`] bir sohbetin eşlemesini tutar.
 

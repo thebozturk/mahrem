@@ -1,4 +1,4 @@
-//! Rakam dizileri: TCKN/YKN, VKN, IBAN, kart, telefon.
+//! Rakam dizileri: TCKN/YKN, VKN, IBAN, kart, telefon, IMEI.
 
 use super::context::has_context;
 use super::{Candidate, Entity};
@@ -330,6 +330,30 @@ fn phone(w: &Window<'_>) -> Option<Candidate> {
     })
 }
 
+/// IMEI: 15 hane, son hane Luhn. Luhn'u rastgele sayıların onda biri geçer;
+/// bu yüzden bağlamsız IMEI yalnızca yaygın kayıt kuruluşu önekleriyle
+/// (01, 35, 86, 99) bulunur. 15 haneli American Express önekleri (34, 37) bunlarla
+/// çakışmaz.
+fn imei(w: &Window<'_>) -> Option<Candidate> {
+    if w.dotted() || w.digits.len() != 15 || !is_valid_card_number(&w.digits) {
+        return None;
+    }
+    let score = if w.context(Label::SerialNumber) {
+        0.95
+    } else if ["01", "35", "86", "99"]
+        .iter()
+        .any(|p| w.digits.starts_with(p))
+    {
+        0.6
+    } else {
+        return None;
+    };
+    Some(Candidate {
+        entity: w.entity(Label::SerialNumber, w.start(), score, "imei"),
+        priority: 5,
+    })
+}
+
 /// Rakam dizilerindeki adaylar.
 pub(crate) fn scan(chars: &[char]) -> Vec<Candidate> {
     let mut out = Vec::new();
@@ -358,7 +382,7 @@ pub(crate) fn scan(chars: &[char]) -> Vec<Candidate> {
                     continue;
                 }
                 out.extend(
-                    [iban(&w), card(&w), tckn(&w), vkn(&w), phone(&w)]
+                    [iban(&w), card(&w), tckn(&w), vkn(&w), phone(&w), imei(&w)]
                         .into_iter()
                         .flatten(),
                 );

@@ -1,12 +1,17 @@
-//! Yapısal tanıyıcılar: TCKN/YKN, VKN, IBAN, kart, telefon ve e-posta.
+//! Yapısal tanıyıcılar: TCKN/YKN, VKN, IBAN, kart, telefon ve e-posta; kalıba
+//! dayalı olarak plaka, pasaport, IP, MAC ve cihaz seri numarası (IMEI dahil).
 //!
 //! Metin bir kez taranır. Rakam grupları izinli ayraçlarla (boşluk, tire,
 //! nokta, eğik çizgi, parantez, tek satır sonu) birleşerek aday dizi olur;
 //! dizinin içinde grup sınırlarında başlayıp biten her pencere tanıyıcılara
 //! sorulur: uzunluk, önek ve checksum. E-posta ayrıca taranır; "at" ve
 //! "nokta" ile yazılmış biçim de tanınır. Yazıyla yazılmış numaralar ("sıfır
-//! beş yüz otuz iki …") rakama çevrilip aynı denetimlerden geçer. Gerekçe:
-//! `docs/decisions/0011-yapisal-tarayici.md`, `docs/decisions/0017-vkn-ve-yaziyla-numaralar.md`.
+//! beş yüz otuz iki …") rakama çevrilip aynı denetimlerden geçer. Ağ
+//! adresleri boşluksuz parçalar olarak, plaka, pasaport ve seri numarası
+//! harf-rakam kalıplarıyla aranır; seri numarası yalnızca bağlamla bulunur.
+//! Gerekçe: `docs/decisions/0011-yapisal-tarayici.md`,
+//! `docs/decisions/0017-vkn-ve-yaziyla-numaralar.md`,
+//! `docs/decisions/0027-kaliba-dayali-taniyicilar.md`.
 //!
 //! Konumlar giriş metni üzerinde Unicode code point cinsinden, bitiş
 //! hariçtir (Python `str` indeksleriyle aynı).
@@ -20,8 +25,10 @@
 //! assert_eq!(found[1].label, Label::Phone);
 //! ```
 
+mod codes;
 mod context;
 mod email;
+mod network;
 mod numbers;
 mod spelled;
 
@@ -90,6 +97,8 @@ pub fn analyze_with(text: &str, min_score: f32) -> Vec<Entity> {
     let mut found = numbers::scan(&chars);
     found.extend(email::scan(&chars));
     found.extend(spelled::scan(&chars));
+    found.extend(network::scan(&chars));
+    found.extend(codes::scan(&chars));
     found.retain(|c| c.entity.score >= min_score);
     resolve(found)
 }

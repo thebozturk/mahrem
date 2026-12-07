@@ -161,6 +161,8 @@ print(s.unmask("<KİŞİ_1>'e <TELEFON_1>'den ulaşıldı."))
 # Ayşe'ye 0555 000 00 40'tan ulaşıldı.
 ```
 
+Also in the source tree: `analyze` finds licence plates, passport numbers, IP and MAC addresses and device serial numbers, IMEI included. Serial numbers are found only next to a context word such as *seri no* ([details](docs/detection.md#pattern-recognizers), [first measurement](reports/gold-v0-patterns/README.md)).
+
 Checksum validators for Turkish identifiers and Turkish-aware case mapping, in Rust and Python:
 
 ```rust

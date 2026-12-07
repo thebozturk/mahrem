@@ -76,7 +76,8 @@ impl Entity {
 }
 
 /// Metindeki yapısal kişisel verileri bulur: TCKN/YKN, VKN, IBAN, kart,
-/// telefon ve e-posta. Konumlar Python `str` indeksleridir.
+/// telefon, e-posta, plaka, pasaport, IP, MAC ve cihaz seri numarası.
+/// Konumlar Python `str` indeksleridir.
 #[pyfunction]
 #[pyo3(signature = (text, min_score = mahrem_core::DEFAULT_MIN_SCORE))]
 fn analyze(text: &str, min_score: f32) -> Vec<Entity> {

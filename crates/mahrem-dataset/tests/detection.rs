@@ -1,13 +1,14 @@
-//! Yapısal tanıyıcılar zor örnekler setine karşı: yazıyla yazılmışlar dahil
-//! bütün yapısal span'ler aynı konumla bulunur; etiketsiz numaralarda yanlış
-//! alarm olmaz.
+//! Yapısal ve kalıba dayalı tanıyıcılar zor örnekler setine karşı: yazıyla
+//! yazılmışlar dahil `analyze`'ın etiketlerindeki bütün span'ler aynı konumla
+//! bulunur; etiketsiz numara ve kodlarda yanlış alarm olmaz.
 
 use std::path::Path;
 
 use mahrem_core::{Label, analyze};
 use mahrem_dataset::GoldRecord;
 
-const STRUCTURAL: &[Label] = &[
+/// `analyze`'ın bulduğu etiketler.
+const DETECTED: &[Label] = &[
     Label::Tckn,
     Label::Ykn,
     Label::Vkn,
@@ -15,6 +16,11 @@ const STRUCTURAL: &[Label] = &[
     Label::CardNumber,
     Label::Phone,
     Label::Email,
+    Label::Passport,
+    Label::LicensePlate,
+    Label::SerialNumber,
+    Label::IpAddress,
+    Label::MacAddress,
 ];
 
 #[test]
@@ -30,7 +36,7 @@ fn hard_cases_structural() {
         let gold: Vec<_> = rec
             .spans
             .iter()
-            .filter(|s| STRUCTURAL.contains(&s.label))
+            .filter(|s| DETECTED.contains(&s.label))
             .collect();
         let found = analyze(&rec.text);
         for g in &gold {

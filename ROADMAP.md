@@ -56,7 +56,8 @@ Durum: **sürüyor**
 - [ ] Türkçe PII modelinin ince ayarı: GLiNER2.5 KVKK TR'den, Mahrem'in etiket kümesiyle ([karar 0018](docs/decisions/0018-model-karari-gliner2.5-ince-ayar.md))
 - [ ] Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler her belgede çalışır; yerel LLM yalnızca uyuşmazlıkta karar verir; etiketi insan onaylar
 - [ ] Ad, adres, kurum ve çocuk verisi (Türkçe NER, ONNX)
-- [ ] Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası, API anahtarı ([0011](docs/decisions/0011-yapisal-tarayici.md))
+- [x] Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası ve IMEI ([0027](docs/decisions/0027-kaliba-dayali-taniyicilar.md), [ilk ölçüm](reports/gold-v0-patterns/README.md))
+- [ ] API anahtarı ve benzeri sırlar: sağlayıcı önekleri ve rastgelelik
 - [ ] Operatörler: etiket (`<KİŞİ_1>`), kısmi maske, anahtarlı hash, Türkçe sahte veri
 - [x] Tutarlı numaralandırma: aynı değer oturum boyunca aynı etiketi alır
 - [ ] Politika ön ayarları ve CLI
