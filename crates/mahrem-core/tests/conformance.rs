@@ -206,6 +206,26 @@ fn policy_from(spec: &Value) -> Result<Policy, String> {
             policy.set(label, r);
         }
     }
+    for value in spec
+        .get("allow")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let value = value.as_str().ok_or("izin değeri metin olmalı")?;
+        policy.allow_value(value).map_err(|e| e.to_string())?;
+    }
+    if let Some(deny) = spec.get("deny").and_then(Value::as_object) {
+        for (label, values) in deny {
+            let label = label
+                .parse()
+                .map_err(|e: mahrem_core::UnknownLabel| e.to_string())?;
+            for value in values.as_array().into_iter().flatten() {
+                let value = value.as_str().ok_or("engel değeri metin olmalı")?;
+                policy.deny_value(label, value).map_err(|e| e.to_string())?;
+            }
+        }
+    }
     Ok(policy)
 }
 

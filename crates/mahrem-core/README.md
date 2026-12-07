@@ -55,6 +55,13 @@ assert!(s.mask("tel 0555 000 00 40").unwrap().text.ends_with("<TELEFON_1>"));
   - `izin`: the value passes silently.
 - **One `engelle` value blocks the whole message.** Spans you pass in follow the policy too.
 - **Uncertainty band:** A detection scoring just under the threshold (by default from 0.3 up to 0.5) is masked and marked `uncertain`. The band never blocks.
+- **Presets:** `Policy::preset(name)`:
+  - `kvkk-varsayılan` (the default);
+  - `kvkk-katı`: KVKK Art. 6 special categories are blocked, and the band starts at 0.2;
+  - `log-temizleme`: everything is masked, nothing is blocked.
+- **Value lists:**
+  - `with_allowed`: the value passes under any label, even one set to `engelle`;
+  - `with_denied`: the value is looked for in every message, even when no recognizer finds it, and takes its label's action.
 
 Details: [policy](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md#policy).
 

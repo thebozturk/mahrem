@@ -104,6 +104,8 @@ def _policy(spec: str | dict) -> mahrem.Policy:
         threshold=spec.get("threshold", 0.5),
         uncertain_from=spec.get("uncertain_from", 0.3),
         labels=spec.get("labels"),
+        allow=spec.get("allow"),
+        deny=spec.get("deny"),
     )
 
 

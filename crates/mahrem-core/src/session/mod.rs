@@ -59,7 +59,9 @@ use crate::offset::CodePointIndex;
 use crate::policy::{Action, Policy};
 use crate::suffix::reinflect;
 
-use mapping::{Mapping, normalize};
+pub(crate) use known::searchable;
+use mapping::Mapping;
+pub(crate) use mapping::normalize;
 
 /// Oturum ayarları. Varsayılan politika `kvkk-varsayılan` ön ayarıdır.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -436,11 +438,51 @@ impl Session {
             .collect()
     }
 
+    /// Engel listesindeki değerler: tanıyıcı bulmasa da aranır ve
+    /// etiketinin eylemini alır.
+    fn denied(&self, text: &str) -> Vec<Candidate> {
+        let policy = &self.options.policy;
+        let keys = policy.deny_keys();
+        if keys.is_empty() {
+            return Vec::new();
+        }
+        known::find(text, &keys)
+            .into_iter()
+            .map(|f| Candidate {
+                start: f.start,
+                end: f.end,
+                label: f.label,
+                score: 1.0,
+                origin: Origin::Given,
+                action: policy.rule(f.label).action(),
+                uncertain: false,
+            })
+            .collect()
+    }
+
+    /// Metnin bu aralığı izin listesinde mi?
+    fn is_allowed(
+        &self,
+        text: &str,
+        idx: &CodePointIndex,
+        label: Label,
+        start: usize,
+        end: usize,
+    ) -> bool {
+        idx.slice(text, start..end)
+            .is_some_and(|v| self.options.policy.is_allowed(label, v))
+    }
+
     fn mask_spans(&mut self, text: &str, mut found: Vec<Candidate>) -> Result<Masked, Blocked> {
         let idx = CodePointIndex::new(text);
         found.extend(self.detect(text));
-        // `izin` eylemli değerler başka bir değerin önüne geçmesin.
-        found.retain(|c| c.action != Action::Allow);
+        found.extend(self.denied(text));
+        // `izin` eylemli ve izin listesindeki değerler başka bir değerin
+        // önüne geçmesin. İzin listesi etiket kuralından özeldir: `engelle`
+        // eylemli bir etiketin değerini de geçirir.
+        found.retain(|c| {
+            c.action != Action::Allow && !self.is_allowed(text, &idx, c.label, c.start, c.end)
+        });
         let mut found = resolve(found);
         // Bilinen değerler: oturumun eşlemesi ve bu mesajda maskelenecekler.
         let mut keys = self.mapping.known();
@@ -458,6 +500,7 @@ impl Session {
         let known: Vec<_> = known::find(text, &keys)
             .into_iter()
             .filter(|f| !found.iter().any(|c| c.start == f.start && c.end == f.end))
+            .filter(|f| !self.is_allowed(text, &idx, f.label, f.start, f.end))
             .collect();
         found.extend(known.into_iter().map(|f| Candidate {
             start: f.start,
@@ -814,6 +857,53 @@ mod tests {
         let m = s.mask("Yine 203.0.113.7").unwrap();
         assert_eq!(m.text, "Yine 203.0.113.7");
         assert_eq!(m.warnings.len(), 1);
+    }
+
+    #[test]
+    fn value_lists_allow_and_deny() {
+        let policy = policy(&[(Label::Tckn, Action::Block)])
+            .with_allowed("10000000146")
+            .unwrap()
+            .with_denied(Label::Organization, "Proje Kartal")
+            .unwrap();
+        let mut s = Session::with_policy(policy);
+        // İzin listesi `engelle`'yi de geçer; başka yazımı da aynı değerdir.
+        let m = s
+            .mask("Test TCKN 100 000 001 46, tel 0555 000 00 40")
+            .unwrap();
+        assert_eq!(m.text, "Test TCKN 100 000 001 46, tel <TELEFON_1>");
+        assert!(m.warnings.is_empty());
+        let m = s
+            .mask_with("TCKN 10000000146", &[Span::new(Label::Tckn, 5, 16)])
+            .unwrap();
+        assert_eq!(m.text, "TCKN 10000000146");
+        // Listede olmayan TCKN yine engellenir.
+        assert!(s.mask("TCKN 11111111110").is_err());
+        // Engel listesi: tanıyıcı bulmasa da maskelenir, ek dışarıda kalır.
+        let m = s.mask("PROJE KARTAL'ın bütçesi onaylandı.").unwrap();
+        assert_eq!(m.text, "<KURUM_1>'ın bütçesi onaylandı.");
+        assert_eq!(
+            s.unmask("<KURUM_1>'a yazdık.").text,
+            "PROJE KARTAL'a yazdık."
+        );
+    }
+
+    #[test]
+    fn a_denied_value_takes_its_label_action() {
+        let policy = Policy::preset("kvkk-katı")
+            .unwrap()
+            .with_denied(Label::Health, "Akdeniz anemisi")
+            .unwrap();
+        let mut s = Session::with_policy(policy);
+        let err = s
+            .mask("Tanı: akdeniz anemisi, tel 0555 000 00 40")
+            .unwrap_err();
+        assert_eq!(err.findings.len(), 1);
+        assert_eq!(err.findings[0].label, Label::Health);
+        assert_eq!((err.findings[0].start, err.findings[0].end), (6, 21));
+        // Engellenen mesaj oturumu değiştirmedi.
+        let m = s.mask("tel 0555 000 00 41").unwrap();
+        assert_eq!(m.text, "tel <TELEFON_1>");
     }
 
     #[test]

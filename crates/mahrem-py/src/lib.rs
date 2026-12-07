@@ -267,11 +267,17 @@ impl From<mahrem_core::Rule> for Rule {
     }
 }
 
-/// Politika: etiket başına eylem, eşik ve belirsizlik bandı.
+/// Politika: etiket başına eylem, eşik ve belirsizlik bandı; değer listeleri.
 ///
-/// `labels` etiket kimliğinden eyleme (`{"HEALTH": "engelle"}`) ya da
-/// kurala (`{"VKN": {"action": "maskele", "threshold": 0.6}}`) gider.
-/// Kuralda verilmeyen eşikler politikanın eşikleridir.
+/// - `labels` etiket kimliğinden eyleme (`{"HEALTH": "engelle"}`) ya da
+///   kurala (`{"VKN": {"action": "maskele", "threshold": 0.6}}`) gider.
+///   Kuralda verilmeyen eşikler politikanın eşikleridir.
+/// - `allow`: hiçbir etikette maskelenmeyen değerler, `engelle` dahil.
+/// - `deny`: etiket kimliğinden değerlere (`{"ORGANIZATION": ["Proje
+///   Kartal"]}`). Bu değerler tanıyıcı bulmasa da aranır ve etiketinin
+///   eylemini alır.
+///
+/// `repr` listelerdeki değerleri yazmaz, yalnızca sayılarını verir.
 #[pyclass(frozen, module = "mahrem")]
 #[derive(Clone)]
 struct Policy {
@@ -288,13 +294,17 @@ impl Policy {
         *,
         threshold = mahrem_core::DEFAULT_MIN_SCORE,
         uncertain_from = mahrem_core::policy::DEFAULT_UNCERTAIN_FROM,
-        labels = None
+        labels = None,
+        allow = None,
+        deny = None
     ))]
     fn new(
         default: &str,
         threshold: f32,
         uncertain_from: f32,
         labels: Option<&Bound<'_, PyDict>>,
+        allow: Option<Vec<String>>,
+        deny: Option<&Bound<'_, PyDict>>,
     ) -> PyResult<Self> {
         let mut inner = mahrem_core::Policy::new(core_rule(default, threshold, uncertain_from)?);
         for (key, value) in labels.into_iter().flat_map(PyDictMethods::iter) {
@@ -331,6 +341,21 @@ impl Policy {
             };
             inner.set(label, rule);
         }
+        for value in allow.iter().flatten() {
+            inner.allow_value(value).map_err(value_error)?;
+        }
+        for (key, values) in deny.into_iter().flat_map(PyDictMethods::iter) {
+            let label: mahrem_core::Label =
+                key.extract::<String>()?.parse().map_err(value_error)?;
+            if values.is_instance_of::<pyo3::types::PyString>() {
+                return Err(PyTypeError::new_err(format!(
+                    "{label}: engel listesi bir değer listesi olmalı"
+                )));
+            }
+            for value in values.extract::<Vec<String>>()? {
+                inner.deny_value(label, &value).map_err(value_error)?;
+            }
+        }
         Ok(Self { inner })
     }
 
@@ -364,8 +389,32 @@ impl Policy {
         Ok(out)
     }
 
-    /// Yapıcıya geri verilebilen biçim. Eşikleri politikanınkiyle aynı
-    /// kural yalnızca eylem adıyla yazılır.
+    /// İzin listesindeki değerler.
+    #[getter]
+    fn allowed(&self) -> Vec<String> {
+        self.inner.allowed().map(str::to_owned).collect()
+    }
+
+    /// Engel listesi: etiket kimliğinden değerlere.
+    #[getter]
+    fn denied<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let mut grouped: Vec<(&'static str, Vec<&str>)> = Vec::new();
+        for (label, value) in self.inner.denied() {
+            match grouped.iter_mut().find(|(l, _)| *l == label.id()) {
+                Some((_, values)) => values.push(value),
+                None => grouped.push((label.id(), vec![value])),
+            }
+        }
+        let out = PyDict::new(py);
+        for (label, values) in grouped {
+            out.set_item(label, values)?;
+        }
+        Ok(out)
+    }
+
+    /// Listeler boşsa yapıcıya geri verilebilen biçim. Eşikleri
+    /// politikanınkiyle aynı kural yalnızca eylem adıyla yazılır. Listelerdeki
+    /// değerler yazılmaz, yalnızca sayıları.
     fn __repr__(&self) -> String {
         let d = self.inner.default_rule();
         let mut out = format!(
@@ -395,6 +444,14 @@ impl Policy {
             .collect();
         if !labels.is_empty() {
             out.push_str(&format!(", labels={{{}}}", labels.join(", ")));
+        }
+        for (name, n) in [
+            ("allow", self.inner.allowed().count()),
+            ("deny", self.inner.denied().count()),
+        ] {
+            if n > 0 {
+                out.push_str(&format!(", {name}=<{n} değer>"));
+            }
         }
         out.push(')');
         out
