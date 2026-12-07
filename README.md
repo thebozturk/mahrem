@@ -32,7 +32,7 @@ Restored     Elif'in alerjisi için Ayşe Demir'e dönüş yapılmalı.
 The LLM never sees the name, the child's name, the health condition or the phone number. The mapping between placeholders and real values stays in your infrastructure. Note the last line: the LLM wrote `<KİŞİ_2>'ın`, and a plain find-and-replace would have produced *Elif'ın*. Mahrem re-inflects the suffix for the real value and returns *Elif'in*.
 
 > [!WARNING]
-> **Mahrem is in its preparation phase and does not mask text yet.** Today `pip install mahrem` gives you structural detection, checksum validators and Turkish case mapping. Masking, restoration and the gateway are being built gate by gate; see [Status](#status) and the [roadmap](ROADMAP.md). Watch the repository to follow along.
+> **Mahrem is pre-alpha: v0.5, the model layer, is in progress.** The released package (`pip install mahrem`, 0.1.0) gives you structural detection, checksum validators and Turkish case mapping. Masking sessions with suffix-aware restoration are in the source tree but not released, and they find only structural data on their own: names, addresses and organizations have to be passed in until the NER layer arrives. The gateway is still to come. See [Status](#status) and the [roadmap](ROADMAP.md), and watch the repository to follow along.
 
 ## Why Mahrem?
 
@@ -91,7 +91,7 @@ Placeholders that the LLM translates (`<PERSON_1>`), reformats (`[KİŞİ 1]`) o
 ## Planned usage
 
 > [!NOTE]
-> The APIs below are the target design for v0.5 and v1.0. They do not exist yet.
+> The session API below exists in the source tree ([details](docs/masking.md)), but it finds names only once the NER layer lands in v0.5. Until then the name in this example stays unmasked unless you pass it in as an entity. The gateway is the target design for v1.0.
 
 **Python library:** add masking to an existing flow in a few lines.
 
@@ -151,6 +151,16 @@ mahrem-bench predict --gold gold.jsonl --out mahrem.predictions.jsonl
 mahrem-bench score --gold gold.jsonl --pred mahrem.predictions.jsonl --scope structural
 ```
 
+In the source tree, not yet released: masking sessions that restore the LLM's reply with the right suffixes, and resolve placeholders the LLM translated or reformatted ([details](docs/masking.md)). Until the NER layer arrives, names, addresses and organizations are passed in as entities:
+
+```python
+s = mahrem.session()
+masked = s.mask("Ben Ayşe, telefonum 0555 000 00 40.", [(4, 8, "PERSON")])
+masked.text  # "Ben <KİŞİ_1>, telefonum <TELEFON_1>."
+print(s.unmask("<KİŞİ_1>'e <TELEFON_1>'den ulaşıldı."))
+# Ayşe'ye 0555 000 00 40'tan ulaşıldı.
+```
+
 Checksum validators for Turkish identifiers and Turkish-aware case mapping, in Rust and Python:
 
 ```rust
@@ -179,6 +189,8 @@ The main metric is the **leak-free document rate**: the share of documents in wh
 - **Synthetic only:** the project never collects real personal data.
 
 Every release report shows results on both the open and the closed part. Latest: [structural recognizers on gold set v0](reports/gold-v0-structural-2/README.md), 99.5% structural protection on the closed part.
+
+Restoration is measured on a separate [restoration set](datasets/restore-v0/README.md) of suffix and placeholder cases. [First report](reports/restore-v0/README.md): 99.3%, a development number because the set and the engine come from the same author.
 
 ## Supported data
 
@@ -216,9 +228,9 @@ The v0.1 rows are implemented: see [docs/detection.md](docs/detection.md). Each 
 
 | Path | Purpose | State |
 | --- | --- | --- |
-| `crates/mahrem-core` | Detection, masking and restoration engine | Structural recognizers, validators, Turkish case mapping, labels, fake value generators |
+| `crates/mahrem-core` | Detection, masking and restoration engine | Structural recognizers, validators, Turkish case mapping, labels, fake value generators, masking sessions, suffix-aware restoration |
 | `crates/mahrem-py` | Python bindings (PyO3, abi3 wheels) | Working |
-| `crates/mahrem-dataset` | Gold set and prediction file format, validator, metrics ([format](docs/gold-set/README.md)) | Working |
+| `crates/mahrem-dataset` | Gold set and prediction file format, validator, metrics ([format](docs/gold-set/README.md)), restoration set runner | Working |
 | `crates/mahrem-ner` | Turkish NER on ONNX Runtime | Placeholder |
 | `crates/mahrem-vault` | Encrypted placeholder ↔ value mapping | Placeholder |
 | `crates/mahrem-llm` | OpenAI-compatible client shared by the gateway and data generation; local endpoints only by default | Working |
@@ -226,10 +238,10 @@ The v0.1 rows are implemented: see [docs/detection.md](docs/detection.md). Each 
 | `crates/mahrem-datagen` | Synthetic data generation: a local LLM writes text with placeholders, generators fill in the values ([guide](docs/datagen.md)) | Working |
 | `crates/mahrem-tools` | Tool definitions shared by agents and the MCP server | Placeholder |
 | `crates/mahrem-gateway` | LLM gateway | Placeholder |
-| `crates/mahrem-bench` | Benchmark CLI: scores any tool's output against a gold set ([guide](docs/benchmark.md)) | Working |
-| `conformance/` | Test cases shared by Rust and Python | 38 cases |
-| `datasets/` | Open datasets (CC BY 4.0) | Hard cases: 82 documents; gold set v0, open part: 681 |
-| `reports/` | Published measurement reports | Structural recognizers on gold set v0: baseline and after the fixes; candidate models |
+| `crates/mahrem-bench` | Benchmark CLI: scores any tool's output against a gold set and runs the restoration set ([guide](docs/benchmark.md)) | Working |
+| `conformance/` | Test cases shared by Rust and Python | 58 cases |
+| `datasets/` | Open datasets (CC BY 4.0) | Hard cases: 82 documents; gold set v0, open part: 681; restoration set v0: 539 cases |
+| `reports/` | Published measurement reports | Structural recognizers on gold set v0: baseline and after the fixes; candidate models; restoration on restoration set v0 |
 | `tools/` | Measurement scripts, outside the packages | Candidate model adapter |
 
 ## Development

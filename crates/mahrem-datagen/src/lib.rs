@@ -21,7 +21,6 @@ pub mod error;
 pub mod fill;
 pub mod handwritten;
 pub mod hard;
-pub mod harmony;
 pub mod job;
 pub mod prompt;
 pub mod spec;

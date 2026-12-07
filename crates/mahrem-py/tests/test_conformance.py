@@ -48,3 +48,46 @@ def test_analyze_threshold() -> None:
 
 def test_version() -> None:
     assert mahrem.__version__
+
+
+SESSION_CASES = _load("session.jsonl")
+
+
+@pytest.mark.parametrize("case", SESSION_CASES, ids=lambda c: c["name"])
+def test_session_conformance(case: dict) -> None:
+    s = mahrem.session()
+    for turn in case["turns"]:
+        entities = [tuple(e) for e in turn.get("entities", [])]
+        m = s.mask(turn["text"], entities)
+        assert m.text == turn["masked"]
+        assert str(m) == m.text
+        got = [
+            {
+                "label": r.label,
+                "placeholder": r.placeholder,
+                "start": r.start,
+                "end": r.end,
+                "escaped": r.escaped,
+            }
+            for r in m.replacements
+        ]
+        assert got == turn["replacements"]
+    u = s.unmask(case["reply"])
+    assert u.text == case["unmasked"]
+    assert str(u) == u.text
+    got = [
+        {
+            "written": t.written,
+            "label": t.label,
+            "number": t.number,
+            "form": t.form,
+            "resolved": t.resolved,
+            "start": t.start,
+            "end": t.end,
+        }
+        for t in u.tags
+    ]
+    assert got == case["tags"]
+    assert u.unresolved == sum(not t["resolved"] for t in case["tags"])
+    for t in u.tags:
+        assert case["reply"][t.start : t.end] == t.written

@@ -12,18 +12,25 @@
 //! - [`offset`]: code point ile bayt konumu arasında dönüşüm.
 //! - [`fake`]: tohumlu sahte değer üreticileri (sentetik veri ve sahte veri operatörü).
 //! - [`detect`]: yapısal tanıyıcılar; [`analyze`] metindeki TCKN/YKN, VKN, IBAN, kart, telefon ve e-postayı bulur.
+//! - [`suffix`]: Türkçe ek uyumu; bir eki yerine konacak değere göre yeniden çekimler.
+//! - [`session`]: maskeleme ve geri yerleştirme; [`Session`] bir sohbetin eşlemesini tutar.
 
 pub mod case;
 pub mod detect;
 pub mod fake;
 pub mod label;
 pub mod offset;
+pub mod session;
+pub mod suffix;
 pub mod validators;
 
 pub use case::{to_lowercase_tr, to_uppercase_tr};
 pub use detect::{DEFAULT_MIN_SCORE, Entity, analyze, analyze_with};
 pub use label::{Label, UnknownLabel};
 pub use offset::CodePointIndex;
+pub use session::{
+    InvalidSpan, Masked, Replacement, Session, SessionOptions, Span, TagForm, TagMatch, Unmasked,
+};
 pub use validators::{
     is_valid_card_number, is_valid_iban_tr, is_valid_tckn, is_valid_vkn, is_valid_ykn,
 };

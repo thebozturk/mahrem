@@ -149,6 +149,27 @@ fn validate_and_stats() {
 }
 
 #[test]
+fn restore_set() {
+    let dir = tmp("restore");
+    let json = dir.join("restore.json").to_string_lossy().into_owned();
+    let set = path("datasets/restore-v0/restore-v0.jsonl");
+    let o = bin(&["restore", "--set", &set, "--json", &json]);
+    assert!(o.status.success(), "{o:?}");
+    let text = stdout(&o);
+    assert!(text.contains("Başarı") && text.contains("person"), "{text}");
+    let got: Value = serde_json::from_str(&std::fs::read_to_string(&json).unwrap()).unwrap();
+    let published: Value = serde_json::from_str(
+        &std::fs::read_to_string(path("reports/restore-v0/restore-v0.json")).unwrap(),
+    )
+    .unwrap();
+    for key in ["set", "all", "categories", "failed"] {
+        assert_eq!(got[key], published[key], "{key}");
+    }
+    assert!(!bin(&["restore"]).status.success());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn usage_errors() {
     assert!(!bin(&[]).status.success());
     assert!(!bin(&["score", "--bilinmeyen", "x"]).status.success());
