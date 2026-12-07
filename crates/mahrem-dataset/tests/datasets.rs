@@ -1,5 +1,7 @@
-//! `datasets/` altındaki açık veri setleri: hepsi birlikte hatasız ve
-//! uyarısız doğrulanır, kapalı bölüm dosyası repoda bulunmaz.
+//! `datasets/` altındaki açık veri setleri: altın set biçimindeki dosyaların
+//! hepsi birlikte hatasız ve uyarısız doğrulanır, kapalı bölüm dosyası repoda
+//! bulunmaz. Geri yerleştirme seti (`restore-v0/`) başka bir biçimdedir; onu
+//! `tests/restore.rs` ve Python paketinin testleri çalıştırır.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -11,10 +13,19 @@ fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../datasets")
 }
 
+/// Altın set biçiminde olmayan veri setlerinin klasörleri.
+const OTHER_FORMATS: &[&str] = &["restore-v0"];
+
 fn jsonl_files(dir: &Path, out: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(dir).expect("datasets/ okunamadı") {
         let path = entry.expect("dizin girdisi okunamadı").path();
         if path.is_dir() {
+            if path
+                .file_name()
+                .is_some_and(|n| OTHER_FORMATS.iter().any(|o| n == *o))
+            {
+                continue;
+            }
             jsonl_files(&path, out);
         } else if path.extension().is_some_and(|e| e == "jsonl") {
             out.push(path);

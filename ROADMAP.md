@@ -58,9 +58,9 @@ Durum: **sürüyor**
 - [ ] Ad, adres, kurum ve çocuk verisi (Türkçe NER, ONNX)
 - [ ] Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası, API anahtarı ([0011](docs/decisions/0011-yapisal-tarayici.md))
 - [ ] Operatörler: etiket (`<KİŞİ_1>`), kısmi maske, anahtarlı hash, Türkçe sahte veri
-- [ ] Tutarlı numaralandırma: aynı değer oturum boyunca aynı etiketi alır
+- [x] Tutarlı numaralandırma: aynı değer oturum boyunca aynı etiketi alır
 - [ ] Politika ön ayarları ve CLI
-- [ ] Türkçe ek uyumu ve geri yerleştirme: "<KİŞİ_1>'e" → "Ayşe'ye"; yabancı adlarda okunuşa göre ek ("Mike'ın")
+- [x] Türkçe ek uyumu ve geri yerleştirme: "<KİŞİ_1>'e" → "Ayşe'ye"; yabancı adlarda okunuşa göre ek ("Mike'ın"). Geri yerleştirme setinde %99,3 ([rapor](reports/restore-v0/README.md))
 
 **Kapı 2:** sızıntısız belge ≥ %80; geri yerleştirme ≥ %99.
 

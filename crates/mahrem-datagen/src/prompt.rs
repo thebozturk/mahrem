@@ -74,6 +74,8 @@ fn describe(e: &Entity, spec: &DocSpec) -> String {
         L::CriminalRecord => special("bir kişinin ceza kaydı ya da yargılandığı suç", e),
         L::Biometric => special("bir kişinin biyometrik şablon kodu", e),
         L::Genetic => special("bir kişinin genetik test sonucu", e),
+        // `Label` yeni etiket alabilir; o zaman buraya kendi tarifi yazılır.
+        _ => mahrem_core::to_lowercase_tr(e.label.placeholder_name()).replace('_', " "),
     };
     format!("- {{{}}}: {base}", e.key)
 }

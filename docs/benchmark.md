@@ -1,6 +1,6 @@
 # Benchmark
 
-`mahrem-bench` measures a PII detection tool against a gold set. It works with any tool: the tool writes a [prediction file](gold-set/README.md#prediction-record), and `mahrem-bench` scores it. Reports contain **numbers only**, never text or values. You can therefore run it on your own data and share the report.
+`mahrem-bench` measures a PII detection tool against a gold set, and Mahrem's own restoration against the [restoration set](#restoration). It works with any tool: the tool writes a [prediction file](gold-set/README.md#prediction-record), and `mahrem-bench` scores it. Reports contain **numbers only**, never text or values. You can therefore run it on your own data and share the report.
 
 ## Commands
 
@@ -18,6 +18,9 @@ mahrem-bench validate gold.jsonl [--pred predictions.jsonl]
 
 # Distribution of a gold set, optionally against the composition targets
 mahrem-bench stats gold.jsonl [--composition v0]
+
+# Run the restoration set through a Mahrem session
+mahrem-bench restore --set restore-v0.jsonl [--json report.json]
 ```
 
 - **Several files:** `--gold` can be given more than once.
@@ -89,3 +92,9 @@ Results on gold set v0: [candidate models](../reports/candidates-gold-v0/README.
 2. Run `mahrem-bench validate` on them.
 3. Produce predictions: `mahrem-bench predict` for Mahrem, or your own tool's output converted to the prediction format.
 4. Run `mahrem-bench score --json report.json`. The report can be shared; your data stays with you.
+
+## Restoration
+
+`restore` runs every case of a [restoration set](../datasets/restore-v0/README.md) in a new Mahrem session: it masks the user messages, restores the LLM reply and compares it with the expected text. A case passes only if every check passes. The report gives the success rate overall and per category, and the IDs of the failing cases with the reason (`masked`, `restored`, `unresolved` or `bad-case`). Like the other reports, it contains no text. The set file is identified by name and SHA-256.
+
+This measures Mahrem only. Restoration is not a prediction a tool writes to a file, so other tools cannot be scored this way. How restoration works: [masking.md](masking.md). Gate 2 asks for at least 99%. Latest: [restoration on restoration set v0](../reports/restore-v0/README.md).

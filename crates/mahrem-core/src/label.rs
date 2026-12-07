@@ -16,7 +16,11 @@ use std::str::FromStr;
 macro_rules! labels {
     ($($variant:ident => $id:literal, $placeholder:literal, $doc:literal;)+) => {
         /// Kişisel veri etiketi.
+        ///
+        /// Yeni etiketler küçük sürümlerde eklenebilir; bu yüzden dışarıda
+        /// `match` bir `_` kolu ister.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        #[non_exhaustive]
         pub enum Label {
             $(
                 #[doc = $doc]

@@ -1,0 +1,112 @@
+{
+  "all": {
+    "passed": 535,
+    "rate": 0.9925788497217068,
+    "total": 539
+  },
+  "categories": {
+    "acronym-email": {
+      "passed": 20,
+      "rate": 1.0,
+      "total": 20
+    },
+    "compound-name": {
+      "passed": 28,
+      "rate": 1.0,
+      "total": 28
+    },
+    "consistency": {
+      "passed": 10,
+      "rate": 1.0,
+      "total": 10
+    },
+    "escape": {
+      "passed": 12,
+      "rate": 1.0,
+      "total": 12
+    },
+    "foreign-name": {
+      "passed": 54,
+      "rate": 1.0,
+      "total": 54
+    },
+    "foreign-name-unlisted": {
+      "passed": 1,
+      "rate": 0.2,
+      "total": 5
+    },
+    "invented-tag": {
+      "passed": 12,
+      "rate": 1.0,
+      "total": 12
+    },
+    "malformed-tag": {
+      "passed": 34,
+      "rate": 1.0,
+      "total": 34
+    },
+    "mask-suffix": {
+      "passed": 8,
+      "rate": 1.0,
+      "total": 8
+    },
+    "multi-tag": {
+      "passed": 6,
+      "rate": 1.0,
+      "total": 6
+    },
+    "number-reading": {
+      "passed": 81,
+      "rate": 1.0,
+      "total": 81
+    },
+    "person": {
+      "passed": 168,
+      "rate": 1.0,
+      "total": 168
+    },
+    "place-name": {
+      "passed": 36,
+      "rate": 1.0,
+      "total": 36
+    },
+    "spelling": {
+      "passed": 15,
+      "rate": 1.0,
+      "total": 15
+    },
+    "suffix-chain": {
+      "passed": 28,
+      "rate": 1.0,
+      "total": 28
+    },
+    "translated-tag": {
+      "passed": 22,
+      "rate": 1.0,
+      "total": 22
+    }
+  },
+  "failed": [
+    {
+      "failure": "restored",
+      "id": "restore-v0-0223"
+    },
+    {
+      "failure": "restored",
+      "id": "restore-v0-0224"
+    },
+    {
+      "failure": "restored",
+      "id": "restore-v0-0226"
+    },
+    {
+      "failure": "restored",
+      "id": "restore-v0-0227"
+    }
+  ],
+  "mahrem_bench_version": "0.1.0",
+  "set": {
+    "file": "restore-v0.jsonl",
+    "sha256": "913aded862e88dc29f3add8173127cfce42aa310892dc881c283390f28ad430e"
+  }
+}

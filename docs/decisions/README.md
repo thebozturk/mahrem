@@ -63,4 +63,7 @@ Bu karar neyi kolaylaştırır, neyi zorlaştırır?
 | [0016](0016-sahte-eposta-example-com.md) | Sahte e-posta adresleri yalnızca `example.com` alan adındadır |
 | [0017](0017-vkn-ve-yaziyla-numaralar.md) | Bağlamsız VKN varsayılan eşikte bulunur; yazıyla yazılmış numaralar v0.1'de |
 | [0018](0018-model-karari-gliner2.5-ince-ayar.md) | Model kararı: GLiNER2.5 KVKK TR'den ince ayar |
-| [0019](0019-gliner2.5-onnx-ve-egitim-ortami.md) | GLiNER2.5 ONNX Runtime ile çalışır; eğitim bu makinede CPU'da |
+| [0019](0019-etiket-bicimi-ve-numaralandirma.md) | Yer tutucu biçimi `<AD_n>`; numara etiket başına, aynı değer aynı numara |
+| [0020](0020-ek-cekimi.md) | Ek yer tutucunun dışında kalır, geri yerleştirmede okunuşa göre yeniden çekimlenir |
+| [0021](0021-bozuk-etiket-ve-kacis.md) | Bozulan ve çevrilen yer tutucular çözülür, uydurulanlar kalır; girdideki yer tutucular kaçışa girer |
+| [0022](0022-gliner2.5-onnx-ve-egitim-ortami.md) | GLiNER2.5 ONNX Runtime ile çalışır; eğitim bu makinede CPU'da |

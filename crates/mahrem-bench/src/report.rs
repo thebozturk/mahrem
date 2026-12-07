@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 
 use mahrem_core::Label;
-use mahrem_dataset::{LabelCounts, Miss, Report};
+use mahrem_dataset::{LabelCounts, Miss, Report, RestoreReport, Tally};
 use serde_json::{Value, json};
 
 /// Ölçülen dosyalar.
@@ -141,5 +141,70 @@ pub(crate) fn json(r: &Report, m: &Meta) -> Value {
         "missing_predictions": r.missing_predictions,
         "labels": labels,
         "total": counts(&r.total()),
+    })
+}
+
+/// Çalıştırılan geri yerleştirme seti.
+pub(crate) struct RestoreSet {
+    pub(crate) file: String,
+    pub(crate) sha256: String,
+}
+
+pub(crate) fn restore_text(r: &RestoreReport, s: &RestoreSet) -> String {
+    let mut out = String::new();
+    let _ = writeln!(out, "mahrem-bench {}", env!("CARGO_PKG_VERSION"));
+    let _ = writeln!(
+        out,
+        "Geri yerleştirme seti: {} ({} vaka, SHA-256 {})\n",
+        s.file,
+        r.all.total,
+        &s.sha256[..16]
+    );
+    let _ = writeln!(
+        out,
+        "Başarı  {:>7}  ({}/{})\n",
+        pct(r.all.rate()),
+        r.all.passed,
+        r.all.total
+    );
+    let _ = writeln!(
+        out,
+        "{:<24} {:>6} {:>6} {:>8}",
+        "Konu", "Vaka", "Geçen", "Oran"
+    );
+    for (name, t) in &r.categories {
+        let _ = writeln!(
+            out,
+            "{name:<24} {:>6} {:>6} {:>8}",
+            t.total,
+            t.passed,
+            pct(t.rate())
+        );
+    }
+    if !r.failed.is_empty() {
+        out.push_str("\nGeçmeyen vakalar:\n");
+        for (id, f) in &r.failed {
+            let _ = writeln!(out, "{id} {f}");
+        }
+    }
+    out
+}
+
+fn tally(t: &Tally) -> Value {
+    json!({"total": t.total, "passed": t.passed, "rate": t.rate()})
+}
+
+pub(crate) fn restore_json(r: &RestoreReport, s: &RestoreSet) -> Value {
+    let categories: serde_json::Map<String, Value> = r
+        .categories
+        .iter()
+        .map(|(name, t)| (name.clone(), tally(t)))
+        .collect();
+    json!({
+        "mahrem_bench_version": env!("CARGO_PKG_VERSION"),
+        "set": {"file": s.file, "sha256": s.sha256},
+        "all": tally(&r.all),
+        "categories": categories,
+        "failed": r.failed.iter().map(|(id, f)| json!({"id": id, "failure": f.as_str()})).collect::<Vec<_>>(),
     })
 }

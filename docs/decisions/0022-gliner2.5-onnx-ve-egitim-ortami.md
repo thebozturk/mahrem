@@ -1,4 +1,4 @@
-# 0019: GLiNER2.5 ONNX Runtime ile çalışır; eğitim bu makinede CPU'da
+# 0022: GLiNER2.5 ONNX Runtime ile çalışır; eğitim bu makinede CPU'da
 
 Durum: kabul edildi
 Tarih: 2026-12-07

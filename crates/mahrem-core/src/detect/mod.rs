@@ -31,7 +31,10 @@ use crate::Label;
 pub const DEFAULT_MIN_SCORE: f32 = 0.5;
 
 /// Bulunan bir varlık.
+///
+/// Yeni alanlar küçük sürümlerde eklenebilir; varlıkları tanıyıcılar üretir.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct Entity {
     /// Etiket.
     pub label: Label,
