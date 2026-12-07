@@ -91,6 +91,8 @@ class Policy:
         threshold: float = 0.5,
         uncertain_from: float = 0.3,
         labels: Mapping[str, Action | RuleSpec] | None = None,
+        allow: Sequence[str] | None = None,
+        deny: Mapping[str, Sequence[str]] | None = None,
     ) -> None: ...
     @staticmethod
     def preset(name: str) -> Policy: ...
@@ -99,6 +101,10 @@ class Policy:
     def default(self) -> Rule: ...
     @property
     def labels(self) -> dict[str, Rule]: ...
+    @property
+    def allowed(self) -> list[str]: ...
+    @property
+    def denied(self) -> dict[str, list[str]]: ...
 
 class TagMatch:
     """Yanıtta bulunan bir yer tutucu. Gerçek değeri içermez."""

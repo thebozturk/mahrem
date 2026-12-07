@@ -50,20 +50,15 @@ pub(crate) fn find(text: &str, keys: &[(Label, String)]) -> Vec<Found> {
     let mut emails: Vec<&str> = Vec::new();
     let mut words: Vec<(Label, &str)> = Vec::new();
     for (label, key) in keys {
-        if !seen.insert((*label, key.as_str())) {
+        if !seen.insert((*label, key.as_str())) || !searchable(*label, key) {
             continue;
         }
-        let len = key.chars().count();
         match *label {
-            Label::Age => {}
-            Label::Email if len >= MIN_TEXT => emails.push(key),
+            Label::Email => emails.push(key),
             l if is_identifier(l) && is_id(key) => {
-                if len >= MIN_ID {
-                    ids.entry(l).or_default().insert(key);
-                }
+                ids.entry(l).or_default().insert(key);
             }
-            l if len >= MIN_TEXT => words.push((l, key)),
-            _ => {}
+            l => words.push((l, key)),
         }
     }
     let mut out = Vec::new();
@@ -83,6 +78,17 @@ pub(crate) fn find(text: &str, keys: &[(Label, String)]) -> Vec<Found> {
         }
     }
     out
+}
+
+/// Bu anahtar aranır mı? Yaş, 3 karakterden kısa metin ve 5 harf ve rakamdan
+/// kısa numara aranmaz.
+pub(crate) fn searchable(label: Label, key: &str) -> bool {
+    let len = key.chars().count();
+    match label {
+        Label::Age => false,
+        l if is_identifier(l) && is_id(key) => len >= MIN_ID,
+        _ => len >= MIN_TEXT,
+    }
 }
 
 /// Numara anahtarı mı? [`normalize`] numaraları ayraçsız ve büyük harfle

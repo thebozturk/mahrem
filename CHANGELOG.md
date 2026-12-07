@@ -19,6 +19,14 @@ All notable changes are listed here. Versions follow [semantic versioning](https
   - The default policy is the `kvkk-varsayılan` preset.
   - The API: in Rust, `Policy`, `Rule`, `Action` and `Session::with_policy`, and `Session::mask` and `mask_with` return a `Result`. In Python, `mahrem.Policy` and `session(policy=...)`.
   - [Guide](docs/masking.md#policy); [decision 0028](docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md).
+- Policy presets and value lists:
+  - `kvkk-katı` blocks the KVKK Art. 6 special categories, masks everything else and starts the band at 0.2.
+  - `log-temizleme` masks everything, blocks nothing and starts the band at 0.2.
+  - Allow list: the listed values are never masked, even under `engelle`.
+  - Deny list: values given with a label are looked for in every message and take their label's action.
+  - Errors, the Rust `Debug` output and the Python `repr` never show the listed values.
+  - The API: in Rust, `Policy::with_allowed` and `with_denied`; in Python, `Policy(allow=..., deny=...)`.
+  - [Guide](docs/masking.md#presets); [decision 0029](docs/decisions/0029-on-ayarlar-ve-deger-listeleri.md).
 
 ### Changed
 

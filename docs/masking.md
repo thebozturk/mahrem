@@ -123,7 +123,7 @@ So no text in the input can be turned into a real value. Rationale: [decision 00
 
 ## Policy
 
-A policy gives each label an action, a threshold and an uncertainty band. The default policy is the `kvkk-varsayılan` preset: every label is masked, the threshold is 0.5 and the band starts at 0.3.
+A policy gives each label an action, a threshold and an uncertainty band. It can also list values to always let through or always look for. The default policy is the `kvkk-varsayılan` preset: every label is masked, the threshold is 0.5 and the band starts at 0.3.
 
 ```python
 policy = mahrem.Policy(labels={"TCKN": "engelle", "IP_ADDRESS": "uyar"})
@@ -168,11 +168,48 @@ assert_eq!(blocked.findings[0].label, Label::Tckn);
   - With the default band, one detection is uncertain today: an IPv4 address with no context whose octets are all single digits (`1.2.3.4`, score 0.3).
 - **Values the session knows** are always masked; `uyar` and `izin` values are not searched for.
 - **Escaping still applies:** placeholder-shaped text inside an `uyar` or `izin` value is escaped, so it cannot be restored to a real value.
-- **Rules in Python:** `labels` maps a label ID either to an action or to a rule (`{"action": …, "threshold": …, "uncertain_from": …}`). A threshold not given in the rule is the policy's. `policy="kvkk-varsayılan"` names a preset.
-- **Reserved names:** These raise a "not yet" error (`henüz yok`): the action `yerel-yönlendir` and the presets `kvkk-katı` and `log-temizleme`.
+- **Rules in Python:** `labels` maps a label ID either to an action or to a rule (`{"action": …, "threshold": …, "uncertain_from": …}`). A threshold not given in the rule is the policy's.
+- **Reserved name:** the action `yerel-yönlendir` raises a "not yet" error (`henüz yok`).
 - **The only operator** is the placeholder. Partial masks, keyed hashes and fake values come later.
 
-Rationale: [decision 0028](decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md) (in Turkish).
+### Presets
+
+| Preset | KVKK Art. 6 special categories | Other labels | Threshold | Band from |
+| --- | --- | --- | --- | --- |
+| `kvkk-varsayılan` (default) | `maskele` | `maskele` | 0.5 | 0.3 |
+| `kvkk-katı` | `engelle` | `maskele` | 0.5 | 0.2 |
+| `log-temizleme` | `maskele` | `maskele` | 0.5 | 0.2 |
+
+- **Naming a preset:** `mahrem.session(policy="kvkk-katı")`, `mahrem.Policy.preset("kvkk-katı")`; in Rust, `Policy::preset("kvkk-katı")`.
+- **`kvkk-katı`** stops every message with a certain special-category value. The wider band masks more values without stopping more messages, because the band never blocks.
+  - In the open part of the gold set, 237 of 681 documents contain a special-category value. If every value were passed in, `kvkk-katı` would block all 237 (34.8%).
+  - The gold set gives every label a minimum number of spans, so special categories appear there more often than in real traffic.
+  - Today only entities passed in carry special categories; detection comes with the model layer.
+- **`log-temizleme`** never blocks a log line; it cleans it. Today it differs from the default only in its band. It will use keyed hashes when that operator arrives.
+
+### Value lists
+
+```python
+policy = mahrem.Policy(
+    labels={"TCKN": "engelle"},
+    allow=["10000000146"],  # a test number
+    deny={"ORGANIZATION": ["Proje Kartal"]},  # an internal code name
+)
+s = mahrem.session(policy=policy)
+s.mask("Test TCKN 100 000 001 46").text  # "Test TCKN 100 000 001 46"
+s.mask("PROJE KARTAL'ın bütçesi").text  # "<KURUM_1>'ın bütçesi"
+```
+
+- **Allow list:** these values are never masked, under any label, even when the label's action is `engelle`. Values are compared the way the session compares them, so `100 000 001 46` matches `10000000146`.
+- **Deny list:**
+  - These values are looked for in every message, even when no recognizer finds them. They are searched for like [values the session already knows](#values-the-session-already-knows).
+  - Each one takes its label's action: masked under `maskele`, the message blocked under `engelle`.
+  - A value that cannot be searched for raises `ValueError` (Rust: `PolicyError::Unsearchable`): text shorter than 3 characters, numbers shorter than 5 letters and digits, and ages.
+- **Conflicts:** A value in both lists raises `ValueError` (Rust: `PolicyError::Conflict`).
+- **No values in output:** Error messages, the Rust `Debug` output and the Python `repr` of a policy give only the number of listed values.
+- **Presets with lists:** In Rust, add values to a preset with `Policy::preset("kvkk-katı")?.with_allowed(…)`. In Python, this comes with the policy file.
+
+Rationale: decisions [0028](decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md) and [0029](decisions/0029-on-ayarlar-ve-deger-listeleri.md) (in Turkish).
 
 ## API
 
@@ -183,7 +220,7 @@ Rationale: [decision 0028](decisions/0028-politika-eylemleri-ve-belirsizlik-band
 | `Session::unmask` | `Session.unmask(text)` | Returns `Unmasked`: `text`, `tags`, `unresolved` |
 | `Span`, `InvalidSpan` | `(start, end, label)`, `ValueError` | Entities passed in |
 | `Blocked`, `Finding` | `BlockedError`, `Finding` | `findings`; each has `label`, `start`, `end`, `uncertain` |
-| `Policy`, `Rule`, `Action`, `PolicyError` | `Policy`, `Rule`, `ValueError` | Action, threshold and band per label |
+| `Policy`, `Rule`, `Action`, `PolicyError` | `Policy`, `Rule`, `ValueError` | Action, threshold and band per label; allow and deny lists |
 | `Replacement` | `Replacement` | `label`, `placeholder`, `start`, `end`, `escaped`, `uncertain` |
 | `TagMatch`, `TagForm` | `TagMatch` | `written`, `label`, `number`, `form`, `resolved`, `start`, `end` |
 | `suffix::reinflect`, `suffix::fits` | — | The suffix rules on their own |
@@ -203,5 +240,5 @@ cargo run --release -p mahrem-bench -- restore --set datasets/restore-v0/restore
 - NER: names, addresses and organizations have to be passed in.
 - The vault: the mapping is lost when the session is dropped.
 - Streaming: placeholders split across chunks.
-- A policy file (YAML), allow and deny lists of values, the `kvkk-katı` and `log-temizleme` presets, and `mahrem policy check`.
+- A policy file (YAML) and `mahrem policy check`.
 - The other operators.

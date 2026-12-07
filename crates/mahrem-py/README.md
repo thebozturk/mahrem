@@ -73,7 +73,13 @@ except mahrem.BlockedError as e:
 - **One `engelle` value blocks the whole message.** Entities you pass in follow the policy too.
 - **Rules:** A label maps either to an action or to a rule such as `{"action": "maskele", "threshold": 0.6}`. A threshold not given in the rule is the policy's.
 - **Uncertainty band:** A detection scoring just under the threshold (by default from 0.3 up to 0.5) is masked and marked `uncertain`. The band never blocks.
-- **Default:** The default policy is the `kvkk-varsayılan` preset; `mahrem.session(policy="kvkk-varsayılan")` names it.
+- **Presets:** `mahrem.session(policy="kvkk-katı")` names a preset:
+  - `kvkk-varsayılan` (the default);
+  - `kvkk-katı`: KVKK Art. 6 special categories are blocked, and the band starts at 0.2;
+  - `log-temizleme`: everything is masked, nothing is blocked.
+- **Value lists:**
+  - `allow=[...]`: these values pass under any label, even one set to `engelle`;
+  - `deny={"ORGANIZATION": [...]}`: these values are looked for in every message, even when no recognizer finds them, and take their label's action.
 
 Details: [policy](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md#policy).
 

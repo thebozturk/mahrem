@@ -91,7 +91,10 @@ def test_policy_errors() -> None:
         lambda: mahrem.Policy(threshold=0.3, uncertain_from=0.5),
         lambda: mahrem.Policy(labels={"KİŞİ": "maskele"}),
         lambda: mahrem.Policy(labels={"PERSON": {"eylem": "maskele"}}),
-        lambda: mahrem.Policy.preset("kvkk-katı"),
+        lambda: mahrem.Policy.preset("kvkk-sıkı"),
+        lambda: mahrem.Policy(allow=[" "]),
+        lambda: mahrem.Policy(deny={"PERSON": ["Al"]}),
+        lambda: mahrem.Policy(allow=["proje kartal"], deny={"ORGANIZATION": ["Proje Kartal"]}),
         lambda: mahrem.session(policy="katı"),
     ]:
         with pytest.raises(ValueError):
@@ -100,6 +103,43 @@ def test_policy_errors() -> None:
         mahrem.Policy(labels={"PERSON": 1})
     with pytest.raises(TypeError):
         mahrem.session(policy=1)
+    with pytest.raises(TypeError):
+        mahrem.Policy(deny={"PERSON": "Ali Veli"})
+
+
+def test_presets() -> None:
+    strict = mahrem.Policy.preset("kvkk-katı")
+    assert strict.rule("HEALTH").action == "engelle"
+    assert strict.rule("PERSON").action == "maskele"
+    assert strict.default.uncertain_from == pytest.approx(0.2)
+    assert len(strict.labels) == 10
+    logs = mahrem.Policy.preset("log-temizleme")
+    assert logs.rule("HEALTH").action == "maskele"
+    assert logs.labels == {}
+    text = "Tanı: grip, tel 0555 000 00 40"
+    with pytest.raises(mahrem.BlockedError):
+        mahrem.session(policy="kvkk-katı").mask(text, [(6, 10, "HEALTH")])
+    m = mahrem.session(policy="log-temizleme").mask(text, [(6, 10, "HEALTH")])
+    assert m.text == "Tanı: <SAĞLIK_1>, tel <TELEFON_1>"
+
+
+def test_value_lists() -> None:
+    policy = mahrem.Policy(
+        labels={"TCKN": "engelle"},
+        allow=["10000000146"],
+        deny={"ORGANIZATION": ["Proje Kartal", "PROJE  KARTAL"]},
+    )
+    assert policy.allowed == ["10000000146"]
+    assert policy.denied == {"ORGANIZATION": ["Proje Kartal"]}
+    # repr değerleri yazmaz.
+    assert "Kartal" not in repr(policy) and "10000000146" not in repr(policy)
+    s = mahrem.session(policy=policy)
+    assert s.mask("TCKN 100 000 001 46").text == "TCKN 100 000 001 46"
+    with pytest.raises(mahrem.BlockedError):
+        s.mask("TCKN 11111111110")
+    m = s.mask("proje kartal'a yaz")
+    assert m.text == "<KURUM_1>'a yaz"
+    assert s.unmask("<KURUM_1>'dan").text == "proje kartal'dan"
 
 
 def test_one_shot_mask() -> None:

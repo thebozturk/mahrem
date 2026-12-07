@@ -11,9 +11,21 @@
 //!   de maskelenir ve belirsiz diye işaretlenir. Bant engellemeyi tetiklemez:
 //!   eylemi `engelle` olan bir etiketin belirsiz tespiti maskelenir.
 //!
-//! Varsayılan politika `kvkk-varsayılan` ön ayarıdır: her etiket maskelenir,
-//! eşik 0,5, bant 0,3'ten başlar. Gerekçe:
-//! `docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md`.
+//! - **Değer listeleri:** izin listesindeki değer hiçbir etikette maskelenmez;
+//!   etiket kuralı `engelle` olsa bile geçer. Engel listesindeki değer
+//!   tanıyıcı bulmasa da her mesajda aranır ve etiketinin eylemini alır.
+//!
+//! Ön ayarlar ([`PRESETS`]):
+//!
+//! - `kvkk-varsayılan` (varsayılan): her etiket maskelenir; eşik 0,5, bant
+//!   0,3'ten başlar.
+//! - `kvkk-katı`: KVKK m.6 özel nitelikli verileri engellenir, gerisi
+//!   maskelenir; eşik 0,5, bant 0,2'den başlar.
+//! - `log-temizleme`: m.6 dahil her etiket maskelenir, hiçbir şey engellenmez;
+//!   eşik 0,5, bant 0,2'den başlar.
+//!
+//! Gerekçe: `docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md`,
+//! `docs/decisions/0029-on-ayarlar-ve-deger-listeleri.md`.
 //!
 //! ```
 //! use mahrem_core::{Action, Label, Policy, Rule};
@@ -25,6 +37,16 @@
 //! assert_eq!(policy.rule(Label::Person).action(), Action::Mask);
 //! assert_eq!("uyar".parse::<Action>().unwrap(), Action::Warn);
 //! assert!("yerel-yönlendir".parse::<Action>().is_err());
+//!
+//! let strict = Policy::preset("kvkk-katı").unwrap();
+//! assert_eq!(strict.rule(Label::Health).action(), Action::Block);
+//!
+//! let policy = Policy::default()
+//!     .with_allowed("0850 000 00 00")
+//!     .unwrap()
+//!     .with_denied(Label::Organization, "Proje Kartal")
+//!     .unwrap();
+//! assert_eq!(policy.allowed().count(), 1);
 //! ```
 
 use std::fmt;
@@ -32,6 +54,7 @@ use std::str::FromStr;
 
 use crate::Label;
 use crate::detect::DEFAULT_MIN_SCORE;
+use crate::session::{normalize, searchable};
 
 /// Varsayılan belirsizlik bandının alt sınırı.
 pub const DEFAULT_UNCERTAIN_FROM: f32 = 0.3;
@@ -39,10 +62,14 @@ pub const DEFAULT_UNCERTAIN_FROM: f32 = 0.3;
 /// Varsayılan ön ayarın adı.
 pub const DEFAULT_PRESET: &str = "kvkk-varsayılan";
 
+/// Ön ayarların adları.
+pub const PRESETS: &[&str] = &[DEFAULT_PRESET, "kvkk-katı", "log-temizleme"];
+
+/// `kvkk-katı` ve `log-temizleme`'de belirsizlik bandının alt sınırı.
+const WIDE_UNCERTAIN_FROM: f32 = 0.2;
+
 /// Gelecekte eklenecek, şimdiden ayrılmış eylem adları.
 const RESERVED_ACTIONS: &[&str] = &["yerel-yönlendir"];
-/// Planlanan ama henüz tanımlanmamış ön ayarlar.
-const PLANNED_PRESETS: &[&str] = &["kvkk-katı", "log-temizleme"];
 
 /// Bir etiketin değerine ne yapılacağı.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -121,6 +148,15 @@ impl Rule {
         }
     }
 
+    /// Varsayılan eşik ve geniş bantla (0,2'den) bir kural.
+    const fn wide(action: Action) -> Self {
+        Self {
+            action,
+            threshold: DEFAULT_MIN_SCORE,
+            uncertain_from: WIDE_UNCERTAIN_FROM,
+        }
+    }
+
     /// Eşiği ve bandın alt sınırını değiştirir. `uncertain_from` eşiğe
     /// eşitse bant yoktur.
     ///
@@ -180,11 +216,26 @@ impl Default for Rule {
     }
 }
 
-/// Etiketlerin kuralları.
-#[derive(Debug, Clone, PartialEq)]
+/// Etiketlerin kuralları ve değer listeleri.
+///
+/// `Debug` çıktısı listelerdeki değerleri değil, yalnızca sayılarını verir.
+#[derive(Clone, PartialEq)]
 pub struct Policy {
     default: Rule,
     rules: Vec<(Label, Rule)>,
+    allowed: Vec<String>,
+    denied: Vec<(Label, String)>,
+}
+
+impl fmt::Debug for Policy {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Policy")
+            .field("default", &self.default)
+            .field("rules", &self.rules)
+            .field("allowed", &self.allowed.len())
+            .field("denied", &self.denied.len())
+            .finish()
+    }
 }
 
 impl Default for Policy {
@@ -201,19 +252,27 @@ impl Policy {
         Self {
             default,
             rules: Vec::new(),
+            allowed: Vec::new(),
+            denied: Vec::new(),
         }
     }
 
-    /// Adı verilen ön ayar. Şimdilik yalnızca `kvkk-varsayılan`.
+    /// Adı verilen ön ayar ([`PRESETS`]).
     ///
     /// # Errors
     ///
-    /// Planlanan ama henüz tanımlanmamış ön ayarda [`PolicyError::NotYet`],
-    /// bilinmeyen adda [`PolicyError::UnknownPreset`].
+    /// Bilinmeyen adda [`PolicyError::UnknownPreset`].
     pub fn preset(name: &str) -> Result<Self, PolicyError> {
         match name {
             DEFAULT_PRESET => Ok(Self::default()),
-            _ if PLANNED_PRESETS.contains(&name) => Err(PolicyError::NotYet(name.to_owned())),
+            "kvkk-katı" => {
+                let mut p = Self::new(Rule::wide(Action::Mask));
+                for &label in Label::ALL.iter().filter(|l| l.is_special_category()) {
+                    p.set(label, Rule::wide(Action::Block));
+                }
+                Ok(p)
+            }
+            "log-temizleme" => Ok(Self::new(Rule::wide(Action::Mask))),
             _ => Err(PolicyError::UnknownPreset(name.to_owned())),
         }
     }
@@ -253,6 +312,110 @@ impl Policy {
         self.rules.iter().copied()
     }
 
+    /// İzin listesine bir değer ekler: bu değer hiçbir etikette maskelenmez,
+    /// etiket kuralı `engelle` olsa bile. Karşılaştırma oturumdaki gibidir:
+    /// `0850 000 00 00` ile `08500000000` aynı telefondur.
+    ///
+    /// # Errors
+    ///
+    /// - Değer boşsa [`PolicyError::EmptyValue`].
+    /// - Değer engel listesinde de varsa [`PolicyError::Conflict`].
+    pub fn allow_value(&mut self, value: &str) -> Result<(), PolicyError> {
+        if value.trim().is_empty() {
+            return Err(PolicyError::EmptyValue);
+        }
+        if let Some(&(label, _)) = self
+            .denied
+            .iter()
+            .find(|(l, d)| normalize(*l, d) == normalize(*l, value))
+        {
+            return Err(PolicyError::Conflict { label });
+        }
+        if !self.allowed.iter().any(|a| a == value) {
+            self.allowed.push(value.to_owned());
+        }
+        Ok(())
+    }
+
+    /// Engel listesine bir değer ekler: değer tanıyıcı bulmasa da her
+    /// mesajda aranır ve `label`'ın eylemini alır. Arama, oturumun bildiği
+    /// değerlerin aramasıdır: numaralar her aralıkla, metinler her harf
+    /// büyüklüğünde ve yalnızca sözcük sınırında bulunur.
+    ///
+    /// # Errors
+    ///
+    /// - Değer boşsa [`PolicyError::EmptyValue`].
+    /// - Değer aranamıyorsa [`PolicyError::Unsearchable`]: 3 karakterden kısa
+    ///   metin, 5 harf ve rakamdan kısa numara ya da yaş.
+    /// - Değer izin listesinde de varsa [`PolicyError::Conflict`].
+    pub fn deny_value(&mut self, label: Label, value: &str) -> Result<(), PolicyError> {
+        if value.trim().is_empty() {
+            return Err(PolicyError::EmptyValue);
+        }
+        let key = normalize(label, value);
+        if !searchable(label, &key) {
+            return Err(PolicyError::Unsearchable { label });
+        }
+        if self.allowed.iter().any(|a| normalize(label, a) == key) {
+            return Err(PolicyError::Conflict { label });
+        }
+        if !self
+            .denied
+            .iter()
+            .any(|(l, d)| *l == label && normalize(label, d) == key)
+        {
+            self.denied.push((label, value.to_owned()));
+        }
+        Ok(())
+    }
+
+    /// İzin listesine bir değer ekler; bkz. [`Policy::allow_value`].
+    ///
+    /// # Errors
+    ///
+    /// [`Policy::allow_value`] ile aynı.
+    pub fn with_allowed(mut self, value: &str) -> Result<Self, PolicyError> {
+        self.allow_value(value)?;
+        Ok(self)
+    }
+
+    /// Engel listesine bir değer ekler; bkz. [`Policy::deny_value`].
+    ///
+    /// # Errors
+    ///
+    /// [`Policy::deny_value`] ile aynı.
+    pub fn with_denied(mut self, label: Label, value: &str) -> Result<Self, PolicyError> {
+        self.deny_value(label, value)?;
+        Ok(self)
+    }
+
+    /// İzin listesindeki değerler, eklendikleri sırayla.
+    pub fn allowed(&self) -> impl Iterator<Item = &str> + '_ {
+        self.allowed.iter().map(String::as_str)
+    }
+
+    /// Engel listesindeki değerler ve etiketleri, eklendikleri sırayla.
+    pub fn denied(&self) -> impl Iterator<Item = (Label, &str)> + '_ {
+        self.denied.iter().map(|(l, v)| (*l, v.as_str()))
+    }
+
+    /// `label` etiketli `value` izin listesinde mi?
+    pub(crate) fn is_allowed(&self, label: Label, value: &str) -> bool {
+        if self.allowed.is_empty() {
+            return false;
+        }
+        let key = normalize(label, value);
+        self.allowed.iter().any(|a| normalize(label, a) == key)
+    }
+
+    /// Engel listesinin arama anahtarları.
+    pub(crate) fn deny_keys(&self) -> Vec<(Label, String)> {
+        self.denied
+            .iter()
+            .map(|(l, v)| (*l, normalize(*l, v)))
+            .collect()
+    }
+
     /// Hiçbir kuralın altına inmediği en düşük skor: tanıyıcılar bu
     /// eşikle çalışır.
     pub(crate) fn floor(&self) -> f32 {
@@ -271,8 +434,20 @@ pub enum PolicyError {
     UnknownAction(String),
     /// Bilinmeyen ön ayar.
     UnknownPreset(String),
-    /// Adı ayrılmış ama henüz olmayan eylem ya da ön ayar.
+    /// Adı ayrılmış ama henüz olmayan eylem.
     NotYet(String),
+    /// Değer listesinde boş değer.
+    EmptyValue,
+    /// Engel listesindeki değer aranamaz: çok kısa ya da yaş.
+    Unsearchable {
+        /// Değerin etiketi.
+        label: Label,
+    },
+    /// Aynı değer hem izin hem engel listesinde.
+    Conflict {
+        /// Engel listesindeki etiketi.
+        label: Label,
+    },
     /// `0 ≤ uncertain_from ≤ threshold ≤ 1` sağlanmıyor.
     BadThresholds {
         /// Eşik.
@@ -290,9 +465,21 @@ impl fmt::Display for PolicyError {
                 "bilinmeyen eylem {s:?}; eylemler: maskele, engelle, uyar, izin"
             ),
             PolicyError::UnknownPreset(s) => {
-                write!(f, "bilinmeyen ön ayar {s:?}; ön ayar: {DEFAULT_PRESET}")
+                write!(
+                    f,
+                    "bilinmeyen ön ayar {s:?}; ön ayarlar: {}",
+                    PRESETS.join(", ")
+                )
             }
             PolicyError::NotYet(s) => write!(f, "{s:?} henüz yok"),
+            PolicyError::EmptyValue => f.write_str("değer listesinde boş değer"),
+            PolicyError::Unsearchable { label } => write!(
+                f,
+                "engel listesinde aranamayan {label} değeri: metin en az 3 karakter, numara en az 5 harf ve rakam olmalı; yaş aranmaz"
+            ),
+            PolicyError::Conflict { label } => {
+                write!(f, "bir {label} değeri hem izin hem engel listesinde")
+            }
             PolicyError::BadThresholds {
                 threshold,
                 uncertain_from,
@@ -357,12 +544,78 @@ mod tests {
         assert!((p.floor() - 0.2).abs() < 1e-6);
         assert_eq!(Policy::preset("kvkk-varsayılan"), Ok(Policy::default()));
         assert!(matches!(
-            Policy::preset("kvkk-katı"),
-            Err(PolicyError::NotYet(_))
-        ));
-        assert!(matches!(
             Policy::preset("katı"),
             Err(PolicyError::UnknownPreset(_))
         ));
+    }
+
+    #[test]
+    fn presets() {
+        for name in PRESETS {
+            assert!(Policy::preset(name).is_ok(), "{name}");
+        }
+        let strict = Policy::preset("kvkk-katı").unwrap();
+        for &label in Label::ALL {
+            let rule = strict.rule(label);
+            let action = if label.is_special_category() {
+                Action::Block
+            } else {
+                Action::Mask
+            };
+            assert_eq!(rule.action(), action, "{label}");
+            assert!((rule.threshold() - 0.5).abs() < 1e-6);
+            assert!((rule.uncertain_from() - 0.2).abs() < 1e-6);
+        }
+        assert_eq!(strict.labels().count(), 10);
+        let logs = Policy::preset("log-temizleme").unwrap();
+        assert_eq!(logs.labels().count(), 0);
+        assert_eq!(logs.default_rule(), Rule::wide(Action::Mask));
+    }
+
+    #[test]
+    fn value_lists() {
+        let mut p = Policy::default();
+        p.allow_value("0850 000 00 00").unwrap();
+        p.allow_value("0850 000 00 00").unwrap();
+        assert_eq!(p.allowed().count(), 1);
+        assert!(p.is_allowed(Label::Phone, "08500000000"));
+        assert!(!p.is_allowed(Label::Phone, "0850 000 00 01"));
+        p.deny_value(Label::Organization, "Proje Kartal").unwrap();
+        p.deny_value(Label::Organization, "PROJE  KARTAL").unwrap();
+        assert_eq!(p.denied().count(), 1);
+        assert_eq!(
+            p.deny_keys(),
+            [(Label::Organization, "proje kartal".to_owned())]
+        );
+        assert_eq!(p.allow_value("  "), Err(PolicyError::EmptyValue));
+        assert_eq!(
+            p.allow_value("proje kartal"),
+            Err(PolicyError::Conflict {
+                label: Label::Organization
+            })
+        );
+        assert_eq!(
+            p.deny_value(Label::Phone, "+90 850 000 00 00"),
+            Err(PolicyError::Conflict {
+                label: Label::Phone
+            })
+        );
+        for (label, value) in [
+            (Label::Person, "Al"),
+            (Label::Tckn, "1234"),
+            (Label::Age, "35"),
+        ] {
+            assert_eq!(
+                p.deny_value(label, value),
+                Err(PolicyError::Unsearchable { label }),
+                "{value}"
+            );
+        }
+        // Debug değerleri değil, sayılarını yazar.
+        let debug = format!("{p:?}");
+        assert!(
+            !debug.contains("Kartal") && !debug.contains("0850"),
+            "{debug}"
+        );
     }
 }
