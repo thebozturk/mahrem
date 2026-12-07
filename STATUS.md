@@ -15,6 +15,7 @@ Son güncelleme: 2026-12-07
   - Her etikete tek Türkçe sorgu adı; 25'i başlangıç modelinin adı.
   - Seçim protokolü eğitimden önce yazıldı: seçim açık bölümde, kapalı bölüm sonda bir kez.
   - `build` raporu tekrarları kaynağa göre yalnızca sayı olarak yazar; `--against` dosyalarının kimlikleri rapora girmez.
+- Veri üretiminin denetimi ([kılavuz](docs/datagen.md#akış)): yer tutucuya yapışık metin (`{E_POSTA_1}.com`) `yapisik-metin` gerekçesiyle reddedilir; açık bölümde yalnızca `gold-v0-001299`'a uyar. Ret gerekçesine model metni yazılmaz, özet ana gerekçeye göre toplanır.
 - Veri üretimi eğitim verisi girdilerini alır ([kılavuz](docs/datagen.md#eğitim-verisi-girdileri)): plan dosyasında senaryo, etiket ağırlığı ve değer listesi dosyaları. Listesi verilen etikette (özel nitelikli kategoriler, kurum, adlar) çekirdeğin listeleri kullanılmaz; dosyaların özeti köken kaydına girer. Dosya verilmezse altın setin üretimi değişmez.
 - İnce ayarın ön denemesi ([karar 0022](docs/decisions/0022-gliner2.5-onnx-ve-egitim-ortami.md)); betikler `tools/finetune/`.
   - GLiNER2.5 ONNX'e aktarıldı. ONNX Runtime'da eşiği geçen span'ler PyTorch'la birebir aynı: açık bölümde 660/660, zor örneklerde 82/82.
@@ -54,13 +55,11 @@ Son güncelleme: 2026-12-07
 ## Sıradaki
 
 1. İnce ayar ([0023](docs/decisions/0023-egitim-verisinin-bilesimi.md), [0025](docs/decisions/0025-ince-ayar-secim-protokolu.md)):
-   - önce aşağıdaki 4. madde (yapışık yer tutucu denetimi) main'e girer;
    - Qwen3.5 9B 8-bit ile 50 örneklik pilot, sonra 8.800 örneklik üretim; altın setle tekilleştirme;
    - CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm.
 2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM karar verir; araç Argilla.
 3. Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası. Aday raporunda kalan sızıntının bir kısmı bunlar.
-4. Veri üretimi, eğitim verisinden önce (M5'te): yer tutucunun hemen ardından harf ya da `.harf` gelen metin reddedilir (`gold-v0-001299`'da `…@example.com.com`).
-5. Bir sonraki sürümde paket sayfaları (`crates/mahrem-core/README.md`, `crates/mahrem-py/README.md`) oturumu anlatmalı. Şimdilik yalnızca 0.1.0'ı anlatıyorlar.
+4. Bir sonraki sürümde paket sayfaları (`crates/mahrem-core/README.md`, `crates/mahrem-py/README.md`) oturumu anlatmalı. Şimdilik yalnızca 0.1.0'ı anlatıyorlar.
 
 ## Yarım kalan iş
 

@@ -9,7 +9,8 @@
 
 1. **Plan:** Her örneğin metin türü, senaryosu, varlıkları, çocuk işaretleri ve zor durumu tohumdan belirlenir. Oranlar [kompozisyon hedeflerini](gold-set/composition-v0.json) tutturacak ağırlıktadır.
 2. **Prompt:** [`prompts/system.txt`](../crates/mahrem-datagen/prompts/system.txt) ve [`prompts/scenarios.toml`](../crates/mahrem-datagen/prompts/scenarios.toml). Senaryo bölme grubudur. Yer tutucu kuralları ve örnekleri kullanıcı mesajındadır; `prompt.rs` onları planın kendi anahtarlarından kurar, prompt'ta plan dışı yer tutucu adı geçmez. Prompt'lar binary'ye gömülüdür; özetleri köken kaydına yazılır.
-3. **Denetim:** Eksik, fazla ya da bozuk yer tutucu, yer tutucu dışında kalmış veri (numara, e-posta, listedeki adlar) ve Latin dışı harf (Çince, Kiril …) aranır. Bulunan örnek gerekçesiyle reddedilir.
+3. **Denetim:** Eksik, fazla ya da bozuk yer tutucu, yer tutucuya yapışık metin, yer tutucu dışında kalmış veri (numara, e-posta, listedeki adlar) ve Latin dışı harf (Çince, Kiril …) aranır. Bulunan örnek gerekçesiyle reddedilir.
+   - **Yapışık metin:** Yer tutucunun hemen ardından harf ya da nokta ve harf geliyorsa (`{E_POSTA_1}.com`) metin değere yapışır ve değerin parçası sanılır: `…@example.com.com`. Gerekçe `yapisik-metin`. Ek kesme işaretiyle yazıldığı için (`{KİŞİ_1}'in`) denetime takılmaz.
 4. **Doldurma:** Yer tutucuya eklenen eke uyan değer seçilir ("Ahmet'in", "Ayşe'nin"). Uyan değer yoksa örnek `ek-uyumsuz`, eke uyan değer metinde zaten geçiyorsa `deger-cakismasi` gerekçesiyle reddedilir.
 5. **Zor durum:** Türkçe karaktersiz yazım, büyük ya da küçük harf, yazım hatası, boşluklu, satıra bölünmüş ya da yazıyla yazılmış numara, "at/nokta"lı e-posta. Belirsiz ad ve kişi adlı yer, doldurmada seçilir.
 6. **Doğrulama:** Kayıt altın set doğrulayıcısından hiçbir bulgu olmadan geçmelidir.
@@ -53,7 +54,10 @@ mahrem-datagen run deneme.toml --out runs/deneme
 
 - Kesilirse (Ctrl-C, çökme) aynı komut kaldığı yerden sürer.
 - Aynı çıktı dizini başka bir planla ya da başka bir modelle sürdürülemez.
-- Komut sonunda kabul, ret ve ret gerekçeleri yazılır. Bilinmeyen ya da eksik yer tutucuda gerekçeye yer tutucunun adı eklenir (`bilinmeyen-yer-tutucu TARİH_1`); metin saklanmaz.
+- Komut sonunda kabul ve ret sayıları yazılır. Ret gerekçeleri ana gerekçeye göre toplanır: önce ana gerekçe ve toplamı, altında en sık beş ayrıntı.
+- Gerekçeye model metni yazılmaz, yalnızca plandaki anahtarlar ve kısa ayrıntı:
+  - Bilinmeyen yer tutucunun adı yalnızca yer tutucu biçimindeyse (büyük harf, rakam, `_`; en çok 40 karakter) yazılır: `bilinmeyen-yer-tutucu TARİH_1`. Değilse `bilinmeyen-yer-tutucu ?`.
+  - `ek-uyumsuz`'daki ek yalnızca küçük Türkçe harflerden oluşuyor ve en çok 10 karakterse yazılır; değilse `?`.
 - İlerleme logları saniyedeki token sayısını gösterir.
 - Köken kaydına (`run.json`) planın tohumu değil, yalnızca SHA-256 özeti (`seed_sha256`) yazılır.
 

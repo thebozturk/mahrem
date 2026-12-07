@@ -50,12 +50,26 @@ pub fn clean(raw: &str) -> String {
     s.replace("\r\n", "\n").nfc().collect()
 }
 
+/// Ret gerekçesine yazılacak yer tutucu adı. Ad modelin metnidir; yer tutucu
+/// biçimine uymuyorsa (büyük harf, rakam, `_`; en çok 40 karakter) `?` yazılır.
+/// Böylece model metni komut çıktısına düşmez.
+fn reason_name(inner: &str) -> &str {
+    let name = inner.trim();
+    let shaped = !name.is_empty()
+        && name.chars().count() <= 40
+        && name
+            .chars()
+            .all(|c| matches!(c, 'A'..='Z' | 'Ç' | 'Ğ' | 'İ' | 'Ö' | 'Ş' | 'Ü' | '0'..='9' | '_'));
+    if shaped { name } else { "?" }
+}
+
 /// Metni parçalara ayırır. Ret gerekçesi kısadır; bilinmeyen ya da eksik yer
 /// tutucuda yalnızca yer tutucunun adı eklenir, metin değil.
 ///
 /// # Errors
 ///
-/// Bozuk süslü parantez, bilinmeyen ya da eksik yer tutucu.
+/// Bozuk süslü parantez, bilinmeyen ya da eksik yer tutucu. Bilinmeyen yer
+/// tutucunun adı yer tutucu biçiminde değilse `bilinmeyen-yer-tutucu ?`.
 pub fn parse(text: &str, keys: &[String]) -> Result<Vec<Piece>, String> {
     let folded: Vec<(String, &String)> = keys.iter().map(|k| (fold(k), k)).collect();
     let mut pieces = Vec::new();
@@ -75,7 +89,7 @@ pub fn parse(text: &str, keys: &[String]) -> Result<Vec<Piece>, String> {
         let i = folded
             .iter()
             .position(|(k, _)| *k == f)
-            .ok_or_else(|| format!("bilinmeyen-yer-tutucu {}", inner.trim()))?;
+            .ok_or_else(|| format!("bilinmeyen-yer-tutucu {}", reason_name(inner)))?;
         seen[i] = true;
         if open > 0 {
             pieces.push(Piece::Text(rest[..open].to_owned()));
@@ -146,7 +160,11 @@ mod tests {
         let err = |t: &str| parse(t, &k).unwrap_err();
         assert_eq!(err("Merhaba"), "eksik-yer-tutucu KİŞİ_1,TELEFON_1");
         assert_eq!(err("{TELEFON_1}"), "eksik-yer-tutucu KİŞİ_1");
-        assert_eq!(err("{KİŞİ_1} { Ad }"), "bilinmeyen-yer-tutucu Ad");
+        assert_eq!(err("{KİŞİ_1} { TARİH_1 }"), "bilinmeyen-yer-tutucu TARİH_1");
+        assert_eq!(err("{KİŞİ_1} { Ad }"), "bilinmeyen-yer-tutucu ?");
+        assert_eq!(err("{KİŞİ_1} {}"), "bilinmeyen-yer-tutucu ?");
+        assert_eq!(err("{KİŞİ_1} {AD SOYAD}"), "bilinmeyen-yer-tutucu ?");
+        assert_eq!(err("{KİŞİ_1} {ПРИВЕТ}"), "bilinmeyen-yer-tutucu ?");
         assert_eq!(err("{KİŞİ_1"), "bozuk-yer-tutucu");
         assert_eq!(err("{KİŞİ_1} }"), "bozuk-yer-tutucu");
         assert!(parse("Kimse yok.", &[]).is_ok());

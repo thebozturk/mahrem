@@ -21,7 +21,7 @@ use mahrem_dataset::{Domain, HardCase, Source};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-use crate::check::leak;
+use crate::check::{attached, leak};
 use crate::doc::{RecordMeta, record};
 use crate::error::io;
 use crate::fill::{FillContext, fill};
@@ -83,8 +83,8 @@ fn keys_in(text: &str) -> Vec<String> {
 ///
 /// # Errors
 ///
-/// Bilinmeyen yer tutucu, yer tutucu dışında kalmış veri, eke uymayan değer
-/// ya da doğrulayıcı bulgusu; kısa gerekçe.
+/// Bilinmeyen yer tutucu, yer tutucuya yapışık metin, yer tutucu dışında
+/// kalmış veri, eke uymayan değer ya da doğrulayıcı bulgusu; kısa gerekçe.
 pub fn fill_doc(
     doc: &HandDoc,
     seed: u64,
@@ -111,6 +111,9 @@ pub fn fill_doc(
     entities.sort_by_key(|e| usize::from(e.label != Label::Person));
     let keys: Vec<String> = entities.iter().map(|e| e.key.clone()).collect();
     let pieces = parse(&text, &keys)?;
+    if let Some(reason) = attached(&pieces) {
+        return Err(reason);
+    }
     if let Some(reason) = leak(&pieces) {
         return Err(reason.into());
     }
