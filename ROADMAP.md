@@ -32,7 +32,7 @@ Durum: **sürüyor**
 - [x] Etiketleme yönergesi ve zor örnekler seti
 - [x] Rust harness ve LLM istemcisi (`mahrem-harness`, `mahrem-llm`)
 - [ ] Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler her belgede çalışır; yerel LLM yalnızca uyuşmazlıkta karar verir; etiketi insan onaylar
-- [ ] Aday modellerin altın sette ölçülmesi
+- [x] Aday modellerin altın sette ölçülmesi
 
 **Çıkış kapısı: model kararı.** Ölçüme göre üç yoldan biri seçilir: hazır bir model, ince ayar ya da yeni bir model.
 
