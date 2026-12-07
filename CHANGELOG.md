@@ -11,6 +11,14 @@ All notable changes are listed here. Versions follow [semantic versioning](https
 - Restoration set v0 (539 cases) and `mahrem-bench restore`. [First report](reports/restore-v0/README.md): 99.3%.
 - `Session` looks for the values it has already masked in every later message and in the rest of the same message, so a value that a detector or NER misses the second time is still masked, with the same placeholder. Numbers are found in any spacing, other values in any case and only as whole words; ages are not searched for. [Guide](docs/masking.md#values-the-session-already-knows); [decision 0026](docs/decisions/0026-oturum-bildigi-degerleri-arar.md).
 - `analyze` finds licence plates (`LICENSE_PLATE`), passport numbers (`PASSPORT`), IPv4 and IPv6 addresses (`IP_ADDRESS`), MAC addresses (`MAC_ADDRESS`) and device serial numbers (`SERIAL_NUMBER`), IMEI included. Serial numbers are found only with a context word. [Guide](docs/detection.md#pattern-recognizers), [decision 0027](docs/decisions/0027-kaliba-dayali-taniyicilar.md), [first measurement](reports/gold-v0-patterns/README.md).
+- Policy: each label gets an action (`maskele`, `engelle`, `uyar` or `izin`), a threshold and an uncertainty band.
+  - In a message, the strictest action wins: engelle > maskele > uyar > izin.
+  - With `engelle`, `mask` fails with an error (Rust: `Blocked`, Python: `mahrem.BlockedError`). The error lists labels and positions, never values, and the session is left unchanged.
+  - `uyar` values pass and are listed in `Masked.warnings`.
+  - A detection that scores in the band (by default from 0.3 up to the 0.5 threshold) is masked and marked `uncertain`. The band never blocks.
+  - The default policy is the `kvkk-varsayılan` preset.
+  - The API: in Rust, `Policy`, `Rule`, `Action` and `Session::with_policy`, and `Session::mask` and `mask_with` return a `Result`. In Python, `mahrem.Policy` and `session(policy=...)`.
+  - [Guide](docs/masking.md#policy); [decision 0028](docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md).
 
 ### Changed
 

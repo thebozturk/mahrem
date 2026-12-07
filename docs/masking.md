@@ -24,7 +24,7 @@ print(s.unmask(reply))
 use mahrem_core::{Label, Session, Span};
 
 let mut s = Session::new();
-let m = s.mask("Telefonum 0555 000 00 40, akşam arayın.");
+let m = s.mask("Telefonum 0555 000 00 40, akşam arayın.").unwrap();
 assert_eq!(m.text, "Telefonum <TELEFON_1>, akşam arayın.");
 
 let m = s.mask_with("Ben Ayşe.", &[Span::new(Label::Person, 4, 8)]).unwrap();
@@ -35,7 +35,7 @@ assert_eq!(u.text, "Ayşe'ye 0555 000 00 40'tan ulaşıldı.");
 ```
 
 - **A session is one conversation.** Mask every user message with the same session; placeholders keep their numbers across messages. The mapping lives only in the session's memory. The encrypted vault comes later.
-- **Entities** are `(start, end, label)` in Python and `Span` in Rust. Offsets are Unicode code points, end-exclusive (Python `str` indices), and `label` is a label ID such as `PERSON` ([labels](gold-set/README.md)). Where an entity overlaps a structural detection, the longer one is kept. An offset outside the text raises `ValueError` (Rust: `InvalidSpan`).
+- **Entities** are `(start, end, label)` in Python and `Span` in Rust. Offsets are Unicode code points, end-exclusive (Python `str` indices), and `label` is a label ID such as `PERSON` ([labels](gold-set/README.md)). Where an entity overlaps a detection, the one with the stricter [policy](#policy) action is kept, then the longer one. An offset outside the text raises `ValueError` (Rust: `InvalidSpan`).
 - **`mahrem.mask(text)`** masks once, in a session that is thrown away. Use a session when you need to restore.
 - **Thread safety.** A Python `Session` can be shared between threads; calls are serialized. In Rust, `mask` takes `&mut self`.
 
@@ -121,23 +121,74 @@ s.unmask("<KİŞİ_2> ve <KİŞİ_1>").text  # "<KİŞİ_1> ve Ali"
 
 So no text in the input can be turned into a real value. Rationale: [decision 0021](decisions/0021-bozuk-etiket-ve-kacis.md) (in Turkish).
 
-## Defaults
+## Policy
 
-There is no policy file yet. The defaults live in `SessionOptions::default()` (Python: the keyword arguments of `mahrem.session()`). Today the only option is `min_score`, the structural threshold, which defaults to 0.5. When the policy file comes, its `kvkk-varsayılan` preset will start from these values. The only operator is the placeholder; partial masks, keyed hashes and fake values come later.
+A policy gives each label an action, a threshold and an uncertainty band. The default policy is the `kvkk-varsayılan` preset: every label is masked, the threshold is 0.5 and the band starts at 0.3.
+
+```python
+policy = mahrem.Policy(labels={"TCKN": "engelle", "IP_ADDRESS": "uyar"})
+s = mahrem.session(policy=policy)
+
+m = s.mask("Sunucu 192.0.2.10, telefon 0555 000 00 40.")
+m.text  # "Sunucu 192.0.2.10, telefon <TELEFON_1>."
+m.warnings  # [Finding(label="IP_ADDRESS", start=7, end=17, uncertain=False)]
+
+try:
+    s.mask("TCKN 10000000146, telefon 0555 000 00 40")
+except mahrem.BlockedError as e:
+    e.findings  # [Finding(label="TCKN", start=5, end=16, uncertain=False)]
+```
+
+```rust
+use mahrem_core::{Action, Label, Policy, Rule, Session};
+
+let policy = Policy::default().with(Label::Tckn, Rule::new(Action::Block));
+let mut s = Session::with_policy(policy);
+let blocked = s.mask("TCKN 10000000146").unwrap_err();
+assert_eq!(blocked.findings[0].label, Label::Tckn);
+```
+
+| Action | The value |
+| --- | --- |
+| `maskele` | is replaced by a placeholder |
+| `engelle` | stops the message. `mask` returns an error (Rust: `Blocked`, Python: `BlockedError`) that lists labels and positions, never values. No masked text is returned, and the session is left unchanged. |
+| `uyar` | stays in the text and is listed in `Masked.warnings` |
+| `izin` | stays in the text and is not listed |
+
+- **Per label, strictest wins:**
+  - one `engelle` value blocks the whole message;
+  - where two detections overlap, the stricter action is kept, and only then the longer span;
+  - entities passed in follow the policy too: one with an `engelle` label blocks the message.
+- **Threshold and band:**
+  - A detection that scores at or above the threshold is certain.
+  - One that scores from `uncertain_from` up to the threshold is uncertain. Its action still applies, and `uncertain` is set on its replacement or warning.
+  - One below the band is dropped.
+  - An uncertain detection never blocks: if its label's action is `engelle`, it is masked instead.
+  - Entities passed in are never uncertain.
+  - With the default band, one detection is uncertain today: an IPv4 address with no context whose octets are all single digits (`1.2.3.4`, score 0.3).
+- **Values the session knows** are always masked; `uyar` and `izin` values are not searched for.
+- **Escaping still applies:** placeholder-shaped text inside an `uyar` or `izin` value is escaped, so it cannot be restored to a real value.
+- **Rules in Python:** `labels` maps a label ID either to an action or to a rule (`{"action": …, "threshold": …, "uncertain_from": …}`). A threshold not given in the rule is the policy's. `policy="kvkk-varsayılan"` names a preset.
+- **Reserved names:** These raise a "not yet" error (`henüz yok`): the action `yerel-yönlendir` and the presets `kvkk-katı` and `log-temizleme`.
+- **The only operator** is the placeholder. Partial masks, keyed hashes and fake values come later.
+
+Rationale: [decision 0028](decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md) (in Turkish).
 
 ## API
 
 | Rust (`mahrem_core`) | Python (`mahrem`) | |
 | --- | --- | --- |
-| `Session::new()`, `Session::with_options` | `session(*, min_score=0.5)`, `Session(...)` | A conversation |
-| `Session::mask`, `Session::mask_with` | `Session.mask(text, entities=None)` | Returns `Masked`: `text`, `replacements` |
+| `Session::new()`, `Session::with_policy`, `Session::with_options` | `session(*, policy=None)`, `Session(*, policy=None)` | A conversation |
+| `Session::mask` (error: `Blocked`), `Session::mask_with` (error: `MaskError`) | `Session.mask(text, entities=None)` | Returns `Masked`: `text`, `replacements`, `warnings` |
 | `Session::unmask` | `Session.unmask(text)` | Returns `Unmasked`: `text`, `tags`, `unresolved` |
 | `Span`, `InvalidSpan` | `(start, end, label)`, `ValueError` | Entities passed in |
-| `Replacement` | `Replacement` | `label`, `placeholder`, `start`, `end`, `escaped` |
+| `Blocked`, `Finding` | `BlockedError`, `Finding` | `findings`; each has `label`, `start`, `end`, `uncertain` |
+| `Policy`, `Rule`, `Action`, `PolicyError` | `Policy`, `Rule`, `ValueError` | Action, threshold and band per label |
+| `Replacement` | `Replacement` | `label`, `placeholder`, `start`, `end`, `escaped`, `uncertain` |
 | `TagMatch`, `TagForm` | `TagMatch` | `written`, `label`, `number`, `form`, `resolved`, `start`, `end` |
 | `suffix::reinflect`, `suffix::fits` | — | The suffix rules on their own |
 
-`Replacement` and `TagMatch` never hold real values. `Unmasked` prints as its text in Python, but its `repr` holds no values. The Rust types are `#[non_exhaustive]`, so fields can be added without a major release.
+`Replacement`, `Finding`, `Blocked` and `TagMatch` never hold real values. `Unmasked` prints as its text in Python, but its `repr` holds no values. The Rust types are `#[non_exhaustive]`, so fields can be added without a major release.
 
 ## Measurement
 
@@ -152,4 +203,5 @@ cargo run --release -p mahrem-bench -- restore --set datasets/restore-v0/restore
 - NER: names, addresses and organizations have to be passed in.
 - The vault: the mapping is lost when the session is dropped.
 - Streaming: placeholders split across chunks.
-- The policy file and the other operators.
+- A policy file (YAML), allow and deny lists of values, the `kvkk-katı` and `log-temizleme` presets, and `mahrem policy check`.
+- The other operators.
