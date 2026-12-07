@@ -262,19 +262,44 @@ fn adjacent_numbers_stay_apart() {
 fn no_false_alarms() {
     for text in [
         "Doğum tarihi: 04.07.1988",
-        "2026-11-18T10:22:01Z WARN ip=198.51.100.23 token=sk-example-0000000000000000",
         "Kargo takip kodum TK000111222, sipariş 1000234.",
         "Abone numaram 4000123456.",
         "Toplam 1.250.000,00 TL ödendi; 12.500.000.000 TL bütçe.",
         "Hasta protokol no: 2026/00042",
         "Sürüm 10.100.200.150 yayında.",
         "Bütçe 1.250.000.000.000 TL.",
-        "IP: 198.51.100.50\n2024-10-27 10:03:15 giriş",
         "doğrulama kodu: 599469.\n2024-05-20 10:00 gönderildi",
         "Saat 14:30'da, 3 kişi, 25 TL.",
     ] {
         assert!(found(text).is_empty(), "{text:?}: {:?}", found(text));
     }
+}
+
+#[test]
+fn imei_needs_luhn_and_context_or_a_common_prefix() {
+    one("IMEI: 490000000000007", "SERIAL_NUMBER", "490000000000007");
+    one(
+        "cihaz imei 49-000000-000000-7",
+        "SERIAL_NUMBER",
+        "49-000000-000000-7",
+    );
+    one("Kayıt: 350000000000006", "SERIAL_NUMBER", "350000000000006");
+    // Önek yaygın değil, bağlam yok.
+    assert!(found("Kayıt: 490000000000007").is_empty());
+    // Luhn tutmuyor.
+    assert!(found("IMEI: 490000000000008").is_empty());
+}
+
+#[test]
+fn logs_yield_only_the_address() {
+    assert_eq!(
+        found("2026-11-18T10:22:01Z WARN ip=198.51.100.23 token=sk-example-0000000000000000"),
+        vec![("IP_ADDRESS", "198.51.100.23".to_owned())]
+    );
+    assert_eq!(
+        found("IP: 198.51.100.50\n2024-10-27 10:03:15 giriş"),
+        vec![("IP_ADDRESS", "198.51.100.50".to_owned())]
+    );
 }
 
 #[test]
