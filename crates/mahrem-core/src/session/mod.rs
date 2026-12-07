@@ -28,14 +28,19 @@
 //!   göre yeniden çekimlenir ([`crate::suffix`]).
 //! - **Bozuk ve çevrilmiş** yer tutucular (`[KİŞİ 1]`, `<PERSON_1>`) çözülür;
 //!   oturumda karşılığı olmayanlar olduğu gibi kalır ve sayılır.
+//! - **Bilinen değerler:** oturumun maskelediği bir değer sonraki bir mesajda
+//!   (ya da aynı mesajın başka bir yerinde) span'siz geçerse yine maskelenir;
+//!   karşılaştırma aynı değeri tanıyan anahtarla yapılır.
 //! - **Kaçış:** girdide zaten yer tutucu biçiminde bir metin varsa
 //!   (`<KİŞİ_1>`), o metin de maskelenir ve geri yerleştirmede aynen geri
 //!   yazılır; hiçbir zaman gerçek bir değere çevrilmez.
 //!
 //! Konumlar code point cinsinden, bitiş hariçtir. Gerekçeler:
 //! `docs/decisions/0019-etiket-bicimi-ve-numaralandirma.md`,
-//! `docs/decisions/0020-ek-cekimi.md`, `docs/decisions/0021-bozuk-etiket-ve-kacis.md`.
+//! `docs/decisions/0020-ek-cekimi.md`, `docs/decisions/0021-bozuk-etiket-ve-kacis.md`,
+//! `docs/decisions/0026-oturum-bildigi-degerleri-arar.md`.
 
+mod known;
 mod mapping;
 mod tag;
 
@@ -46,7 +51,7 @@ use crate::detect::{DEFAULT_MIN_SCORE, analyze_with};
 use crate::offset::CodePointIndex;
 use crate::suffix::reinflect;
 
-use mapping::Mapping;
+use mapping::{Mapping, normalize};
 
 /// Oturum ayarları. Politika dosyası geldiğinde `kvkk-varsayılan` ön ayarı
 /// [`SessionOptions::default`]'a eşittir.
@@ -220,6 +225,18 @@ struct Candidate {
     end: usize,
     label: Label,
     score: f32,
+    origin: Origin,
+}
+
+/// Adayın kaynağı. Eşit uzunlukta önce gelen kalır.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Origin {
+    /// Dışarıdan verilen span.
+    Given,
+    /// Oturumun bildiği bir değer.
+    Known,
+    /// Yapısal tanıyıcı.
+    Detected,
 }
 
 const APOSTROPHES: &[char] = &['\'', '’', '‘', 'ʼ', '`', '´'];
@@ -246,15 +263,16 @@ impl Session {
         &self.options
     }
 
-    /// Metni maskeler: yapısal tanıyıcıların bulduğu değerler yer tutucuyla
-    /// değiştirilir.
+    /// Metni maskeler: yapısal tanıyıcıların bulduğu değerler ve oturumun
+    /// bildiği değerler yer tutucuyla değiştirilir.
     pub fn mask(&mut self, text: &str) -> Masked {
         self.mask_spans(text, Vec::new())
     }
 
     /// Metni maskeler; yapısal tanıyıcıların bulduklarına `spans` eklenir.
-    /// Çakışmada en uzun aralık kalır. Aralık bir ek içeriyorsa (`Ahmet'in`)
-    /// ek dışarıda bırakılır.
+    /// Oturumun bildiği değerler (daha önce maskelenenler ve bu mesajda
+    /// bulunanlar) metnin geri kalanında da aranır. Çakışmada en uzun aralık
+    /// kalır. Aralık bir ek içeriyorsa (`Ahmet'in`) ek dışarıda bırakılır.
     ///
     /// # Errors
     ///
@@ -274,6 +292,7 @@ impl Session {
                     end,
                     label: span.label,
                     score: 1.0,
+                    origin: Origin::Given,
                 });
             }
         }
@@ -290,24 +309,25 @@ impl Session {
                     end: e.end,
                     label: e.label,
                     score: e.score,
+                    origin: Origin::Detected,
                 }),
         );
-        // Kişisel veri önce: en uzun, sonra en yüksek skorlu kalır.
-        found.sort_by(|a, b| {
-            (b.end - b.start)
-                .cmp(&(a.end - a.start))
-                .then(b.score.total_cmp(&a.score))
-                .then(a.start.cmp(&b.start))
-        });
-        let mut kept: Vec<(Candidate, bool)> = Vec::new();
-        for c in found {
-            if kept
-                .iter()
-                .all(|(k, _)| c.end <= k.start || c.start >= k.end)
-            {
-                kept.push((c, false));
-            }
-        }
+        let mut found = resolve(found);
+        // Bilinen değerler: oturumun eşlemesi ve bu mesajda bulunanlar.
+        let mut keys = self.mapping.known();
+        keys.extend(found.iter().filter_map(|c| {
+            idx.slice(text, c.start..c.end)
+                .map(|v| (c.label, normalize(c.label, v)))
+        }));
+        found.extend(known::find(text, &keys).into_iter().map(|f| Candidate {
+            start: f.start,
+            end: f.end,
+            label: f.label,
+            score: 1.0,
+            origin: Origin::Known,
+        }));
+        let mut kept: Vec<(Candidate, bool)> =
+            resolve(found).into_iter().map(|c| (c, false)).collect();
         // Kaçış: yer tutucu biçimli metin, kişisel veriyle çakışmıyorsa.
         for f in tag::find(text) {
             let (Some(start), Some(end)) = (idx.char_of_byte(f.start), idx.char_of_byte(f.end))
@@ -320,6 +340,7 @@ impl Session {
                     end,
                     label: f.label,
                     score: 1.0,
+                    origin: Origin::Given,
                 };
                 kept.push((c, true));
             }
@@ -393,6 +414,25 @@ impl Session {
         out.push_str(&text[pos..]);
         Unmasked { text: out, tags }
     }
+}
+
+/// Çakışmayan adaylar. En uzun kalır; eşit uzunlukta verilen span, sonra
+/// oturumun bildiği değer, sonra yapısal tespit; sonra en yüksek skor.
+fn resolve(mut found: Vec<Candidate>) -> Vec<Candidate> {
+    found.sort_by(|a, b| {
+        (b.end - b.start)
+            .cmp(&(a.end - a.start))
+            .then(a.origin.cmp(&b.origin))
+            .then(b.score.total_cmp(&a.score))
+            .then(a.start.cmp(&b.start))
+    });
+    let mut kept: Vec<Candidate> = Vec::new();
+    for c in found {
+        if kept.iter().all(|k| c.end <= k.start || c.start >= k.end) {
+            kept.push(c);
+        }
+    }
+    kept
 }
 
 /// Yer tutucudan sonraki ek: kesme işareti ve harfler, ya da parantezden
@@ -509,6 +549,50 @@ mod tests {
         assert_eq!(u.text, "<KİŞİ_3>'e [PERSON 2]");
         assert_eq!(u.unresolved(), 2);
         assert_eq!(u.tags[1].form, TagForm::Translated);
+    }
+
+    #[test]
+    fn masks_known_values_without_spans() {
+        let mut s = Session::new();
+        let text = "Ben Ayşe Demir, plakam 34 ABC 123.";
+        let mut plate = person(text, "34 ABC 123");
+        plate.label = Label::LicensePlate;
+        let m = s
+            .mask_with(text, &[person(text, "Ayşe Demir"), plate])
+            .unwrap();
+        assert_eq!(m.text, "Ben <KİŞİ_1>, plakam <PLAKA_1>.");
+        // Sonraki mesajda span yok: değerler yine maskelenir, ek dışarıda.
+        let m = s.mask("AYŞE DEMİR'in aracı 34abc123, ayşe demir yarın gelir.");
+        assert_eq!(m.text, "<KİŞİ_1>'in aracı <PLAKA_1>, <KİŞİ_1> yarın gelir.");
+        assert!(m.replacements.iter().all(|r| !r.escaped));
+        let u = s.unmask("<KİŞİ_1>'e <PLAKA_1>'i sorduk.");
+        assert_eq!(u.text, "Ayşe Demir'e 34 ABC 123'ü sorduk.");
+    }
+
+    #[test]
+    fn masks_the_second_occurrence_in_the_same_message() {
+        let mut s = Session::new();
+        let text = "Ali aradı. Ali'nin dosyası Alişan'da.";
+        let m = s.mask_with(text, &[person(text, "Ali")]).unwrap();
+        assert_eq!(m.text, "<KİŞİ_1> aradı. <KİŞİ_1>'nin dosyası Alişan'da.");
+    }
+
+    #[test]
+    fn a_given_span_wins_over_a_known_value() {
+        let mut s = Session::new();
+        let text = "Kaya geldi.";
+        s.mask_with(text, &[person(text, "Kaya")]).unwrap();
+        let text = "Kaya geldi.";
+        let m = s
+            .mask_with(text, &[Span::new(Label::Organization, 0, 4)])
+            .unwrap();
+        assert_eq!(m.text, "<KURUM_1> geldi.");
+        // Daha uzun bilinen değer kısa span'in yerini alır.
+        let text = "Ben Ayşe Demir.";
+        s.mask_with(text, &[person(text, "Ayşe Demir")]).unwrap();
+        let text = "Ayşe Demir aradı.";
+        let m = s.mask_with(text, &[person(text, "Ayşe")]).unwrap();
+        assert_eq!(m.text, "<KİŞİ_2> aradı.");
     }
 
     #[test]
