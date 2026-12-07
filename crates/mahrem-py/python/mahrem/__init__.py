@@ -3,6 +3,11 @@
 from mahrem._mahrem import (
     DEFAULT_MIN_SCORE,
     Entity,
+    Masked,
+    Replacement,
+    Session,
+    TagMatch,
+    Unmasked,
     __version__,
     analyze,
     is_valid_card_number,
@@ -10,6 +15,8 @@ from mahrem._mahrem import (
     is_valid_tckn,
     is_valid_vkn,
     is_valid_ykn,
+    mask,
+    session,
     to_lowercase_tr,
     to_uppercase_tr,
 )
@@ -17,6 +24,11 @@ from mahrem._mahrem import (
 __all__ = [
     "DEFAULT_MIN_SCORE",
     "Entity",
+    "Masked",
+    "Replacement",
+    "Session",
+    "TagMatch",
+    "Unmasked",
     "__version__",
     "analyze",
     "is_valid_card_number",
@@ -24,6 +36,8 @@ __all__ = [
     "is_valid_tckn",
     "is_valid_vkn",
     "is_valid_ykn",
+    "mask",
+    "session",
     "to_lowercase_tr",
     "to_uppercase_tr",
 ]
