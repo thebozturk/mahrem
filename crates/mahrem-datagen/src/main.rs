@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use mahrem_datagen::assemble::{BuildOptions, build};
+use mahrem_datagen::inputs::Inputs;
 use mahrem_datagen::job::Job;
 use mahrem_datagen::stage::GenStage;
 use mahrem_datagen::{Error, blind, handwritten};
@@ -132,8 +133,21 @@ fn run(args: &Args) -> Result<(), String> {
     let text = std::fs::read_to_string(plan_path).map_err(|e| format!("{plan_path}: {e}"))?;
     let plan = Plan::from_toml(&text).map_err(err)?;
     let job: Job = plan.job().map_err(err)?;
-    let provenance = job.provenance();
-    let stage = GenStage::new(job, plan.concurrency).map_err(err)?;
+    // Senaryo, ağırlık ve değer dosyaları plan dosyasına göre çözülür.
+    let base = std::path::Path::new(plan_path)
+        .parent()
+        .unwrap_or_else(|| std::path::Path::new("."));
+    let inputs = Inputs::load(
+        job.scenarios.as_deref(),
+        job.weights.as_deref(),
+        job.values.as_deref(),
+        base,
+    )?;
+    let mut provenance = job.provenance();
+    if let Some(digests) = inputs.provenance() {
+        provenance["inputs"] = digests;
+    }
+    let stage = GenStage::new(job, plan.concurrency, inputs).map_err(err)?;
     let rt = tokio::runtime::Runtime::new().map_err(err)?;
     let summary = rt
         .block_on(async {

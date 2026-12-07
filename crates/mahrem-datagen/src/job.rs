@@ -1,5 +1,7 @@
 //! Planın `[job]` tablosu.
 
+use std::path::PathBuf;
+
 use serde::Deserialize;
 
 /// Üretim işinin ayarları.
@@ -36,6 +38,15 @@ pub struct Job {
     /// Tek isteğin süre sınırı, saniye.
     #[serde(default = "default_timeout")]
     pub timeout_secs: u64,
+    /// Senaryo dosyası; verilmezse gömülü senaryolar. Plan dosyasına göre.
+    #[serde(default)]
+    pub scenarios: Option<PathBuf>,
+    /// Etiket ağırlıkları dosyası; verilmezse gömülü ağırlıklar.
+    #[serde(default)]
+    pub weights: Option<PathBuf>,
+    /// Değer listeleri dosyası; verilmezse çekirdeğin üreticileri.
+    #[serde(default)]
+    pub values: Option<PathBuf>,
 }
 
 fn default_temperature() -> f64 {

@@ -171,10 +171,10 @@ mod tests {
 
     #[test]
     fn every_placeholder_is_described() {
-        let s = Scenarios::embedded();
+        let s = crate::inputs::Inputs::embedded();
         for seed in 0..300 {
             let p = plan(seed, &s);
-            let msgs = messages(&p, &s);
+            let msgs = messages(&p, &s.scenarios);
             let user = &msgs[1].content;
             let last = user.lines().last().unwrap_or_default();
             for e in &p.entities {
@@ -199,11 +199,11 @@ mod tests {
 
     #[test]
     fn prompt_names_only_planned_placeholders() {
-        let s = Scenarios::embedded();
+        let s = crate::inputs::Inputs::embedded();
         for seed in 0..300 {
             let p = plan(seed, &s);
             let keys: Vec<&str> = p.entities.iter().map(|e| e.key.as_str()).collect();
-            for m in messages(&p, &s) {
+            for m in messages(&p, &s.scenarios) {
                 let c = &m.content;
                 if keys.is_empty() {
                     assert!(!c.contains('{') && !c.contains("yer tutucu"), "{c}");

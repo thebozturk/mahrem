@@ -10,6 +10,7 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- Veri üretimi eğitim verisi girdilerini alır ([kılavuz](docs/datagen.md#eğitim-verisi-girdileri)): plan dosyasında senaryo, etiket ağırlığı ve değer listesi dosyaları. Listesi verilen etikette (özel nitelikli kategoriler, kurum, adlar) çekirdeğin listeleri kullanılmaz; dosyaların özeti köken kaydına girer. Dosya verilmezse altın setin üretimi değişmez.
 - İnce ayarın ön denemesi ([karar 0022](docs/decisions/0022-gliner2.5-onnx-ve-egitim-ortami.md)); betikler `tools/finetune/`.
   - GLiNER2.5 ONNX'e aktarıldı. ONNX Runtime'da eşiği geçen span'ler PyTorch'la birebir aynı: açık bölümde 660/660, zor örneklerde 82/82.
   - Eğitim bu makinede CPU'da tam ince ayarla yapılacak: batch 8 ile adım başına 1,93 sn. MPS 2,7 kat yavaş.

@@ -12,6 +12,7 @@ use mahrem_core::to_lowercase_tr;
 use mahrem_dataset::{Domain, HardCase};
 
 use crate::doc::Seg;
+use crate::inputs::Values;
 use crate::spec::Entity;
 use crate::template::{Piece, suffix_after};
 
@@ -20,11 +21,13 @@ const TRIES: usize = 80;
 
 /// Doldurmayı etkileyen belge bilgisi.
 #[derive(Debug, Clone, Copy)]
-pub struct FillContext {
+pub struct FillContext<'a> {
     /// Metin türü.
     pub domain: Domain,
     /// Uygulanacak zor durum.
     pub hard_case: Option<HardCase>,
+    /// Değer listeleri; boşsa (`Values::EMPTY`) çekirdeğin üreticileri.
+    pub values: &'a Values,
 }
 
 #[derive(Default)]
@@ -85,12 +88,40 @@ fn context(pieces: &[Piece]) -> HashMap<&str, SlotContext> {
 fn candidate(
     e: &Entity,
     slot: &SlotContext,
-    fc: FillContext,
+    fc: FillContext<'_>,
     first_of_kind: bool,
     first_person: Option<&str>,
     rng: &mut Rng,
 ) -> String {
     match e.label {
+        Label::Person if fc.values.names.is_some() => {
+            // Eğitim verisi: altın setin ad listeleriyle örtüşmeyen adlar.
+            // Belirsiz ad zor durumu çekirdeğin listesinden gelir.
+            let names = fc.values.names.as_ref().expect("is_some");
+            if fc.hard_case == Some(HardCase::AmbiguousName) && first_of_kind {
+                ambiguous_first_name(rng).to_owned()
+            } else if fc.domain == Domain::Log && rng.chance(50) {
+                username(rng, None)
+            } else if e.child {
+                if rng.chance(80) {
+                    names.first(rng, slot.gender)
+                } else {
+                    names.full(rng, slot.gender)
+                }
+            } else if slot.honorific {
+                match rng.below(3) {
+                    0 => names.surname(rng),
+                    1 => names.first(rng, slot.gender),
+                    _ => names.full(rng, slot.gender),
+                }
+            } else {
+                match rng.below(10) {
+                    0 => names.first(rng, slot.gender),
+                    1 => names.surname(rng),
+                    _ => names.full(rng, slot.gender),
+                }
+            }
+        }
         Label::Person => {
             if fc.hard_case == Some(HardCase::AmbiguousName) && first_of_kind {
                 ambiguous_first_name(rng).to_owned()
@@ -125,6 +156,10 @@ fn candidate(
             rng,
             fc.hard_case == Some(HardCase::NameInPlace) && first_of_kind,
         ),
+        Label::Organization if fc.values.labels.contains_key(&Label::Organization) => fc
+            .values
+            .pick(Label::Organization, rng)
+            .expect("contains_key"),
         Label::Organization => {
             let kind = OrgKind::any(rng);
             organization(
@@ -149,7 +184,7 @@ fn candidate(
 pub fn fill(
     entities: &[Entity],
     pieces: &[Piece],
-    fc: FillContext,
+    fc: FillContext<'_>,
     rng: &mut Rng,
 ) -> Result<Vec<Seg>, String> {
     let ctx = context(pieces);
@@ -231,9 +266,10 @@ mod tests {
         }
     }
 
-    const FC: FillContext = FillContext {
+    const FC: FillContext<'static> = FillContext {
         domain: Domain::Chat,
         hard_case: None,
+        values: &Values::EMPTY,
     };
 
     #[test]
@@ -258,6 +294,44 @@ mod tests {
             assert!(fits(&values[0].text, "e"), "{}", values[0].text);
             assert_eq!(values[2].text, "astım");
             assert_eq!(values[1].span, Some((Label::Person, true)));
+        }
+    }
+
+    #[test]
+    fn names_and_organizations_come_from_value_lists() {
+        use crate::inputs::Names;
+        let values = Values {
+            labels: [(Label::Organization, vec!["Örnek Kooperatifi".to_owned()])].into(),
+            names: Some(Names {
+                female: vec!["Nehir".into()],
+                male: vec!["Kuzey".into()],
+                surnames: vec!["Yamaç".into()],
+            }),
+        };
+        let fc = FillContext {
+            values: &values,
+            ..FC
+        };
+        let es = vec![
+            ent(Label::Person, "KİŞİ_1", false, None),
+            ent(Label::Organization, "KURUM_1", false, None),
+        ];
+        let keys: Vec<String> = es.iter().map(|e| e.key.clone()).collect();
+        let pieces = parse("Ben {KİŞİ_1}, {KURUM_1} çalışanıyım.", &keys).unwrap();
+        for seed in 0..100 {
+            let segs = fill(&es, &pieces, fc, &mut Rng::new(seed)).unwrap();
+            let v: Vec<&str> = segs
+                .iter()
+                .filter(|s| s.span.is_some())
+                .map(|s| s.text.as_str())
+                .collect();
+            assert!(
+                v[0].split(' ')
+                    .all(|w| ["Nehir", "Kuzey", "Yamaç"].contains(&w)),
+                "{}",
+                v[0]
+            );
+            assert_eq!(v[1], "Örnek Kooperatifi");
         }
     }
 

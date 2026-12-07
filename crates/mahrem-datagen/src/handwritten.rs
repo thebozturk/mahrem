@@ -117,6 +117,7 @@ pub fn fill_doc(
     let fc = FillContext {
         domain: doc.domain,
         hard_case: None,
+        values: &crate::inputs::Values::EMPTY,
     };
     let segs = fill(&entities, &pieces, fc, &mut rng)?;
     record(
