@@ -170,10 +170,61 @@ fn run(args: &Args) -> Result<(), String> {
             ""
         }
     );
-    for (reason, n) in &summary.reject_reasons {
-        println!("  ret {reason}: {n}");
+    for line in reason_lines(&summary.reject_reasons) {
+        println!("{line}");
     }
     Ok(())
+}
+
+/// Ana gerekçe başına gösterilen en çok ayrıntı.
+const DETAILS_SHOWN: usize = 5;
+
+/// Bir ana gerekçe: toplamı ve ayrıntıları.
+struct ReasonGroup<'a> {
+    main: &'a str,
+    total: u64,
+    details: Vec<(&'a str, u64)>,
+}
+
+/// Ret özeti: önce ana gerekçe (gerekçenin ilk sözcüğü) ve toplamı, altında
+/// ayrıntılar en sıktan başlayarak. Ana gerekçeler toplama göre sıralanır.
+fn reason_lines(reasons: &[(String, u64)]) -> Vec<String> {
+    let mut groups: Vec<ReasonGroup<'_>> = Vec::new();
+    for (reason, n) in reasons {
+        let (main, detail) = reason
+            .split_once(' ')
+            .map_or((reason.as_str(), None), |(m, d)| (m, Some(d)));
+        let i = groups
+            .iter()
+            .position(|g| g.main == main)
+            .unwrap_or_else(|| {
+                groups.push(ReasonGroup {
+                    main,
+                    total: 0,
+                    details: Vec::new(),
+                });
+                groups.len() - 1
+            });
+        groups[i].total += n;
+        if let Some(d) = detail {
+            groups[i].details.push((d, *n));
+        }
+    }
+    groups.sort_by(|a, b| b.total.cmp(&a.total).then(a.main.cmp(b.main)));
+    let mut lines = Vec::new();
+    for mut g in groups {
+        lines.push(format!("  ret {}: {}", g.main, g.total));
+        g.details.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+        for (d, n) in g.details.iter().take(DETAILS_SHOWN) {
+            lines.push(format!("    {d}: {n}"));
+        }
+        if g.details.len() > DETAILS_SHOWN {
+            let rest = &g.details[DETAILS_SHOWN..];
+            let n: u64 = rest.iter().map(|(_, n)| n).sum();
+            lines.push(format!("    … {} ayrıntı daha: {n}", rest.len()));
+        }
+    }
+    lines
 }
 
 fn cmd_build(args: &Args) -> Result<(), String> {
@@ -264,4 +315,41 @@ fn cmd_blind(args: &Args) -> Result<(), String> {
     let n = blind::blind(&runs, per_run, &seed, &out).map_err(err)?;
     println!("{n} metin: {}", out.join("metinler.md").display());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn groups_reasons_by_main_reason() {
+        let r = |s: &str, n: u64| (s.to_owned(), n);
+        let reasons = [
+            r("ham-ad", 9),
+            r("eksik-yer-tutucu KİŞİ_1", 6),
+            r("eksik-yer-tutucu TELEFON_1", 4),
+            r("ek-uyumsuz SAĞLIK_1 e", 2),
+            r("eksik-yer-tutucu A_1", 1),
+            r("eksik-yer-tutucu B_1", 1),
+            r("eksik-yer-tutucu C_1", 1),
+            r("eksik-yer-tutucu D_1", 1),
+            r("eksik-yer-tutucu E_1", 1),
+        ];
+        assert_eq!(
+            reason_lines(&reasons),
+            [
+                "  ret eksik-yer-tutucu: 15",
+                "    KİŞİ_1: 6",
+                "    TELEFON_1: 4",
+                "    A_1: 1",
+                "    B_1: 1",
+                "    C_1: 1",
+                "    … 2 ayrıntı daha: 2",
+                "  ret ham-ad: 9",
+                "  ret ek-uyumsuz: 2",
+                "    SAĞLIK_1 e: 2",
+            ]
+        );
+        assert!(reason_lines(&[]).is_empty());
+    }
 }
