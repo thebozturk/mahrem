@@ -12,12 +12,14 @@
 //! - [`offset`]: code point ile bayt konumu arasında dönüşüm.
 //! - [`fake`]: tohumlu sahte değer üreticileri (sentetik veri ve sahte veri operatörü).
 //! - [`detect`]: yapısal tanıyıcılar; [`analyze`] metindeki TCKN/YKN, VKN, IBAN, kart, telefon ve e-postayı bulur.
+//! - [`suffix`]: Türkçe ek uyumu; bir eki yerine konacak değere göre yeniden çekimler.
 
 pub mod case;
 pub mod detect;
 pub mod fake;
 pub mod label;
 pub mod offset;
+pub mod suffix;
 pub mod validators;
 
 pub use case::{to_lowercase_tr, to_uppercase_tr};

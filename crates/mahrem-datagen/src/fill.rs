@@ -7,11 +7,11 @@ use mahrem_core::fake::{
     Gender, OrgKind, Rng, address, age, ambiguous_first_name, email, first_name, full_name,
     generate, organization, surname, username,
 };
+use mahrem_core::suffix::fits;
 use mahrem_core::to_lowercase_tr;
 use mahrem_dataset::{Domain, HardCase};
 
 use crate::doc::Seg;
-use crate::harmony::fits;
 use crate::spec::Entity;
 use crate::template::{Piece, suffix_after};
 
