@@ -7,7 +7,7 @@ use mahrem_dataset::{GoldRecord, Source};
 use mahrem_harness::{Item, Stage, StageError};
 use mahrem_llm::{ChatRequest, Client, ClientConfig, LlmError};
 
-use crate::check::{foreign_script, leak};
+use crate::check::{attached, foreign_script, leak};
 use crate::doc::{RecordMeta, record};
 use crate::fill::{FillContext, fill};
 use crate::hard;
@@ -21,7 +21,8 @@ use crate::template::{clean, parse};
 ///
 /// # Errors
 ///
-/// Kısa ret gerekçesi: `eksik-yer-tutucu`, `ham-numara`, `ek-uyumsuz` …
+/// Kısa ret gerekçesi: `eksik-yer-tutucu`, `yapisik-metin`, `ham-numara`,
+/// `ek-uyumsuz` …
 pub fn build_record(
     id: &str,
     spec: &DocSpec,
@@ -36,6 +37,9 @@ pub fn build_record(
     }
     let keys: Vec<String> = spec.entities.iter().map(|e| e.key.clone()).collect();
     let pieces = parse(&text, &keys)?;
+    if let Some(reason) = attached(&pieces) {
+        return Err(reason);
+    }
     if let Some(reason) = leak(&pieces) {
         return Err(reason.into());
     }

@@ -27,6 +27,27 @@ pub fn leak(pieces: &[Piece]) -> Option<&'static str> {
     None
 }
 
+/// Yer tutucunun hemen ardından harf ya da nokta ve harf geliyor mu? Gelen
+/// metin değere yapışır ve değerin parçası sanılır: `{E_POSTA_1}.com`
+/// `…@example.com.com` olur. Ek kesme işaretiyle yazılır (`{KİŞİ_1}'in`);
+/// ona dokunulmaz. Bulursa `yapisik-metin <ANAHTAR>` döner; anahtar planındır,
+/// metin yazılmaz.
+#[must_use]
+pub fn attached(pieces: &[Piece]) -> Option<String> {
+    pieces.windows(2).find_map(|w| {
+        let [Piece::Slot(key), Piece::Text(t)] = w else {
+            return None;
+        };
+        let mut chars = t.chars();
+        let glued = match chars.next() {
+            Some(c) if c.is_alphabetic() => true,
+            Some('.') => chars.next().is_some_and(char::is_alphabetic),
+            _ => false,
+        };
+        glued.then(|| format!("yapisik-metin {key}"))
+    })
+}
+
 /// Latin dışı bir harf var mı? Türkçe metinde Çince, Kiril ya da Yunanca harf
 /// modelin dil karıştırdığını gösterir.
 // ponytail: Unicode blok aralığıyla bakar; betik özelliği gerekirse unicode-script.
@@ -122,6 +143,33 @@ mod tests {
             assert_eq!(leak(&text(t)), None, "{t}");
         }
         assert_eq!(leak(&[Piece::Slot("KİŞİ_1".into())]), None);
+    }
+
+    #[test]
+    fn finds_text_glued_to_a_placeholder() {
+        let k = ["E_POSTA_1".to_owned(), "KİŞİ_1".to_owned()];
+        let p = |t: &str| crate::template::parse(t, &k).unwrap();
+        for t in [
+            "Hedef: {E_POSTA_1}.com, sahibi {KİŞİ_1}",
+            "{KİŞİ_1}, {E_POSTA_1}.Com'a yaz",
+            "{KİŞİ_1}in adresi {E_POSTA_1}",
+            "{KİŞİ_1}.İstanbul {E_POSTA_1}",
+        ] {
+            assert!(attached(&p(t)).is_some(), "{t}");
+        }
+        assert_eq!(
+            attached(&p("{KİŞİ_1} {E_POSTA_1}.com")).as_deref(),
+            Some("yapisik-metin E_POSTA_1")
+        );
+        for t in [
+            "{KİŞİ_1}'in adresi {E_POSTA_1}.",
+            "{KİŞİ_1}’e yaz: {E_POSTA_1}.\nTeşekkürler",
+            "{KİŞİ_1}, {E_POSTA_1}. Sonra",
+            "{KİŞİ_1}{E_POSTA_1}...",
+            "{KİŞİ_1}-{E_POSTA_1}",
+        ] {
+            assert_eq!(attached(&p(t)), None, "{t}");
+        }
     }
 
     #[test]
