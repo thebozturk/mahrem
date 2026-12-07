@@ -123,7 +123,7 @@ So no text in the input can be turned into a real value. Rationale: [decision 00
 
 ## Policy
 
-A policy gives each label an action, a threshold and an uncertainty band. It can also list values to always let through or always look for. The default policy is the `kvkk-varsayılan` preset: every label is masked, the threshold is 0.5 and the band starts at 0.3.
+A policy gives each label an action, a threshold and an uncertainty band. It can also list values to always let through or always look for. The default policy is the `kvkk-varsayılan` preset: every label is masked, the threshold is 0.5 and the band starts at 0.3. A policy can also be written as a YAML file: see [policy file](policy.md).
 
 ```python
 policy = mahrem.Policy(labels={"TCKN": "engelle", "IP_ADDRESS": "uyar"})
@@ -207,9 +207,9 @@ s.mask("PROJE KARTAL'ın bütçesi").text  # "<KURUM_1>'ın bütçesi"
   - A value that cannot be searched for raises `ValueError` (Rust: `PolicyError::Unsearchable`): text shorter than 3 characters, numbers shorter than 5 letters and digits, and ages.
 - **Conflicts:** A value in both lists raises `ValueError` (Rust: `PolicyError::Conflict`).
 - **No values in output:** Error messages, the Rust `Debug` output and the Python `repr` of a policy give only the number of listed values.
-- **Presets with lists:** In Rust, add values to a preset with `Policy::preset("kvkk-katı")?.with_allowed(…)`. In Python, this comes with the policy file.
+- **Presets with lists:** In Rust, add values to a preset with `Policy::preset("kvkk-katı")?.with_allowed(…)`. In Python, use a [policy file](policy.md): `Policy.load(path)` or `Policy.from_yaml(text)`.
 
-Rationale: decisions [0028](decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md) and [0029](decisions/0029-on-ayarlar-ve-deger-listeleri.md) (in Turkish).
+Rationale: decisions [0028](decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md), [0029](decisions/0029-on-ayarlar-ve-deger-listeleri.md) and [0030](decisions/0030-politika-dosyasi.md) (in Turkish).
 
 ## API
 
@@ -221,6 +221,7 @@ Rationale: decisions [0028](decisions/0028-politika-eylemleri-ve-belirsizlik-ban
 | `Span`, `InvalidSpan` | `(start, end, label)`, `ValueError` | Entities passed in |
 | `Blocked`, `Finding` | `BlockedError`, `Finding` | `findings`; each has `label`, `start`, `end`, `uncertain` |
 | `Policy`, `Rule`, `Action`, `PolicyError` | `Policy`, `Rule`, `ValueError` | Action, threshold and band per label; allow and deny lists |
+| `mahrem_policy::load`, `parse` (`mahrem-policy` crate) | `Policy.load`, `Policy.from_yaml`, `PolicyFileError` | A [policy file](policy.md) |
 | `Replacement` | `Replacement` | `label`, `placeholder`, `start`, `end`, `escaped`, `uncertain` |
 | `TagMatch`, `TagForm` | `TagMatch` | `written`, `label`, `number`, `form`, `resolved`, `start`, `end` |
 | `suffix::reinflect`, `suffix::fits` | — | The suffix rules on their own |
@@ -240,5 +241,4 @@ cargo run --release -p mahrem-bench -- restore --set datasets/restore-v0/restore
 - NER: names, addresses and organizations have to be passed in.
 - The vault: the mapping is lost when the session is dropped.
 - Streaming: placeholders split across chunks.
-- A policy file (YAML) and `mahrem policy check`.
 - The other operators.

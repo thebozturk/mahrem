@@ -27,6 +27,13 @@ All notable changes are listed here. Versions follow [semantic versioning](https
   - Errors, the Rust `Debug` output and the Python `repr` never show the listed values.
   - The API: in Rust, `Policy::with_allowed` and `with_denied`; in Python, `Policy(allow=..., deny=...)`.
   - [Guide](docs/masking.md#presets); [decision 0029](docs/decisions/0029-on-ayarlar-ve-deger-listeleri.md).
+- Policy file (YAML):
+  - Fields: `version: 1`, a base `preset`, `default`, `labels`, `values.allow` and `values.deny`. Unknown fields are errors.
+  - Every error gives a line and column. Errors never show a listed value.
+  - `mahrem policy check FILE`, the first command of the new `mahrem` CLI, validates a file and prints the resolved rules.
+  - Python: `Policy.load(path)`, `Policy.from_yaml(text)` and `mahrem.PolicyFileError`. Warnings are `UserWarning`s.
+  - Rust: the new `mahrem-policy` crate reads the file; it is not published yet. `mahrem-core` gains `Policy::set_default` and still has no dependencies.
+  - [Reference](docs/policy.md); [decision 0030](docs/decisions/0030-politika-dosyasi.md).
 
 ### Changed
 
