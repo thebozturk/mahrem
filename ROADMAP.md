@@ -44,7 +44,7 @@ v0.1 bilerek dar tutulur. Bu kısım kesin çalışır ve tek başına işe yara
 - [x] Düzensiz yazımın normalleştirilmesi: boşluklu, tireli ve bölünmüş numaralar
 - [x] Türkçe harf dönüşümü (`İ` → `i`, `I` → `ı`)
 - [x] Rust çekirdeği ve Python paketi (`pip install mahrem`)
-- [ ] Benchmark CLI ve ilk açık rapor
+- [x] Benchmark CLI ve ilk açık rapor
 
 **Kapı 1:** yapısal recall ≥ %99; sızıntı baz çizgisi ölçülüp yayınlanır.
 
