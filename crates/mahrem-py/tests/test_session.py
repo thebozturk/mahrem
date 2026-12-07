@@ -28,12 +28,78 @@ def test_invalid_entities() -> None:
         s.mask("abc", [(2, 1, "PERSON")])
 
 
-def test_min_score() -> None:
+def test_thresholds_and_band() -> None:
     text = "Sipariş 1234567890 kargoya verildi."
-    assert mahrem.session().mask(text).text == "Sipariş <VKN_1> kargoya verildi."
-    strict = mahrem.session(min_score=0.6)
-    assert strict.min_score == pytest.approx(0.6)
-    assert strict.mask(text).text == text
+    m = mahrem.session().mask(text)
+    assert m.text == "Sipariş <VKN_1> kargoya verildi."
+    assert not m.replacements[0].uncertain
+    # Eşik 0,6: bağlamsız VKN (0,5) bantta kalır, yine maskelenir.
+    banded = mahrem.session(policy=mahrem.Policy(threshold=0.6))
+    m = banded.mask(text)
+    assert m.text == "Sipariş <VKN_1> kargoya verildi."
+    assert m.replacements[0].uncertain
+    no_band = mahrem.Policy(threshold=0.6, uncertain_from=0.6)
+    assert mahrem.session(policy=no_band).mask(text).text == text
+    assert banded.policy.default.threshold == pytest.approx(0.6)
+
+
+def test_policy_actions() -> None:
+    policy = mahrem.Policy(
+        labels={
+            "TCKN": "engelle",
+            "IP_ADDRESS": "uyar",
+            "EMAIL": "izin",
+            "VKN": {"action": "engelle", "threshold": 0.6},
+        }
+    )
+    assert policy.rule("TCKN").action == "engelle"
+    assert policy.rule("VKN").threshold == pytest.approx(0.6)
+    assert policy.rule("VKN").uncertain_from == pytest.approx(0.3)
+    assert policy.rule("PERSON").action == "maskele"
+    assert list(policy.labels) == ["TCKN", "IP_ADDRESS", "EMAIL", "VKN"]
+    assert policy.labels["EMAIL"].action == "izin"
+    # repr yapıcıya geri verilebilir.
+    again = eval(repr(policy), {"Policy": mahrem.Policy})
+    assert repr(again) == repr(policy)
+    assert again.rule("VKN").threshold == pytest.approx(0.6)
+    s = mahrem.session(policy=policy)
+    s.mask("Tel 0555 000 00 40")
+    with pytest.raises(mahrem.BlockedError) as info:
+        s.mask("Tel 0555 000 00 06, TCKN 10000000146")
+    (f,) = info.value.findings
+    assert (f.label, f.start, f.end, f.uncertain) == ("TCKN", 25, 36, False)
+    assert "10000000146" not in str(info.value)
+    # Engellenen mesaj oturumu değiştirmedi.
+    assert s.mask("0555 000 00 07").text == "<TELEFON_2>"
+    m = s.mask("IP 203.0.113.7, ali@example.com")
+    assert m.text == "IP 203.0.113.7, ali@example.com"
+    assert [(w.label, w.start, w.end) for w in m.warnings] == [("IP_ADDRESS", 3, 14)]
+    # Bantta engelle tetiklenmez: VKN maskelenir, belirsiz işaretlenir.
+    m = s.mask("Sipariş 1234567890")
+    assert m.text == "Sipariş <VKN_1>"
+    assert m.replacements[0].uncertain
+
+
+def test_policy_errors() -> None:
+    assert mahrem.Policy.preset("kvkk-varsayılan").default.action == "maskele"
+    assert mahrem.session(policy="kvkk-varsayılan").mask("Tel 0555 000 00 40").text == (
+        "Tel <TELEFON_1>"
+    )
+    for bad in [
+        lambda: mahrem.Policy("yerel-yönlendir"),
+        lambda: mahrem.Policy("sil"),
+        lambda: mahrem.Policy(threshold=0.3, uncertain_from=0.5),
+        lambda: mahrem.Policy(labels={"KİŞİ": "maskele"}),
+        lambda: mahrem.Policy(labels={"PERSON": {"eylem": "maskele"}}),
+        lambda: mahrem.Policy.preset("kvkk-katı"),
+        lambda: mahrem.session(policy="katı"),
+    ]:
+        with pytest.raises(ValueError):
+            bad()
+    with pytest.raises(TypeError):
+        mahrem.Policy(labels={"PERSON": 1})
+    with pytest.raises(TypeError):
+        mahrem.session(policy=1)
 
 
 def test_one_shot_mask() -> None:

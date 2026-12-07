@@ -1,8 +1,8 @@
 //! Ortak conformance seti: Rust ve Python aynı dosyayı okur.
 
 use mahrem_core::{
-    Session, Span, analyze, is_valid_card_number, is_valid_iban_tr, is_valid_tckn, is_valid_vkn,
-    is_valid_ykn, to_lowercase_tr, to_uppercase_tr,
+    Action, MaskError, Policy, Rule, Session, Span, analyze, is_valid_card_number,
+    is_valid_iban_tr, is_valid_tckn, is_valid_vkn, is_valid_ykn, to_lowercase_tr, to_uppercase_tr,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -159,6 +159,126 @@ fn session_conformance() {
             })
             .collect();
         assert_eq!(got, case.tags, "{}", case.name);
+        count += 1;
+    }
+    assert!(count >= 10, "{count}");
+}
+
+/// Conformance dosyasındaki politika tanımı: ön ayar adı ya da
+/// `{"default", "threshold", "uncertain_from", "labels"}`.
+fn policy_from(spec: &Value) -> Result<Policy, String> {
+    if let Some(name) = spec.as_str() {
+        return Policy::preset(name).map_err(|e| e.to_string());
+    }
+    let num = |v: &Value, key: &str, default: f32| {
+        v.get(key)
+            .and_then(|x| serde_json::from_value::<f32>(x.clone()).ok())
+            .unwrap_or(default)
+    };
+    let rule = |action: &str, threshold: f32, from: f32| -> Result<Rule, String> {
+        let action: Action = action
+            .parse()
+            .map_err(|e: mahrem_core::PolicyError| e.to_string())?;
+        Rule::new(action)
+            .with_thresholds(threshold, from)
+            .map_err(|e| e.to_string())
+    };
+    let default = spec
+        .get("default")
+        .and_then(Value::as_str)
+        .unwrap_or("maskele");
+    let threshold = num(spec, "threshold", 0.5);
+    let from = num(spec, "uncertain_from", 0.3);
+    let mut policy = Policy::new(rule(default, threshold, from)?);
+    if let Some(labels) = spec.get("labels").and_then(Value::as_object) {
+        for (label, value) in labels {
+            let label = label
+                .parse()
+                .map_err(|e: mahrem_core::UnknownLabel| e.to_string())?;
+            let r = match value {
+                Value::String(a) => rule(a, threshold, from)?,
+                v => rule(
+                    v.get("action").and_then(Value::as_str).unwrap_or(default),
+                    num(v, "threshold", threshold),
+                    num(v, "uncertain_from", from),
+                )?,
+            };
+            policy.set(label, r);
+        }
+    }
+    Ok(policy)
+}
+
+fn finding_json(label: &str, start: usize, end: usize, uncertain: bool) -> Value {
+    serde_json::json!({"label": label, "start": start, "end": end, "uncertain": uncertain})
+}
+
+#[test]
+fn policy_conformance() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../conformance/policy.jsonl"
+    );
+    let data = std::fs::read_to_string(path).expect("conformance dosyası okunamadı");
+    let mut count = 0;
+    for line in data.lines().filter(|l| !l.trim().is_empty()) {
+        let case: Value = serde_json::from_str(line).expect("geçersiz JSON satırı");
+        let name = case["name"].as_str().unwrap();
+        let policy = policy_from(&case["policy"]);
+        if case["error"].as_bool() == Some(true) {
+            assert!(policy.is_err(), "{name}: politika kurulmamalıydı");
+            count += 1;
+            continue;
+        }
+        let mut s = Session::with_policy(policy.expect(name));
+        for turn in case["turns"].as_array().unwrap() {
+            let text = turn["text"].as_str().unwrap();
+            let spans: Vec<Span> = turn
+                .get("entities")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .map(|e| {
+                    let label = e[2].as_str().unwrap().parse().unwrap();
+                    let n = |i: usize| usize::try_from(e[i].as_u64().unwrap()).unwrap();
+                    Span::new(label, n(0), n(1))
+                })
+                .collect();
+            match (s.mask_with(text, &spans), turn.get("blocked")) {
+                (Err(MaskError::Blocked(b)), Some(want)) => {
+                    let got: Vec<Value> = b
+                        .findings
+                        .iter()
+                        .map(|f| finding_json(f.label.id(), f.start, f.end, f.uncertain))
+                        .collect();
+                    assert_eq!(&Value::from(got), want, "{name}");
+                }
+                (Ok(m), None) => {
+                    assert_eq!(m.text, turn["masked"].as_str().unwrap(), "{name}");
+                    let got: Vec<Value> = m
+                        .replacements
+                        .iter()
+                        .map(|r| {
+                            serde_json::json!({
+                                "label": r.label.id(),
+                                "placeholder": r.placeholder,
+                                "start": r.start,
+                                "end": r.end,
+                                "uncertain": r.uncertain,
+                            })
+                        })
+                        .collect();
+                    assert_eq!(Value::from(got), turn["replacements"], "{name}");
+                    let got: Vec<Value> = m
+                        .warnings
+                        .iter()
+                        .map(|f| finding_json(f.label.id(), f.start, f.end, f.uncertain))
+                        .collect();
+                    assert_eq!(Value::from(got), turn["warnings"], "{name}");
+                }
+                (got, want) => panic!("{name}: {got:?}, beklenen engel: {want:?}"),
+            }
+        }
         count += 1;
     }
     assert!(count >= 10, "{count}");

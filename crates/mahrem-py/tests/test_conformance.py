@@ -91,3 +91,53 @@ def test_session_conformance(case: dict) -> None:
     assert u.unresolved == sum(not t["resolved"] for t in case["tags"])
     for t in u.tags:
         assert case["reply"][t.start : t.end] == t.written
+
+
+POLICY_CASES = _load("policy.jsonl")
+
+
+def _policy(spec: str | dict) -> mahrem.Policy:
+    if isinstance(spec, str):
+        return mahrem.Policy.preset(spec)
+    return mahrem.Policy(
+        spec.get("default", "maskele"),
+        threshold=spec.get("threshold", 0.5),
+        uncertain_from=spec.get("uncertain_from", 0.3),
+        labels=spec.get("labels"),
+    )
+
+
+def _findings(items: list) -> list[dict]:
+    return [
+        {"label": f.label, "start": f.start, "end": f.end, "uncertain": f.uncertain} for f in items
+    ]
+
+
+@pytest.mark.parametrize("case", POLICY_CASES, ids=lambda c: c["name"])
+def test_policy_conformance(case: dict) -> None:
+    if case.get("error"):
+        with pytest.raises(ValueError):
+            _policy(case["policy"])
+        return
+    s = mahrem.session(policy=_policy(case["policy"]))
+    for turn in case["turns"]:
+        entities = [tuple(e) for e in turn.get("entities", [])]
+        if "blocked" in turn:
+            with pytest.raises(mahrem.BlockedError) as info:
+                s.mask(turn["text"], entities)
+            assert _findings(info.value.findings) == turn["blocked"]
+            continue
+        m = s.mask(turn["text"], entities)
+        assert m.text == turn["masked"]
+        got = [
+            {
+                "label": r.label,
+                "placeholder": r.placeholder,
+                "start": r.start,
+                "end": r.end,
+                "uncertain": r.uncertain,
+            }
+            for r in m.replacements
+        ]
+        assert got == turn["replacements"]
+        assert _findings(m.warnings) == turn["warnings"]

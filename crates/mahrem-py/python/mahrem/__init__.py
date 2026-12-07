@@ -2,9 +2,14 @@
 
 from mahrem._mahrem import (
     DEFAULT_MIN_SCORE,
+    DEFAULT_UNCERTAIN_FROM,
+    BlockedError,
     Entity,
+    Finding,
     Masked,
+    Policy,
     Replacement,
+    Rule,
     Session,
     TagMatch,
     Unmasked,
@@ -23,9 +28,14 @@ from mahrem._mahrem import (
 
 __all__ = [
     "DEFAULT_MIN_SCORE",
+    "DEFAULT_UNCERTAIN_FROM",
+    "BlockedError",
     "Entity",
+    "Finding",
     "Masked",
+    "Policy",
     "Replacement",
+    "Rule",
     "Session",
     "TagMatch",
     "Unmasked",
