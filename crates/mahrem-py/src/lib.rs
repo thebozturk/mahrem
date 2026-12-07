@@ -3,8 +3,16 @@
 
 use std::sync::Mutex;
 
-use pyo3::exceptions::{PyRuntimeError, PyValueError};
+use pyo3::exceptions::{PyException, PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
+use pyo3::types::PyDict;
+
+pyo3::create_exception!(
+    mahrem,
+    BlockedError,
+    PyException,
+    "Politika mesajı engelledi. `findings` engellenen değerlerin etiketini ve konumunu verir; değerin kendisini içermez. Oturum değişmedi."
+);
 
 /// T.C. kimlik numarasını doğrular.
 #[pyfunction]
@@ -108,19 +116,64 @@ struct Replacement {
     end: usize,
     /// Girdideki yer tutucu biçimli bir metin mi (kaçış)?
     escaped: bool,
+    /// Skoru belirsizlik bandında mı? Değer yine maskelenir.
+    uncertain: bool,
+}
+
+fn py_bool(b: bool) -> &'static str {
+    if b { "True" } else { "False" }
 }
 
 #[pymethods]
 impl Replacement {
     fn __repr__(&self) -> String {
         format!(
-            "Replacement(label={:?}, placeholder={:?}, start={}, end={}, escaped={})",
+            "Replacement(label={:?}, placeholder={:?}, start={}, end={}, escaped={}, uncertain={})",
             self.label,
             self.placeholder,
             self.start,
             self.end,
-            if self.escaped { "True" } else { "False" }
+            py_bool(self.escaped),
+            py_bool(self.uncertain)
         )
+    }
+}
+
+/// Politikanın engellediği ya da uyardığı bir değer. Gerçek değeri içermez.
+#[pyclass(frozen, get_all, module = "mahrem")]
+#[derive(Clone)]
+struct Finding {
+    /// Etiket kimliği.
+    label: String,
+    /// Girdideki başlangıç (code point, dahil).
+    start: usize,
+    /// Girdideki bitiş (code point, hariç).
+    end: usize,
+    /// Skoru belirsizlik bandında mı?
+    uncertain: bool,
+}
+
+#[pymethods]
+impl Finding {
+    fn __repr__(&self) -> String {
+        format!(
+            "Finding(label={:?}, start={}, end={}, uncertain={})",
+            self.label,
+            self.start,
+            self.end,
+            py_bool(self.uncertain)
+        )
+    }
+}
+
+impl From<mahrem_core::Finding> for Finding {
+    fn from(f: mahrem_core::Finding) -> Self {
+        Self {
+            label: f.label.id().to_owned(),
+            start: f.start,
+            end: f.end,
+            uncertain: f.uncertain,
+        }
     }
 }
 
@@ -131,6 +184,8 @@ struct Masked {
     text: String,
     /// Değiştirilen parçalar, girdideki sırayla.
     replacements: Vec<Replacement>,
+    /// `uyar` eylemli, maskelenmeden geçen değerler, girdideki sırayla.
+    warnings: Vec<Finding>,
 }
 
 #[pymethods]
@@ -141,9 +196,10 @@ impl Masked {
 
     fn __repr__(&self) -> String {
         format!(
-            "Masked(text={:?}, replacements={})",
+            "Masked(text={:?}, replacements={}, warnings={})",
             self.text,
-            self.replacements.len()
+            self.replacements.len(),
+            self.warnings.len()
         )
     }
 }
@@ -161,9 +217,212 @@ impl From<mahrem_core::Masked> for Masked {
                     start: r.start,
                     end: r.end,
                     escaped: r.escaped,
+                    uncertain: r.uncertain,
                 })
                 .collect(),
+            warnings: m.warnings.into_iter().map(Finding::from).collect(),
         }
+    }
+}
+
+fn value_error(e: impl std::fmt::Display) -> PyErr {
+    PyValueError::new_err(e.to_string())
+}
+
+fn core_rule(action: &str, threshold: f32, uncertain_from: f32) -> PyResult<mahrem_core::Rule> {
+    let action: mahrem_core::Action = action.parse().map_err(value_error)?;
+    mahrem_core::Rule::new(action)
+        .with_thresholds(threshold, uncertain_from)
+        .map_err(value_error)
+}
+
+/// Bir etiketin kuralı: eylem, eşik ve belirsizlik bandının alt sınırı.
+#[pyclass(frozen, get_all, module = "mahrem")]
+struct Rule {
+    /// Eylem: `maskele`, `engelle`, `uyar` ya da `izin`.
+    action: &'static str,
+    /// Eşik: skoru bunun üstündeki tespit kesindir.
+    threshold: f32,
+    /// Belirsizlik bandının alt sınırı.
+    uncertain_from: f32,
+}
+
+#[pymethods]
+impl Rule {
+    fn __repr__(&self) -> String {
+        format!(
+            "Rule(action={:?}, threshold={}, uncertain_from={})",
+            self.action, self.threshold, self.uncertain_from
+        )
+    }
+}
+
+impl From<mahrem_core::Rule> for Rule {
+    fn from(r: mahrem_core::Rule) -> Self {
+        Self {
+            action: r.action().as_str(),
+            threshold: r.threshold(),
+            uncertain_from: r.uncertain_from(),
+        }
+    }
+}
+
+/// Politika: etiket başına eylem, eşik ve belirsizlik bandı.
+///
+/// `labels` etiket kimliğinden eyleme (`{"HEALTH": "engelle"}`) ya da
+/// kurala (`{"VKN": {"action": "maskele", "threshold": 0.6}}`) gider.
+/// Kuralda verilmeyen eşikler politikanın eşikleridir.
+#[pyclass(frozen, module = "mahrem")]
+#[derive(Clone)]
+struct Policy {
+    inner: mahrem_core::Policy,
+}
+
+const RULE_KEYS: &[&str] = &["action", "threshold", "uncertain_from"];
+
+#[pymethods]
+impl Policy {
+    #[new]
+    #[pyo3(signature = (
+        default = "maskele",
+        *,
+        threshold = mahrem_core::DEFAULT_MIN_SCORE,
+        uncertain_from = mahrem_core::policy::DEFAULT_UNCERTAIN_FROM,
+        labels = None
+    ))]
+    fn new(
+        default: &str,
+        threshold: f32,
+        uncertain_from: f32,
+        labels: Option<&Bound<'_, PyDict>>,
+    ) -> PyResult<Self> {
+        let mut inner = mahrem_core::Policy::new(core_rule(default, threshold, uncertain_from)?);
+        for (key, value) in labels.into_iter().flat_map(PyDictMethods::iter) {
+            let label: mahrem_core::Label =
+                key.extract::<String>()?.parse().map_err(value_error)?;
+            let rule = if let Ok(action) = value.extract::<String>() {
+                core_rule(&action, threshold, uncertain_from)?
+            } else if let Ok(d) = value.cast::<PyDict>() {
+                for k in d.keys() {
+                    let k: String = k.extract()?;
+                    if !RULE_KEYS.contains(&k.as_str()) {
+                        return Err(PyValueError::new_err(format!(
+                            "{label}: bilinmeyen alan {k:?}; alanlar: action, threshold, uncertain_from"
+                        )));
+                    }
+                }
+                let action = match d.get_item("action")? {
+                    Some(a) => a.extract::<String>()?,
+                    None => default.to_owned(),
+                };
+                let t = match d.get_item("threshold")? {
+                    Some(v) => v.extract()?,
+                    None => threshold,
+                };
+                let u = match d.get_item("uncertain_from")? {
+                    Some(v) => v.extract()?,
+                    None => uncertain_from,
+                };
+                core_rule(&action, t, u)?
+            } else {
+                return Err(PyTypeError::new_err(format!(
+                    "{label}: kural bir eylem adı ya da sözlük olmalı"
+                )));
+            };
+            inner.set(label, rule);
+        }
+        Ok(Self { inner })
+    }
+
+    /// Adı verilen ön ayar. Şimdilik yalnızca `kvkk-varsayılan`.
+    #[staticmethod]
+    fn preset(name: &str) -> PyResult<Self> {
+        mahrem_core::Policy::preset(name)
+            .map(|inner| Self { inner })
+            .map_err(value_error)
+    }
+
+    /// `label`'ın kuralı.
+    fn rule(&self, label: &str) -> PyResult<Rule> {
+        let label: mahrem_core::Label = label.parse().map_err(value_error)?;
+        Ok(self.inner.rule(label).into())
+    }
+
+    /// Kuralı ayrıca belirtilmeyen etiketlerin kuralı.
+    #[getter]
+    fn default(&self) -> Rule {
+        self.inner.default_rule().into()
+    }
+
+    /// Kuralı ayrıca belirtilen etiketler: etiket kimliğinden kurala.
+    #[getter]
+    fn labels<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let out = PyDict::new(py);
+        for (label, rule) in self.inner.labels() {
+            out.set_item(label.id(), Rule::from(rule))?;
+        }
+        Ok(out)
+    }
+
+    /// Yapıcıya geri verilebilen biçim. Eşikleri politikanınkiyle aynı
+    /// kural yalnızca eylem adıyla yazılır.
+    fn __repr__(&self) -> String {
+        let d = self.inner.default_rule();
+        let mut out = format!(
+            "Policy({:?}, threshold={}, uncertain_from={}",
+            d.action().as_str(),
+            d.threshold(),
+            d.uncertain_from()
+        );
+        let labels: Vec<String> = self
+            .inner
+            .labels()
+            .map(|(label, r)| {
+                if r.threshold().total_cmp(&d.threshold()).is_eq()
+                    && r.uncertain_from().total_cmp(&d.uncertain_from()).is_eq()
+                {
+                    format!("{:?}: {:?}", label.id(), r.action().as_str())
+                } else {
+                    format!(
+                        "{:?}: {{\"action\": {:?}, \"threshold\": {}, \"uncertain_from\": {}}}",
+                        label.id(),
+                        r.action().as_str(),
+                        r.threshold(),
+                        r.uncertain_from()
+                    )
+                }
+            })
+            .collect();
+        if !labels.is_empty() {
+            out.push_str(&format!(", labels={{{}}}", labels.join(", ")));
+        }
+        out.push(')');
+        out
+    }
+}
+
+/// `policy` argümanı: `None` varsayılan, `str` ön ayar adı ya da `Policy`.
+fn policy_arg(policy: Option<&Bound<'_, PyAny>>) -> PyResult<mahrem_core::Policy> {
+    let Some(p) = policy else {
+        return Ok(mahrem_core::Policy::default());
+    };
+    if let Ok(name) = p.extract::<String>() {
+        return mahrem_core::Policy::preset(&name).map_err(value_error);
+    }
+    if let Ok(p) = p.cast::<Policy>() {
+        return Ok(p.get().inner.clone());
+    }
+    Err(PyTypeError::new_err(
+        "policy bir Policy, bir ön ayar adı ya da None olmalı",
+    ))
+}
+
+fn blocked_error(py: Python<'_>, b: mahrem_core::Blocked) -> PyErr {
+    let err = BlockedError::new_err(b.to_string());
+    let findings: Vec<Finding> = b.findings.into_iter().map(Finding::from).collect();
+    match err.value(py).setattr("findings", findings) {
+        Ok(()) => err,
+        Err(e) => e,
     }
 }
 
@@ -245,36 +504,46 @@ impl Session {
     }
 }
 
+impl Session {
+    fn with_policy(policy: mahrem_core::Policy) -> Self {
+        Self {
+            inner: Mutex::new(mahrem_core::Session::with_policy(policy)),
+        }
+    }
+}
+
 #[pymethods]
 impl Session {
+    /// `policy`: bir `Policy`, bir ön ayar adı ya da `None` (`kvkk-varsayılan`).
     #[new]
-    #[pyo3(signature = (*, min_score = mahrem_core::DEFAULT_MIN_SCORE))]
-    fn new(min_score: f32) -> Self {
-        let mut options = mahrem_core::SessionOptions::default();
-        options.min_score = min_score;
-        Self {
-            inner: Mutex::new(mahrem_core::Session::with_options(options)),
-        }
+    #[pyo3(signature = (*, policy = None))]
+    fn new(policy: Option<&Bound<'_, PyAny>>) -> PyResult<Self> {
+        Ok(Self::with_policy(policy_arg(policy)?))
     }
 
     /// Metni maskeler. `entities`: yapısal tanıyıcıların bulmadığı değerler,
     /// `(start, end, label)` olarak; konumlar Python `str` indeksleri, `label`
     /// etiket kimliği (`PERSON`). Aralıktaki ek (`Ahmet'in`) dışarıda kalır.
     /// Oturumun daha önce maskelediği değerler aralık verilmeden de maskelenir.
+    /// Politika mesajı engellerse `BlockedError`; oturum değişmez.
     #[pyo3(signature = (text, entities = None))]
-    fn mask(&self, text: &str, entities: Option<Vec<(usize, usize, String)>>) -> PyResult<Masked> {
+    fn mask(
+        &self,
+        py: Python<'_>,
+        text: &str,
+        entities: Option<Vec<(usize, usize, String)>>,
+    ) -> PyResult<Masked> {
         let mut spans = Vec::new();
         for (start, end, label) in entities.unwrap_or_default() {
-            let label: mahrem_core::Label = label
-                .parse()
-                .map_err(|e: mahrem_core::UnknownLabel| PyValueError::new_err(e.to_string()))?;
+            let label: mahrem_core::Label = label.parse().map_err(value_error)?;
             spans.push(mahrem_core::Span::new(label, start, end));
         }
-        let masked = self
-            .lock()?
-            .mask_with(text, &spans)
-            .map_err(|e| PyValueError::new_err(e.to_string()))?;
-        Ok(masked.into())
+        let result = self.lock()?.mask_with(text, &spans);
+        match result {
+            Ok(m) => Ok(m.into()),
+            Err(mahrem_core::MaskError::Blocked(b)) => Err(blocked_error(py, b)),
+            Err(e) => Err(value_error(e)),
+        }
     }
 
     /// LLM yanıtındaki yer tutuculara gerçek değerleri koyar; ekleri gerçek
@@ -299,31 +568,38 @@ impl Session {
         })
     }
 
-    /// Yapısal tanıyıcıların en düşük skoru.
+    /// Oturumun politikası.
     #[getter]
-    fn min_score(&self) -> PyResult<f32> {
-        Ok(self.lock()?.options().min_score)
+    fn policy(&self) -> PyResult<Policy> {
+        Ok(Policy {
+            inner: self.lock()?.options().policy.clone(),
+        })
     }
 
     fn __repr__(&self) -> PyResult<String> {
-        Ok(format!("Session(min_score={})", self.min_score()?))
+        Ok(format!("Session(policy={})", self.policy()?.__repr__()))
     }
 }
 
-/// Yeni maskeleme oturumu. Varsayılanlar politika dosyasındaki
-/// `kvkk-varsayılan` ön ayarıyla aynıdır.
+/// Yeni maskeleme oturumu. `policy`: bir `Policy`, bir ön ayar adı ya da
+/// `None` (`kvkk-varsayılan`).
 #[pyfunction]
-#[pyo3(signature = (*, min_score = mahrem_core::DEFAULT_MIN_SCORE))]
-fn session(min_score: f32) -> Session {
-    Session::new(min_score)
+#[pyo3(signature = (*, policy = None))]
+fn session(policy: Option<&Bound<'_, PyAny>>) -> PyResult<Session> {
+    Session::new(policy)
 }
 
 /// Metni tek seferlik bir oturumda maskeler. Geri yerleştirme gerekiyorsa
 /// [`session`] kullanılır.
 #[pyfunction]
-#[pyo3(signature = (text, entities = None))]
-fn mask(text: &str, entities: Option<Vec<(usize, usize, String)>>) -> PyResult<Masked> {
-    Session::new(mahrem_core::DEFAULT_MIN_SCORE).mask(text, entities)
+#[pyo3(signature = (text, entities = None, *, policy = None))]
+fn mask(
+    py: Python<'_>,
+    text: &str,
+    entities: Option<Vec<(usize, usize, String)>>,
+    policy: Option<&Bound<'_, PyAny>>,
+) -> PyResult<Masked> {
+    Session::new(policy)?.mask(py, text, entities)
 }
 
 /// `mahrem._mahrem` modülü.
@@ -331,12 +607,20 @@ fn mask(text: &str, entities: Option<Vec<(usize, usize, String)>>) -> PyResult<M
 fn _mahrem(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add("DEFAULT_MIN_SCORE", mahrem_core::DEFAULT_MIN_SCORE)?;
+    m.add(
+        "DEFAULT_UNCERTAIN_FROM",
+        mahrem_core::policy::DEFAULT_UNCERTAIN_FROM,
+    )?;
+    m.add("BlockedError", m.py().get_type::<BlockedError>())?;
     m.add_class::<Entity>()?;
     m.add_class::<Session>()?;
     m.add_class::<Masked>()?;
     m.add_class::<Replacement>()?;
     m.add_class::<Unmasked>()?;
     m.add_class::<TagMatch>()?;
+    m.add_class::<Finding>()?;
+    m.add_class::<Rule>()?;
+    m.add_class::<Policy>()?;
     m.add_function(wrap_pyfunction!(session, m)?)?;
     m.add_function(wrap_pyfunction!(mask, m)?)?;
     m.add_function(wrap_pyfunction!(analyze, m)?)?;

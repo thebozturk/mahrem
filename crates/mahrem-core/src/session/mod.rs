@@ -9,7 +9,7 @@
 //! use mahrem_core::{Label, Session, Span};
 //!
 //! let mut s = Session::new();
-//! let m = s.mask("Telefonum 0555 000 00 40, akşam arayın.");
+//! let m = s.mask("Telefonum 0555 000 00 40, akşam arayın.").unwrap();
 //! assert_eq!(m.text, "Telefonum <TELEFON_1>, akşam arayın.");
 //!
 //! // Yapısal olmayan değerler (adlar) dışarıdan span olarak verilir.
@@ -34,11 +34,18 @@
 //! - **Kaçış:** girdide zaten yer tutucu biçiminde bir metin varsa
 //!   (`<KİŞİ_1>`), o metin de maskelenir ve geri yerleştirmede aynen geri
 //!   yazılır; hiçbir zaman gerçek bir değere çevrilmez.
+//! - **Politika** ([`Policy`]): her etiketin eylemi ve eşiği. `engelle`
+//!   eylemli bir değer bütün mesajı reddeder ([`Blocked`]); reddedilen mesaj
+//!   oturumu değiştirmez. `uyar` eylemli değer maskelenmeden geçer ve
+//!   [`Masked::warnings`]'te görünür; `izin` eylemli değere dokunulmaz.
+//!   Belirsizlik bandındaki tespit maskelenir ve [`Replacement::uncertain`]
+//!   ile işaretlenir.
 //!
 //! Konumlar code point cinsinden, bitiş hariçtir. Gerekçeler:
 //! `docs/decisions/0019-etiket-bicimi-ve-numaralandirma.md`,
 //! `docs/decisions/0020-ek-cekimi.md`, `docs/decisions/0021-bozuk-etiket-ve-kacis.md`,
-//! `docs/decisions/0026-oturum-bildigi-degerleri-arar.md`.
+//! `docs/decisions/0026-oturum-bildigi-degerleri-arar.md`,
+//! `docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md`.
 
 mod known;
 mod mapping;
@@ -47,27 +54,19 @@ mod tag;
 use std::fmt;
 
 use crate::Label;
-use crate::detect::{DEFAULT_MIN_SCORE, analyze_with};
+use crate::detect::analyze_with;
 use crate::offset::CodePointIndex;
+use crate::policy::{Action, Policy};
 use crate::suffix::reinflect;
 
 use mapping::{Mapping, normalize};
 
-/// Oturum ayarları. Politika dosyası geldiğinde `kvkk-varsayılan` ön ayarı
-/// [`SessionOptions::default`]'a eşittir.
-#[derive(Debug, Clone, PartialEq)]
+/// Oturum ayarları. Varsayılan politika `kvkk-varsayılan` ön ayarıdır.
+#[derive(Debug, Clone, Default, PartialEq)]
 #[non_exhaustive]
 pub struct SessionOptions {
-    /// Yapısal tanıyıcıların en düşük skoru. Varsayılan: [`DEFAULT_MIN_SCORE`].
-    pub min_score: f32,
-}
-
-impl Default for SessionOptions {
-    fn default() -> Self {
-        Self {
-            min_score: DEFAULT_MIN_SCORE,
-        }
-    }
+    /// Etiketlerin eylemi, eşiği ve belirsizlik bandı.
+    pub policy: Policy,
 }
 
 /// Dışarıdan verilen kişisel veri aralığı: bir NER modelinin ya da başka bir
@@ -113,6 +112,82 @@ impl fmt::Display for InvalidSpan {
 
 impl std::error::Error for InvalidSpan {}
 
+/// Politikanın engellediği ya da uyardığı bir değer. Gerçek değeri içermez.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Finding {
+    /// Etiket.
+    pub label: Label,
+    /// Girdideki başlangıç (code point, dahil).
+    pub start: usize,
+    /// Girdideki bitiş (code point, hariç).
+    pub end: usize,
+    /// Skoru belirsizlik bandında mı?
+    pub uncertain: bool,
+}
+
+/// Politika mesajı engelledi: `engelle` eylemli bir etiketin değeri bulundu.
+/// Oturum değişmedi. Gerçek değerleri içermez.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Blocked {
+    /// Engellenen değerler, girdideki sırayla.
+    pub findings: Vec<Finding>,
+}
+
+impl fmt::Display for Blocked {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("politika gereği engellendi:")?;
+        for (i, x) in self.findings.iter().enumerate() {
+            let sep = if i == 0 { " " } else { ", " };
+            write!(f, "{sep}{} {}..{}", x.label, x.start, x.end)?;
+        }
+        Ok(())
+    }
+}
+
+impl std::error::Error for Blocked {}
+
+/// Maskeleme yapılamadı.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum MaskError {
+    /// Verilen bir aralık geçersiz.
+    InvalidSpan(InvalidSpan),
+    /// Politika mesajı engelledi.
+    Blocked(Blocked),
+}
+
+impl fmt::Display for MaskError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            MaskError::InvalidSpan(e) => e.fmt(f),
+            MaskError::Blocked(e) => e.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for MaskError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            MaskError::InvalidSpan(e) => Some(e),
+            MaskError::Blocked(e) => Some(e),
+        }
+    }
+}
+
+impl From<InvalidSpan> for MaskError {
+    fn from(e: InvalidSpan) -> Self {
+        MaskError::InvalidSpan(e)
+    }
+}
+
+impl From<Blocked> for MaskError {
+    fn from(e: Blocked) -> Self {
+        MaskError::Blocked(e)
+    }
+}
+
 /// Maskelenmiş metin.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -121,6 +196,8 @@ pub struct Masked {
     pub text: String,
     /// Değiştirilen parçalar, girdideki sırayla.
     pub replacements: Vec<Replacement>,
+    /// `uyar` eylemli, maskelenmeden geçen değerler, girdideki sırayla.
+    pub warnings: Vec<Finding>,
 }
 
 /// Değiştirilen bir parça. Gerçek değeri içermez.
@@ -137,6 +214,8 @@ pub struct Replacement {
     pub end: usize,
     /// Girdideki yer tutucu biçimli bir metin mi (kaçış)? Kişisel veri değildir.
     pub escaped: bool,
+    /// Skoru belirsizlik bandında mı? Değer yine maskelenir.
+    pub uncertain: bool,
 }
 
 /// Geri yerleştirilmiş metin.
@@ -226,6 +305,21 @@ struct Candidate {
     label: Label,
     score: f32,
     origin: Origin,
+    /// Politikanın bu değer için eylemi.
+    action: Action,
+    /// Skoru belirsizlik bandında mı?
+    uncertain: bool,
+}
+
+impl Candidate {
+    fn finding(&self) -> Finding {
+        Finding {
+            label: self.label,
+            start: self.start,
+            end: self.end,
+            uncertain: self.uncertain,
+        }
+    }
 }
 
 /// Adayın kaynağı. Eşit uzunlukta önce gelen kalır.
@@ -257,6 +351,12 @@ impl Session {
         }
     }
 
+    /// Verilen politikayla yeni oturum.
+    #[must_use]
+    pub fn with_policy(policy: Policy) -> Self {
+        Self::with_options(SessionOptions { policy })
+    }
+
     /// Ayarlar.
     #[must_use]
     pub fn options(&self) -> &SessionOptions {
@@ -265,7 +365,12 @@ impl Session {
 
     /// Metni maskeler: yapısal tanıyıcıların bulduğu değerler ve oturumun
     /// bildiği değerler yer tutucuyla değiştirilir.
-    pub fn mask(&mut self, text: &str) -> Masked {
+    ///
+    /// # Errors
+    ///
+    /// Politikada `engelle` eylemli bir etiketin değeri kesin olarak
+    /// bulunursa [`Blocked`]. Oturum değişmez.
+    pub fn mask(&mut self, text: &str) -> Result<Masked, Blocked> {
         self.mask_spans(text, Vec::new())
     }
 
@@ -276,14 +381,17 @@ impl Session {
     ///
     /// # Errors
     ///
-    /// Metnin dışına taşan ya da ters bir aralık varsa [`InvalidSpan`].
-    pub fn mask_with(&mut self, text: &str, spans: &[Span]) -> Result<Masked, InvalidSpan> {
+    /// - Metnin dışına taşan ya da ters bir aralık varsa
+    ///   [`MaskError::InvalidSpan`].
+    /// - Politikada `engelle` eylemli bir etiketin değeri verilir ya da kesin
+    ///   olarak bulunursa [`MaskError::Blocked`]. Oturum değişmez.
+    pub fn mask_with(&mut self, text: &str, spans: &[Span]) -> Result<Masked, MaskError> {
         let idx = CodePointIndex::new(text);
         let len = idx.len();
         let mut extra = Vec::with_capacity(spans.len());
         for &span in spans {
             if span.start > span.end || span.end > len {
-                return Err(InvalidSpan { span, len });
+                return Err(InvalidSpan { span, len }.into());
             }
             let end = without_suffix(text, &idx, span.start, span.end);
             if end > span.start {
@@ -293,54 +401,106 @@ impl Session {
                     label: span.label,
                     score: 1.0,
                     origin: Origin::Given,
+                    action: self.options.policy.rule(span.label).action(),
+                    uncertain: false,
                 });
             }
         }
-        Ok(self.mask_spans(text, extra))
+        self.mask_spans(text, extra).map_err(MaskError::from)
     }
 
-    fn mask_spans(&mut self, text: &str, mut found: Vec<Candidate>) -> Masked {
-        let idx = CodePointIndex::new(text);
-        found.extend(
-            analyze_with(text, self.options.min_score)
-                .into_iter()
-                .map(|e| Candidate {
+    /// Tanıyıcıların bulduğu, politikanın eşiğini ya da bandını geçen
+    /// değerler.
+    fn detect(&self, text: &str) -> Vec<Candidate> {
+        let policy = &self.options.policy;
+        analyze_with(text, policy.floor())
+            .into_iter()
+            .filter_map(|e| {
+                let rule = policy.rule(e.label);
+                let uncertain = rule.judge(e.score)?;
+                // Bant engellemeyi tetiklemez: belirsiz tespit maskelenir.
+                let action = match rule.action() {
+                    Action::Block if uncertain => Action::Mask,
+                    a => a,
+                };
+                Some(Candidate {
                     start: e.start,
                     end: e.end,
                     label: e.label,
                     score: e.score,
                     origin: Origin::Detected,
+                    action,
+                    uncertain,
+                })
+            })
+            .collect()
+    }
+
+    fn mask_spans(&mut self, text: &str, mut found: Vec<Candidate>) -> Result<Masked, Blocked> {
+        let idx = CodePointIndex::new(text);
+        found.extend(self.detect(text));
+        // `izin` eylemli değerler başka bir değerin önüne geçmesin.
+        found.retain(|c| c.action != Action::Allow);
+        let mut found = resolve(found);
+        // Bilinen değerler: oturumun eşlemesi ve bu mesajda maskelenecekler.
+        let mut keys = self.mapping.known();
+        keys.extend(
+            found
+                .iter()
+                .filter(|c| c.action == Action::Mask)
+                .filter_map(|c| {
+                    idx.slice(text, c.start..c.end)
+                        .map(|v| (c.label, normalize(c.label, v)))
                 }),
         );
-        let mut found = resolve(found);
-        // Bilinen değerler: oturumun eşlemesi ve bu mesajda bulunanlar.
-        let mut keys = self.mapping.known();
-        keys.extend(found.iter().filter_map(|c| {
-            idx.slice(text, c.start..c.end)
-                .map(|v| (c.label, normalize(c.label, v)))
-        }));
-        found.extend(known::find(text, &keys).into_iter().map(|f| Candidate {
+        // Bilinen değer oturumda zaten maskelenmiştir; yine maskelenir. Bir
+        // adayla aynı aralık o adayın kendisidir (belirsizliği korunur).
+        let known: Vec<_> = known::find(text, &keys)
+            .into_iter()
+            .filter(|f| !found.iter().any(|c| c.start == f.start && c.end == f.end))
+            .collect();
+        found.extend(known.into_iter().map(|f| Candidate {
             start: f.start,
             end: f.end,
             label: f.label,
             score: 1.0,
             origin: Origin::Known,
+            action: Action::Mask,
+            uncertain: false,
         }));
-        let mut kept: Vec<(Candidate, bool)> =
-            resolve(found).into_iter().map(|c| (c, false)).collect();
-        // Kaçış: yer tutucu biçimli metin, kişisel veriyle çakışmıyorsa.
+        let found = resolve(found);
+        let blocked: Vec<Finding> = found
+            .iter()
+            .filter(|c| c.action == Action::Block)
+            .map(Candidate::finding)
+            .collect();
+        if !blocked.is_empty() {
+            let mut findings = blocked;
+            findings.sort_by_key(|f| f.start);
+            return Err(Blocked { findings });
+        }
+        let mut kept: Vec<(Candidate, bool)> = found.into_iter().map(|c| (c, false)).collect();
+        // Kaçış: yer tutucu biçimli metin, maskelenen bir değerle
+        // çakışmıyorsa. `uyar` eylemli değer metinde kaldığı için kaçışı
+        // durdurmaz; yoksa içindeki yer tutucu gerçek değere çevrilebilirdi.
         for f in tag::find(text) {
             let (Some(start), Some(end)) = (idx.char_of_byte(f.start), idx.char_of_byte(f.end))
             else {
                 continue;
             };
-            if kept.iter().all(|(k, _)| end <= k.start || start >= k.end) {
+            if kept
+                .iter()
+                .filter(|(k, _)| k.action == Action::Mask)
+                .all(|(k, _)| end <= k.start || start >= k.end)
+            {
                 let c = Candidate {
                     start,
                     end,
                     label: f.label,
                     score: 1.0,
                     origin: Origin::Given,
+                    action: Action::Mask,
+                    uncertain: false,
                 };
                 kept.push((c, true));
             }
@@ -349,8 +509,13 @@ impl Session {
 
         let mut out = String::with_capacity(text.len());
         let mut replacements = Vec::with_capacity(kept.len());
+        let mut warnings = Vec::new();
         let mut pos = 0;
         for (c, escaped) in kept {
+            if c.action == Action::Warn {
+                warnings.push(c.finding());
+                continue;
+            }
             let (Some(start), Some(end)) = (idx.byte_of_char(c.start), idx.byte_of_char(c.end))
             else {
                 continue;
@@ -365,14 +530,16 @@ impl Session {
                 start: c.start,
                 end: c.end,
                 escaped,
+                uncertain: c.uncertain,
             });
             pos = end;
         }
         out.push_str(&text[pos..]);
-        Masked {
+        Ok(Masked {
             text: out,
             replacements,
-        }
+            warnings,
+        })
     }
 
     /// LLM yanıtındaki yer tutuculara gerçek değerleri koyar; ekleri gerçek
@@ -416,12 +583,15 @@ impl Session {
     }
 }
 
-/// Çakışmayan adaylar. En uzun kalır; eşit uzunlukta verilen span, sonra
-/// oturumun bildiği değer, sonra yapısal tespit; sonra en yüksek skor.
+/// Çakışmayan adaylar. Önce en katı eylem kalır (engelle > maskele > uyar);
+/// sonra en uzun; eşit uzunlukta verilen span, sonra oturumun bildiği
+/// değer, sonra yapısal tespit; sonra en yüksek skor.
 fn resolve(mut found: Vec<Candidate>) -> Vec<Candidate> {
     found.sort_by(|a, b| {
-        (b.end - b.start)
-            .cmp(&(a.end - a.start))
+        b.action
+            .strictness()
+            .cmp(&a.action.strictness())
+            .then((b.end - b.start).cmp(&(a.end - a.start)))
             .then(a.origin.cmp(&b.origin))
             .then(b.score.total_cmp(&a.score))
             .then(a.start.cmp(&b.start))
@@ -479,6 +649,7 @@ fn without_suffix(text: &str, idx: &CodePointIndex, start: usize, end: usize) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::policy::Rule;
 
     fn person(text: &str, name: &str) -> Span {
         let start = text[..text.find(name).unwrap()].chars().count();
@@ -506,9 +677,12 @@ mod tests {
     #[test]
     fn keeps_numbering_across_turns() {
         let mut s = Session::new();
-        assert_eq!(s.mask("Tel 0555 000 00 40").text, "Tel <TELEFON_1>");
         assert_eq!(
-            s.mask("+90 555 000 00 40 ve 0555 000 00 06").text,
+            s.mask("Tel 0555 000 00 40").unwrap().text,
+            "Tel <TELEFON_1>"
+        );
+        assert_eq!(
+            s.mask("+90 555 000 00 40 ve 0555 000 00 06").unwrap().text,
             "<TELEFON_1> ve <TELEFON_2>"
         );
     }
@@ -524,9 +698,11 @@ mod tests {
     #[test]
     fn rejects_bad_spans() {
         let mut s = Session::new();
-        let err = s
-            .mask_with("abc", &[Span::new(Label::Person, 1, 9)])
-            .unwrap_err();
+        let Err(MaskError::InvalidSpan(err)) =
+            s.mask_with("abc", &[Span::new(Label::Person, 1, 9)])
+        else {
+            panic!("aralık reddedilmedi");
+        };
         assert_eq!(err.len, 3);
         assert!(err.to_string().contains("1..9"));
     }
@@ -562,7 +738,9 @@ mod tests {
             .unwrap();
         assert_eq!(m.text, "Ben <KİŞİ_1>, plakam <PLAKA_1>.");
         // Sonraki mesajda span yok: değerler yine maskelenir, ek dışarıda.
-        let m = s.mask("AYŞE DEMİR'in aracı 34abc123, ayşe demir yarın gelir.");
+        let m = s
+            .mask("AYŞE DEMİR'in aracı 34abc123, ayşe demir yarın gelir.")
+            .unwrap();
         assert_eq!(m.text, "<KİŞİ_1>'in aracı <PLAKA_1>, <KİŞİ_1> yarın gelir.");
         assert!(m.replacements.iter().all(|r| !r.escaped));
         let u = s.unmask("<KİŞİ_1>'e <PLAKA_1>'i sorduk.");
@@ -595,10 +773,120 @@ mod tests {
         assert_eq!(m.text, "<KİŞİ_2> aradı.");
     }
 
+    fn policy(rules: &[(Label, Action)]) -> Policy {
+        rules
+            .iter()
+            .fold(Policy::default(), |p, &(l, a)| p.with(l, Rule::new(a)))
+    }
+
+    #[test]
+    fn a_blocked_message_leaves_the_session_untouched() {
+        let mut s = Session::with_policy(policy(&[(Label::Tckn, Action::Block)]));
+        s.mask("Tel 0555 000 00 40").unwrap();
+        let err = s.mask("Tel 0555 000 00 06, TCKN 10000000146").unwrap_err();
+        assert_eq!(err.findings.len(), 1);
+        assert_eq!(err.findings[0].label, Label::Tckn);
+        assert_eq!((err.findings[0].start, err.findings[0].end), (25, 36));
+        assert!(!err.to_string().contains("10000000146"), "{err}");
+        // Engellenen mesajdaki telefon eşlemeye girmedi.
+        assert_eq!(s.mask("0555 000 00 07").unwrap().text, "<TELEFON_2>");
+        // Verilen span da engellenir.
+        let mut s = Session::with_policy(policy(&[(Label::Health, Action::Block)]));
+        let r = s.mask_with("Tanı: grip", &[Span::new(Label::Health, 6, 10)]);
+        assert!(matches!(r, Err(MaskError::Blocked(_))));
+    }
+
+    #[test]
+    fn warned_values_pass_and_allowed_values_are_silent() {
+        let mut s = Session::with_policy(policy(&[
+            (Label::IpAddress, Action::Warn),
+            (Label::Email, Action::Allow),
+        ]));
+        let m = s
+            .mask("IP 203.0.113.7, ali@example.com, tel 0555 000 00 40")
+            .unwrap();
+        assert_eq!(m.text, "IP 203.0.113.7, ali@example.com, tel <TELEFON_1>");
+        assert_eq!(m.warnings.len(), 1);
+        assert_eq!(m.warnings[0].label, Label::IpAddress);
+        assert_eq!((m.warnings[0].start, m.warnings[0].end), (3, 14));
+        assert_eq!(m.replacements.len(), 1);
+        // Uyarılan değer eşlemeye girmez, sonraki mesajda da uyarılır.
+        let m = s.mask("Yine 203.0.113.7").unwrap();
+        assert_eq!(m.text, "Yine 203.0.113.7");
+        assert_eq!(m.warnings.len(), 1);
+    }
+
+    #[test]
+    fn a_warned_span_does_not_stop_escaping() {
+        let mut s = Session::with_policy(policy(&[(Label::Person, Action::Warn)]));
+        s.mask("Tel 0555 000 00 40").unwrap();
+        // Uyarılan span metinde kalır; içindeki yer tutucu yine kaçışa girer.
+        let m = s
+            .mask_with("Not: <TELEFON_1>", &[Span::new(Label::Person, 5, 16)])
+            .unwrap();
+        assert_eq!(m.text, "Not: <TELEFON_2>");
+        assert!(m.replacements[0].escaped);
+        assert_eq!(m.warnings.len(), 1);
+        assert_eq!(s.unmask(&m.text).text, "Not: <TELEFON_1>");
+    }
+
+    #[test]
+    fn the_band_masks_and_marks() {
+        let text = "Sipariş 1234567890 kargoya verildi.";
+        // Bağlamsız VKN 0,5 alır: varsayılan eşikte kesin.
+        let m = Session::new().mask(text).unwrap();
+        assert_eq!(m.text, "Sipariş <VKN_1> kargoya verildi.");
+        assert!(!m.replacements[0].uncertain);
+        // Eşik 0,6: bantta kalır, yine maskelenir.
+        let strict = Rule::new(Action::Mask).with_thresholds(0.6, 0.3).unwrap();
+        let m = Session::with_policy(Policy::new(strict))
+            .mask(text)
+            .unwrap();
+        assert_eq!(m.text, "Sipariş <VKN_1> kargoya verildi.");
+        assert!(m.replacements[0].uncertain);
+        // Bant yoksa atılır.
+        let no_band = Rule::new(Action::Mask).with_thresholds(0.6, 0.6).unwrap();
+        let m = Session::with_policy(Policy::new(no_band))
+            .mask(text)
+            .unwrap();
+        assert_eq!(m.text, text);
+        // Bant engellemeyi tetiklemez.
+        let block = Rule::new(Action::Block).with_thresholds(0.6, 0.3).unwrap();
+        let m = Session::with_policy(Policy::default().with(Label::Vkn, block))
+            .mask(text)
+            .unwrap();
+        assert!(m.replacements[0].uncertain);
+    }
+
+    #[test]
+    fn the_strictest_action_wins() {
+        // Mesajda engelle varsa maskele ve uyar beklemez.
+        let mut s = Session::with_policy(policy(&[
+            (Label::Phone, Action::Warn),
+            (Label::Email, Action::Block),
+        ]));
+        let r = s.mask("tel 0555 000 00 40, ali@example.com");
+        assert_eq!(r.unwrap_err().findings[0].label, Label::Email);
+        // Çakışmada daha kısa ama daha katı aralık kazanır.
+        let mut s = Session::with_policy(policy(&[(Label::Organization, Action::Warn)]));
+        let text = "Ege Koleji Ali Bey";
+        let m = s
+            .mask_with(
+                text,
+                &[
+                    Span::new(Label::Organization, 0, 18),
+                    Span::new(Label::Person, 11, 14),
+                ],
+            )
+            .unwrap();
+        assert_eq!(m.text, "Ege Koleji <KİŞİ_1> Bey");
+        assert!(m.warnings.is_empty());
+    }
+
     #[test]
     fn debug_has_no_values() {
         let mut s = Session::new();
-        s.mask("Tel 0555 000 00 40");
+        s.mask("Tel 0555 000 00 40").unwrap();
         let d = format!("{s:?}");
         assert!(!d.contains("0555"), "{d}");
         assert!(d.contains("values: 1"), "{d}");

@@ -48,6 +48,35 @@ print(s.mask("AYŞE DEMİR'in plakası 34 ABC 123.").text)
 
 Restoration passes 535 of the 539 cases in the restoration set, 99.3% ([report](https://github.com/thebozturk/mahrem/blob/main/reports/restore-v0/README.md)). The set and the engine have the same author, so this is a development number. Details: [masking](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md).
 
+## Policy
+
+```python
+policy = mahrem.Policy(labels={"TCKN": "engelle", "IP_ADDRESS": "uyar"})
+s = mahrem.session(policy=policy)
+masked = s.mask("Sunucu 192.0.2.10, telefon 0555 000 00 40.")
+print(masked.text)
+# Sunucu 192.0.2.10, telefon <TELEFON_1>.
+masked.warnings[0].label  # 'IP_ADDRESS'
+
+try:
+    s.mask("TCKN 10000000146, telefon 0555 000 00 40")
+except mahrem.BlockedError as e:
+    print(e.findings)
+# [Finding(label="TCKN", start=5, end=16, uncertain=False)]
+```
+
+- **Actions** are set per label:
+  - `maskele` (the default): the value gets a placeholder;
+  - `engelle`: `mask` raises `mahrem.BlockedError`. The error lists labels and positions, never values. Nothing is masked and the session is left unchanged;
+  - `uyar`: the value passes and is listed in `masked.warnings`;
+  - `izin`: the value passes silently.
+- **One `engelle` value blocks the whole message.** Entities you pass in follow the policy too.
+- **Rules:** A label maps either to an action or to a rule such as `{"action": "maskele", "threshold": 0.6}`. A threshold not given in the rule is the policy's.
+- **Uncertainty band:** A detection scoring just under the threshold (by default from 0.3 up to 0.5) is masked and marked `uncertain`. The band never blocks.
+- **Default:** The default policy is the `kvkk-varsayılan` preset; `mahrem.session(policy="kvkk-varsayılan")` names it.
+
+Details: [policy](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md#policy).
+
 ## Find personal data
 
 ```python

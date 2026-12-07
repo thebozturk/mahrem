@@ -1,8 +1,16 @@
-from collections.abc import Sequence
-from typing import Literal
+from collections.abc import Mapping, Sequence
+from typing import Literal, TypedDict
 
 __version__: str
 DEFAULT_MIN_SCORE: float
+DEFAULT_UNCERTAIN_FROM: float
+
+Action = Literal["maskele", "engelle", "uyar", "izin"]
+
+class RuleSpec(TypedDict, total=False):
+    action: Action
+    threshold: float
+    uncertain_from: float
 
 class Entity:
     """Bulunan bir varlık. Konumlar Python `str` indeksleridir (bitiş hariç)."""
@@ -33,6 +41,25 @@ class Replacement:
     def end(self) -> int: ...
     @property
     def escaped(self) -> bool: ...
+    @property
+    def uncertain(self) -> bool: ...
+
+class Finding:
+    """Politikanın engellediği ya da uyardığı bir değer. Gerçek değeri içermez."""
+
+    @property
+    def label(self) -> str: ...
+    @property
+    def start(self) -> int: ...
+    @property
+    def end(self) -> int: ...
+    @property
+    def uncertain(self) -> bool: ...
+
+class BlockedError(Exception):
+    """Politika mesajı engelledi. Oturum değişmedi."""
+
+    findings: list[Finding]
 
 class Masked:
     """Maskelenmiş metin. `str()` LLM'e gidecek metni verir."""
@@ -41,6 +68,37 @@ class Masked:
     def text(self) -> str: ...
     @property
     def replacements(self) -> list[Replacement]: ...
+    @property
+    def warnings(self) -> list[Finding]: ...
+
+class Rule:
+    """Bir etiketin kuralı: eylem, eşik ve belirsizlik bandının alt sınırı."""
+
+    @property
+    def action(self) -> Action: ...
+    @property
+    def threshold(self) -> float: ...
+    @property
+    def uncertain_from(self) -> float: ...
+
+class Policy:
+    """Politika: etiket başına eylem, eşik ve belirsizlik bandı."""
+
+    def __init__(
+        self,
+        default: Action = "maskele",
+        *,
+        threshold: float = 0.5,
+        uncertain_from: float = 0.3,
+        labels: Mapping[str, Action | RuleSpec] | None = None,
+    ) -> None: ...
+    @staticmethod
+    def preset(name: str) -> Policy: ...
+    def rule(self, label: str) -> Rule: ...
+    @property
+    def default(self) -> Rule: ...
+    @property
+    def labels(self) -> dict[str, Rule]: ...
 
 class TagMatch:
     """Yanıtta bulunan bir yer tutucu. Gerçek değeri içermez."""
@@ -73,14 +131,19 @@ class Unmasked:
 class Session:
     """Bir sohbetin maskeleme oturumu. Eşleme yalnızca bellekte durur."""
 
-    def __init__(self, *, min_score: float = 0.5) -> None: ...
+    def __init__(self, *, policy: Policy | str | None = None) -> None: ...
     @property
-    def min_score(self) -> float: ...
+    def policy(self) -> Policy: ...
     def mask(self, text: str, entities: Sequence[tuple[int, int, str]] | None = None) -> Masked: ...
     def unmask(self, text: str) -> Unmasked: ...
 
-def session(*, min_score: float = 0.5) -> Session: ...
-def mask(text: str, entities: Sequence[tuple[int, int, str]] | None = None) -> Masked: ...
+def session(*, policy: Policy | str | None = None) -> Session: ...
+def mask(
+    text: str,
+    entities: Sequence[tuple[int, int, str]] | None = None,
+    *,
+    policy: Policy | str | None = None,
+) -> Masked: ...
 def analyze(text: str, min_score: float = 0.5) -> list[Entity]: ...
 def is_valid_tckn(s: str) -> bool: ...
 def is_valid_ykn(s: str) -> bool: ...
