@@ -13,6 +13,8 @@ use mahrem_dataset::{Domain, HardCase};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
+use crate::inputs::Inputs;
+
 /// Sistem prompt'u.
 pub const SYSTEM_PROMPT: &str = include_str!("../prompts/system.txt");
 /// Senaryolar.
@@ -93,7 +95,7 @@ pub struct DocSpec {
 }
 
 /// Metin türlerinin ağırlıkları (binde), kompozisyon aralıklarının ortası.
-const DOMAINS: &[(Domain, u64)] = &[
+pub(crate) const DOMAINS: &[(Domain, u64)] = &[
     (Domain::CustomerSupport, 300),
     (Domain::Chat, 200),
     (Domain::Email, 150),
@@ -110,8 +112,13 @@ const BUCKETS: &[(u64, u64, u64)] = &[(0, 0, 20), (1, 1, 20), (2, 3, 30), (4, 5,
 /// Zor durum içeren belge oranı (yüzde, varlık içeren belgeler arasında).
 const HARD_CASE_PERCENT: u64 = 25;
 
-fn weight(label: Label, domain: Domain) -> u64 {
+fn weight(label: Label, domain: Domain, overrides: &BTreeMap<Label, u64>) -> u64 {
     use Label as L;
+    if domain != Domain::Log
+        && let Some(&w) = overrides.get(&label)
+    {
+        return w;
+    }
     if domain == Domain::Log {
         return match label {
             L::IpAddress => 8,
@@ -163,12 +170,14 @@ fn required_labels(case: HardCase) -> Option<&'static [Label]> {
     }
 }
 
-/// Tohumdan belge planı.
+/// Tohumdan belge planı. Girdiler gömülü olanlarsa (`Inputs::embedded`)
+/// altın setin planıdır.
 #[must_use]
-pub fn plan(seed: u64, scenarios: &Scenarios) -> DocSpec {
+pub fn plan(seed: u64, inputs: &Inputs) -> DocSpec {
     let mut rng = Rng::new(seed);
     let domain = weighted(&mut rng, DOMAINS);
-    let n_scenarios = scenarios
+    let n_scenarios = inputs
+        .scenarios
         .domains
         .get(&domain)
         .map_or(1, |d| d.scenarios.len());
@@ -184,7 +193,7 @@ pub fn plan(seed: u64, scenarios: &Scenarios) -> DocSpec {
     let count = rng.range(bucket.0, bucket.1);
     let label_weights: Vec<(Label, u64)> = Label::ALL
         .iter()
-        .map(|&l| (l, weight(l, domain)))
+        .map(|&l| (l, weight(l, domain, &inputs.weights)))
         .filter(|&(_, w)| w > 0)
         .collect();
     let mut labels: Vec<Label> = (0..count)
@@ -229,7 +238,14 @@ pub fn plan(seed: u64, scenarios: &Scenarios) -> DocSpec {
             Label::Age => has_child_person,
             _ => false,
         };
-        let preset = special_category(label, &mut rng);
+        // Değer listesi verilen özel nitelikli etikette çekirdeğin listesi kullanılmaz.
+        let preset = if label.is_special_category()
+            && let Some(v) = inputs.values.pick(label, &mut rng)
+        {
+            Some(v)
+        } else {
+            special_category(label, &mut rng)
+        };
         entities.push(Entity {
             label,
             key,
@@ -274,7 +290,7 @@ mod tests {
 
     #[test]
     fn plans_are_deterministic_and_consistent() {
-        let s = Scenarios::embedded();
+        let s = Inputs::embedded();
         for seed in 0..2000 {
             let p = plan(seed, &s);
             assert_eq!(p, plan(seed, &s));
@@ -292,11 +308,36 @@ mod tests {
         }
     }
 
+    /// Eğitim girdileri: ağırlık verilen etiket baskın, özel nitelikli değerler
+    /// yalnızca verilen listeden gelir.
+    #[test]
+    fn inputs_override_weights_and_values() {
+        let mut inputs = Inputs::embedded();
+        inputs.weights.insert(Label::Health, 1000);
+        inputs
+            .values
+            .labels
+            .insert(Label::Health, vec!["kansızlık".into(), "gut".into()]);
+        let (mut health, mut total) = (0, 0);
+        for seed in 0..500 {
+            let p = plan(seed, &inputs);
+            for e in &p.entities {
+                total += 1;
+                if e.label == Label::Health {
+                    health += 1;
+                    let v = e.preset.as_deref().unwrap();
+                    assert!(["kansızlık", "gut"].contains(&v), "{v}");
+                }
+            }
+        }
+        assert!(health * 2 > total, "{health}/{total}");
+    }
+
     /// Planlanan dağılım (her şey kabul edilse) bir bölümün hedeflerini
     /// tutturmalı: 650 plan ≈ ret ve bölmeden sonra 500 belge.
     #[test]
     fn planned_distribution_meets_composition() {
-        let s = Scenarios::embedded();
+        let s = Inputs::embedded();
         let records: Vec<GoldRecord> = (0..650u64)
             .map(|seed| {
                 let p = plan(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15), &s);

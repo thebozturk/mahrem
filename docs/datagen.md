@@ -57,6 +57,43 @@ mahrem-datagen run deneme.toml --out runs/deneme
 - İlerleme logları saniyedeki token sayısını gösterir.
 - Köken kaydına (`run.json`) planın tohumu değil, yalnızca SHA-256 özeti (`seed_sha256`) yazılır.
 
+## Eğitim verisi girdileri
+
+Altın set gömülü senaryolarla, gömülü etiket ağırlıklarıyla ve çekirdeğin değer listeleriyle üretilir. Eğitim verisi altın setten ayrı olmalıdır ([0018](decisions/0018-model-karari-gliner2.5-ince-ayar.md)): kendi senaryoları ve altın setin listeleriyle örtüşmeyen değerleri olur. Bunlar `[job]` tablosunda dosya yolu olarak verilir; yollar plan dosyasına göre çözülür:
+
+```toml
+[job]
+# … uç, model, sürüm
+scenarios = "senaryolar.toml"   # prompts/scenarios.toml ile aynı biçim; her metin türü dolu
+weights = "agirliklar.toml"     # Log dışındaki metin türlerinde etiket ağırlıkları
+values = "degerler.toml"        # değer listeleri
+```
+
+```toml
+# agirliklar.toml: verilmeyen etiket gömülü ağırlığını korur
+[weights]
+ORGANIZATION = 8
+HEALTH = 6
+```
+
+```toml
+# degerler.toml
+[labels]                        # özel nitelikli etiketler ve ORGANIZATION; tam değerler
+HEALTH = ["kansızlık", "gut"]
+ORGANIZATION = ["Örnek Kooperatifi"]
+
+[names]                         # üçü birlikte verilir
+female = ["Nehir"]
+male = ["Kuzey"]
+surnames = ["Yamaç"]
+```
+
+- **Listesi verilen etikette çekirdeğin listesi hiç kullanılmaz.** Başka etiket için liste verilirse hata verir; sessizce yok sayılmaz.
+- **Liste verilmeyenler:** adres ve yapısal numaralar çekirdeğin üreticileriyle kalır. Belirsiz ad zor durumu (`ambiguous_name`) de çekirdeğin listesinden gelir.
+- **Kişi adlı yer zor durumu:** kurum listesi verildiyse kurumda uygulanmaz. Kişi adı taşıyan kurumlar listede yer almalıdır.
+- **Köken kaydı:** dosyaların SHA-256 özeti `run.json`'a `inputs` olarak girer. Dosya verilmezse plan, değerler ve rastgele sayı akışı altın setteki gibidir.
+- **Tekilleştirme:** eğitim verisi `build --against` ile altın setin iki bölümüne ve zor örneklere karşı tekilleştirilir; `--against` birden çok kez verilebilir.
+
 ## Tohumlar
 
 Denemede tohum serbest bir metindir. Altın sette ise plan tohumu ve bölme tohumu, kapalı bölüm açılana kadar gizlidir: plan tohumunu bilen, açık kodla kapalı bölümü yeniden üretebilir ([kompozisyon](gold-set/composition.md#seeds), [0014](decisions/0014-tohumlarin-gizliligi.md)).

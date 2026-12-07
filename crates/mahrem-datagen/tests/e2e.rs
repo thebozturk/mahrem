@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use mahrem_datagen::assemble::{BuildOptions, build, load_jsonl, load_run};
 use mahrem_datagen::blind::blind;
+use mahrem_datagen::inputs::Inputs;
 use mahrem_datagen::job::Job;
 use mahrem_datagen::stage::GenStage;
 use mahrem_dataset::{GoldSet, Source, digest};
@@ -97,7 +98,7 @@ async fn generate_build_and_blind() {
     .unwrap();
     let job: Job = plan.job().unwrap();
     let provenance = job.provenance();
-    let stage = GenStage::new(job, plan.concurrency).unwrap();
+    let stage = GenStage::new(job, plan.concurrency, Inputs::embedded()).unwrap();
     let run_dir = dir.join("run");
     let summary = Runner::new(plan, &run_dir)
         .provenance(provenance)

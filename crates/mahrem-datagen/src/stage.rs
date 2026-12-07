@@ -11,9 +11,10 @@ use crate::check::{foreign_script, leak};
 use crate::doc::{RecordMeta, record};
 use crate::fill::{FillContext, fill};
 use crate::hard;
+use crate::inputs::{Inputs, Values};
 use crate::job::Job;
 use crate::prompt::messages;
-use crate::spec::{DocSpec, Scenarios, plan};
+use crate::spec::{DocSpec, plan};
 use crate::template::{clean, parse};
 
 /// LLM çıktısından kayda: ayrıştır, denetle, doldur, dönüştür, doğrula.
@@ -27,6 +28,7 @@ pub fn build_record(
     raw: &str,
     seed: u64,
     generator: Option<&str>,
+    values: &Values,
 ) -> Result<GoldRecord, String> {
     let text = clean(raw);
     if text.chars().count() < 20 {
@@ -44,6 +46,7 @@ pub fn build_record(
     let fc = FillContext {
         domain: spec.domain,
         hard_case: spec.hard_case,
+        values,
     };
     let mut segs = fill(&spec.entities, &pieces, fc, &mut rng)?;
     if let Some(case) = spec.hard_case {
@@ -66,16 +69,17 @@ pub fn build_record(
 pub struct GenStage {
     client: Client,
     job: Job,
-    scenarios: Scenarios,
+    inputs: Inputs,
 }
 
 impl GenStage {
-    /// Aşamayı kurar.
+    /// Aşamayı kurar. `inputs`: senaryolar, ağırlıklar ve değerler; altın set
+    /// için `Inputs::embedded()`.
     ///
     /// # Errors
     ///
     /// Uç adresi geçersiz ya da yerel değilse (`allow_remote` kapalıyken).
-    pub fn new(job: Job, concurrency: usize) -> crate::Result<Self> {
+    pub fn new(job: Job, concurrency: usize, inputs: Inputs) -> crate::Result<Self> {
         let mut config = ClientConfig::local(job.endpoint.clone());
         config.allow_remote = job.allow_remote;
         config.timeout = Duration::from_secs(job.timeout_secs);
@@ -83,7 +87,7 @@ impl GenStage {
         Ok(GenStage {
             client: Client::new(config)?,
             job,
-            scenarios: Scenarios::embedded(),
+            inputs,
         })
     }
 }
@@ -101,12 +105,15 @@ impl Stage for GenStage {
     type Output = GoldRecord;
 
     async fn run(&self, item: &Item, attempt: u32) -> Result<GoldRecord, StageError> {
-        let spec = plan(item.seed, &self.scenarios);
+        let spec = plan(item.seed, &self.inputs);
         let attempt_seed = item.seed ^ u64::from(attempt).rotate_left(32);
-        let mut req = ChatRequest::new(self.job.model.clone(), messages(&spec, &self.scenarios))
-            .temperature(self.job.temperature)
-            .max_tokens(self.job.max_tokens)
-            .seed(attempt_seed);
+        let mut req = ChatRequest::new(
+            self.job.model.clone(),
+            messages(&spec, &self.inputs.scenarios),
+        )
+        .temperature(self.job.temperature)
+        .max_tokens(self.job.max_tokens)
+        .seed(attempt_seed);
         if let Some(p) = self.job.top_p {
             req = req.top_p(p);
         }
@@ -120,6 +127,7 @@ impl Stage for GenStage {
             &resp.content,
             attempt_seed.rotate_left(17),
             Some(&self.job.model),
+            &self.inputs.values,
         )
         .map_err(StageError::reject)
     }
