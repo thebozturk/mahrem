@@ -31,3 +31,13 @@
 {"text": "Kargo takip kodum TK000111222, sipariş 1000234, ehliyet belge no A000001", "expected": []}
 {"text": "İstek 123e4567-e89b-12d3-a456-426614174000 tamamlandı", "expected": []}
 {"text": "Sn. Ayşe Kaya, AB12345678 numaralı siparişiniz", "expected": []}
+{"text": "token=sk-example-0000000000000000 ip=198.51.100.23", "expected": [{"label": "SECRET", "start": 6, "end": 33, "text": "sk-example-0000000000000000", "source": "api-key"}, {"label": "IP_ADDRESS", "start": 37, "end": 50, "text": "198.51.100.23", "source": "ipv4"}]}
+{"text": "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJleGFtcGxlIn0.c2lnbmF0dXJl", "expected": [{"label": "SECRET", "start": 22, "end": 79, "text": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJleGFtcGxlIn0.c2lnbmF0dXJl", "source": "jwt"}]}
+{"text": "aws_access_key_id = AKIAIOSFODNN7EXAMPLE", "expected": [{"label": "SECRET", "start": 20, "end": 40, "text": "AKIAIOSFODNN7EXAMPLE", "source": "api-key"}]}
+{"text": "Anahtar:\n-----BEGIN PRIVATE KEY-----\nMIIEXAMPLEONLY0000\n-----END PRIVATE KEY-----\nKimseyle paylaşmayın.", "expected": [{"label": "SECRET", "start": 9, "end": 81, "text": "-----BEGIN PRIVATE KEY-----\nMIIEXAMPLEONLY0000\n-----END PRIVATE KEY-----", "source": "private-key"}]}
+{"text": "parolam: Ornek.1234, doğrulama kodunuz 482913.", "expected": [{"label": "SECRET", "start": 9, "end": 19, "text": "Ornek.1234", "source": "password"}, {"label": "SECRET", "start": 39, "end": 45, "text": "482913", "source": "one-time-code"}]}
+{"text": "Kartın son kullanma tarihi 12/29, CVV 123, PIN'im 4821'dir.", "expected": [{"label": "SECRET", "start": 38, "end": 41, "text": "123", "source": "cvv"}, {"label": "SECRET", "start": 50, "end": 54, "text": "4821", "source": "pin"}]}
+{"text": "{\"user\": \"ayse\", \"password\": \"Ornek*01\", \"api_key\": \"EXAMPLE0000key\"}", "expected": [{"label": "SECRET", "start": 30, "end": 38, "text": "Ornek*01", "source": "secret-field"}, {"label": "SECRET", "start": 53, "end": 67, "text": "EXAMPLE0000key", "source": "secret-field"}]}
+{"text": "şifremi unuttum, posta kodu 34000, şifremi 2024'te değiştirdim", "expected": []}
+{"text": "commit 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b, istek 123e4567-e89b-12d3-a456-426614174000", "expected": []}
+{"text": "password=${DB_PASSWORD} token: null", "expected": []}

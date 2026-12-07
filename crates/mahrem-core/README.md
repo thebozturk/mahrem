@@ -84,6 +84,10 @@ assert_eq!(found[1].label, Label::Phone);
   - licence plates, passport numbers, IP and MAC addresses, and device serial numbers, IMEI included;
   - serial numbers are found only next to a context word;
   - measured so far on the open part only ([report](https://github.com/thebozturk/mahrem/blob/main/reports/gold-v0-patterns/README.md)).
+- **Secrets** (`SECRET`):
+  - API keys with a provider prefix (`sk-`, `ghp_`, `AKIA` …), JWTs and private key blocks, without context;
+  - passwords, one-time codes, PINs and CVVs only next to a context word (*parolam*, *doğrulama kodu*, *CVV*), and values in fields such as `token=` or `"password":`;
+  - measured so far on the open part only ([report](https://github.com/thebozturk/mahrem/blob/main/reports/gold-v0-secrets/README.md)).
 - **Offsets** are Unicode code points, end-exclusive.
 
 Details: [detection](https://github.com/thebozturk/mahrem/blob/main/docs/detection.md).

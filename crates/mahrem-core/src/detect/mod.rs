@@ -1,5 +1,6 @@
 //! Yapısal tanıyıcılar: TCKN/YKN, VKN, IBAN, kart, telefon ve e-posta; kalıba
-//! dayalı olarak plaka, pasaport, IP, MAC ve cihaz seri numarası (IMEI dahil).
+//! dayalı olarak plaka, pasaport, IP, MAC ve cihaz seri numarası (IMEI dahil);
+//! gizli bilgiler (API anahtarı, JWT, özel anahtar, parola ve kodlar).
 //!
 //! Metin bir kez taranır. Rakam grupları izinli ayraçlarla (boşluk, tire,
 //! nokta, eğik çizgi, parantez, tek satır sonu) birleşerek aday dizi olur;
@@ -9,9 +10,12 @@
 //! beş yüz otuz iki …") rakama çevrilip aynı denetimlerden geçer. Ağ
 //! adresleri boşluksuz parçalar olarak, plaka, pasaport ve seri numarası
 //! harf-rakam kalıplarıyla aranır; seri numarası yalnızca bağlamla bulunur.
+//! Gizli bilgiler sağlayıcı öneki, JWT ya da özel anahtar biçimiyle, parola
+//! ve kodlar bağlamla bulunur.
 //! Gerekçe: `docs/decisions/0011-yapisal-tarayici.md`,
 //! `docs/decisions/0017-vkn-ve-yaziyla-numaralar.md`,
-//! `docs/decisions/0027-kaliba-dayali-taniyicilar.md`.
+//! `docs/decisions/0027-kaliba-dayali-taniyicilar.md`,
+//! `docs/decisions/0031-gizli-bilgiler.md`.
 //!
 //! Konumlar giriş metni üzerinde Unicode code point cinsinden, bitiş
 //! hariçtir (Python `str` indeksleriyle aynı).
@@ -30,6 +34,7 @@ mod context;
 mod email;
 mod network;
 mod numbers;
+mod secrets;
 mod spelled;
 
 use crate::Label;
@@ -99,6 +104,7 @@ pub fn analyze_with(text: &str, min_score: f32) -> Vec<Entity> {
     found.extend(spelled::scan(&chars));
     found.extend(network::scan(&chars));
     found.extend(codes::scan(&chars));
+    found.extend(secrets::scan(&chars));
     found.retain(|c| c.entity.score >= min_score);
     resolve(found)
 }

@@ -1,4 +1,4 @@
-//! Yapısal ve kalıba dayalı tanıyıcılar zor örnekler setine karşı: yazıyla
+//! Yapısal, kalıba dayalı ve gizli bilgi tanıyıcıları zor örnekler setine karşı: yazıyla
 //! yazılmışlar dahil `analyze`'ın etiketlerindeki bütün span'ler aynı konumla
 //! bulunur; etiketsiz numara ve kodlarda yanlış alarm olmaz.
 
@@ -21,6 +21,7 @@ const DETECTED: &[Label] = &[
     Label::SerialNumber,
     Label::IpAddress,
     Label::MacAddress,
+    Label::Secret,
 ];
 
 #[test]

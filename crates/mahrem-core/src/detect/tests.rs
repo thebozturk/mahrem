@@ -268,11 +268,17 @@ fn no_false_alarms() {
         "Hasta protokol no: 2026/00042",
         "Sürüm 10.100.200.150 yayında.",
         "Bütçe 1.250.000.000.000 TL.",
-        "doğrulama kodu: 599469.\n2024-05-20 10:00 gönderildi",
         "Saat 14:30'da, 3 kişi, 25 TL.",
     ] {
         assert!(found(text).is_empty(), "{text:?}: {:?}", found(text));
     }
+    // Kod bir sayı olarak bulunmaz; gizli bilgi olarak bulunur, alttaki tarih
+    // ona katılmaz.
+    one(
+        "doğrulama kodu: 599469.\n2024-05-20 10:00 gönderildi",
+        "SECRET",
+        "599469",
+    );
 }
 
 #[test]
@@ -291,10 +297,13 @@ fn imei_needs_luhn_and_context_or_a_common_prefix() {
 }
 
 #[test]
-fn logs_yield_only_the_address() {
+fn logs_yield_only_the_values() {
     assert_eq!(
         found("2026-11-18T10:22:01Z WARN ip=198.51.100.23 token=sk-example-0000000000000000"),
-        vec![("IP_ADDRESS", "198.51.100.23".to_owned())]
+        vec![
+            ("IP_ADDRESS", "198.51.100.23".to_owned()),
+            ("SECRET", "sk-example-0000000000000000".to_owned())
+        ]
     );
     assert_eq!(
         found("IP: 198.51.100.50\n2024-10-27 10:03:15 giriş"),
