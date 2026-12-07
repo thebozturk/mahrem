@@ -1,6 +1,6 @@
 # 0019: Yer tutucu biçimi `<AD_n>`; numara etiket başına, aynı değer aynı numara
 
-Durum: kabul edildi
+Durum: kabul edildi; karşılaştırma anahtarını [0026](0026-oturum-bildigi-degerleri-arar.md) genişletti
 Tarih: 2026-12-07
 
 ## Bağlam

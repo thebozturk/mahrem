@@ -63,11 +63,49 @@ impl Mapping {
     pub(crate) fn len(&self) -> usize {
         self.entries.len()
     }
+
+    /// Oturumun bildiği değerler: etiket ve karşılaştırma anahtarı, etiket ve
+    /// numara sırasıyla. Kaçış girdileri (yer tutucu biçimli metin) dahil değil.
+    pub(crate) fn known(&self) -> Vec<(Label, String)> {
+        let mut known: Vec<(Label, u32, &str)> = self
+            .keys
+            .iter()
+            .filter(|(k, _)| !k.literal)
+            .map(|(k, &n)| (k.label, n, k.norm.as_str()))
+            .collect();
+        known.sort_unstable();
+        known
+            .into_iter()
+            .map(|(label, _, norm)| (label, norm.to_owned()))
+            .collect()
+    }
+}
+
+/// Harf ve rakamlarıyla karşılaştırılan kimlik ve kayıt numaraları
+/// (karar 0026): ayraç ve büyük/küçük harf farkı yok sayılır.
+const ALPHANUMERIC_IDS: &[Label] = &[
+    Label::SgkNumber,
+    Label::Mersis,
+    Label::AccountId,
+    Label::Passport,
+    Label::DriverLicense,
+    Label::SerialNumber,
+    Label::LicensePlate,
+];
+
+/// Anahtarı harf ve rakamlardan oluşan (ayraçsız) numara etiketi mi? Yazıyla
+/// yazılmış numaralarda anahtar yine metindir.
+pub(crate) fn is_identifier(label: Label) -> bool {
+    matches!(
+        label,
+        Label::Tckn | Label::Ykn | Label::Vkn | Label::CardNumber | Label::Phone | Label::Iban
+    ) || ALPHANUMERIC_IDS.contains(&label)
 }
 
 /// Aynı değeri farklı yazımlarda tanıyan biçim. Gerekçe:
-/// `docs/decisions/0019-etiket-bicimi-ve-numaralandirma.md`.
-fn normalize(label: Label, value: &str) -> String {
+/// `docs/decisions/0019-etiket-bicimi-ve-numaralandirma.md`,
+/// `docs/decisions/0026-oturum-bildigi-degerleri-arar.md`.
+pub(crate) fn normalize(label: Label, value: &str) -> String {
     let digits: String = value.chars().filter(char::is_ascii_digit).collect();
     let letters = value.chars().filter(|c| c.is_alphabetic()).count();
     match label {
@@ -82,6 +120,15 @@ fn normalize(label: Label, value: &str) -> String {
                 digits
             }
         }
+        // Numaralardaki harfler Latin harfidir; `i`, `ı`, `İ` ve `I` aynı sayılır.
+        l if ALPHANUMERIC_IDS.contains(&l) => value
+            .chars()
+            .filter(|c| c.is_alphanumeric())
+            .flat_map(|c| match c {
+                'i' | 'ı' | 'İ' => vec!['I'],
+                c => c.to_uppercase().collect(),
+            })
+            .collect(),
         Label::Iban if letters <= 2 => value
             .chars()
             .filter(char::is_ascii_alphanumeric)
@@ -131,6 +178,46 @@ mod tests {
             Some("0555 000 00 40")
         );
         assert_eq!(m.len(), 6);
+    }
+
+    #[test]
+    fn identifiers_compare_by_letters_and_digits() {
+        let mut m = Mapping::default();
+        assert_eq!(m.assign(Label::LicensePlate, "34 ABC 123", false), 1);
+        assert_eq!(m.assign(Label::LicensePlate, "34abc123", false), 1);
+        assert_eq!(m.assign(Label::LicensePlate, "34-ABC-124", false), 2);
+        assert_eq!(m.assign(Label::AccountId, "123-456-789", false), 1);
+        assert_eq!(m.assign(Label::AccountId, "123 456 789", false), 1);
+        assert_eq!(m.assign(Label::Passport, "u 1234 5678", false), 1);
+        assert_eq!(m.assign(Label::Passport, "U12345678", false), 1);
+        assert_eq!(m.assign(Label::SerialNumber, "SN-ix40", false), 1);
+        assert_eq!(m.assign(Label::SerialNumber, "SNIX40", false), 1);
+        // Tarih ve IP metin olarak kalır: rakamlara indirilince ayrı değerler birleşir.
+        assert_ne!(
+            m.assign(Label::Date, "1.2.2024", false),
+            m.assign(Label::Date, "12.2024", false)
+        );
+        assert_ne!(
+            m.assign(Label::IpAddress, "10.0.0.1", false),
+            m.assign(Label::IpAddress, "100.0.1", false)
+        );
+    }
+
+    #[test]
+    fn known_values_are_sorted_and_skip_literals() {
+        let mut m = Mapping::default();
+        m.assign(Label::Person, "Mehmet", false);
+        m.assign(Label::Phone, "0555 000 00 40", false);
+        m.assign(Label::Person, "<KİŞİ_1>", true);
+        m.assign(Label::Person, "AYŞE", false);
+        assert_eq!(
+            m.known(),
+            [
+                (Label::Phone, "5550000040".to_owned()),
+                (Label::Person, "mehmet".to_owned()),
+                (Label::Person, "ayşe".to_owned()),
+            ]
+        );
     }
 
     #[test]

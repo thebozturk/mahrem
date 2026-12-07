@@ -50,10 +50,28 @@ The same value gets the same placeholder for the whole session, even when it is 
 | TCKN, YKN, VKN, card | the digits are equal |
 | Phone | the digits are equal after a leading `90` or `0` (`0555 000 00 40` = `+90 555 000 00 40`) |
 | IBAN | letters and digits are equal, ignoring case and spaces |
+| SGK, MERSİS, account, passport, driver's licence and serial numbers, plates | letters and digits are equal, ignoring case and separators (`34 ABC 123` = `34abc123`) |
 | E-mail | equal ignoring case, including `İ`/`I`/`ı` |
 | Everything else | equal in Turkish lower case, with runs of spaces collapsed (`AYŞE` = `Ayşe`; `Ayse` ≠ `Ayşe`) |
 
-Restoration writes the spelling seen first. Numbers written in words are compared as text. Rationale: [decision 0019](decisions/0019-etiket-bicimi-ve-numaralandirma.md) (in Turkish).
+Restoration writes the spelling seen first. Numbers written in words are compared as text. Dates and IP addresses are compared as text too: reduced to digits, different values would merge (`1.2.2024`, `12.2024`). Rationale: decisions [0019](decisions/0019-etiket-bicimi-ve-numaralandirma.md) and [0026](decisions/0026-oturum-bildigi-degerleri-arar.md) (in Turkish).
+
+## Values the session already knows
+
+Once a value is masked, the session looks for it in every later message, and in the rest of the same message, even where no detector or entity marks it. If NER finds a name in one message and misses it in the next, the name is masked anyway, with the same placeholder:
+
+```python
+s = mahrem.session()
+s.mask("Ben Ayşe Demir.", [(4, 14, "PERSON")]).text  # "Ben <KİŞİ_1>."
+s.mask("AYŞE DEMİR'in dosyası hazır.").text  # "<KİŞİ_1>'in dosyası hazır."
+```
+
+- Values are compared with the keys in the table above. Numbers are found in any spacing (`123-456-789` = `123 456 789`, `+90 (555) 000-00-40`), as whole groups: a known number is not found inside a longer one.
+- Other values are found in any case and only as whole words: a known `Ali` is found in `ALİ'ye` and `ali de`, not in `Alişan` or `kalite`. The suffix stays outside.
+- Ages are never searched for (`35` is also a price or a count), nor are text values shorter than 3 characters or numbers shorter than 5.
+- Where a match overlaps another, the longer one wins; for equal lengths a given entity comes first, then a known value, then a structural detection.
+
+**Known cost:** a name that is also a word is masked as the word too. If `Umut` was masked as a person, `umut hep var` (*there is always hope*) becomes `<KİŞİ_1> hep var`. Privacy comes first; the cost is answer quality, not a leak. Rationale: [decision 0026](decisions/0026-oturum-bildigi-degerleri-arar.md) (in Turkish).
 
 ## Suffixes
 

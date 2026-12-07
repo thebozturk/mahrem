@@ -259,6 +259,7 @@ impl Session {
     /// Metni maskeler. `entities`: yapısal tanıyıcıların bulmadığı değerler,
     /// `(start, end, label)` olarak; konumlar Python `str` indeksleri, `label`
     /// etiket kimliği (`PERSON`). Aralıktaki ek (`Ahmet'in`) dışarıda kalır.
+    /// Oturumun daha önce maskelediği değerler aralık verilmeden de maskelenir.
     #[pyo3(signature = (text, entities = None))]
     fn mask(&self, text: &str, entities: Option<Vec<(usize, usize, String)>>) -> PyResult<Masked> {
         let mut spans = Vec::new();
