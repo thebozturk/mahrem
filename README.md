@@ -125,7 +125,7 @@ Mahrem moves forward by **measurement gates, not dates**: a phase starts only wh
 | Phase | Focus | Exit gate |
 | --- | --- | --- |
 | **Preparation** *(current)* | Gold set, labeling workflow, batch harness, evaluating existing models | Model decision |
-| v0.1 | Structural recognizers, Python package, benchmark CLI | Structural recall ≥ 99% |
+| v0.1 *(released, 0.1.0)* | Structural recognizers, Python package, benchmark CLI | Structural recall ≥ 99% *(met: 99.5%)* |
 | v0.5 | Turkish NER, masking operators, suffix-aware restoration | Leak-free documents ≥ 80%, restoration ≥ 99% |
 | v1.0 | Gateway, LiteLLM adapter, vault access control, KVKK Art. 6 layer | Leak-free documents ≥ 90% (≥ 99% for high-risk data), real-data evaluation, legal review |
 
@@ -133,7 +133,7 @@ The full plan, including candidates after v1.0, is in [ROADMAP.md](ROADMAP.md).
 
 ### What works today
 
-Structural detection of TCKN/YKN, VKN, IBAN, card numbers, phone numbers and e-mail addresses, including spaced, hyphenated and line-broken numbers and written-out e-mail addresses ([details](docs/detection.md)):
+Structural detection of TCKN/YKN, VKN, IBAN, card numbers, phone numbers and e-mail addresses, including spaced, hyphenated, dotted and line-broken numbers, numbers written in words and written-out e-mail addresses ([details](docs/detection.md)):
 
 ```python
 import mahrem

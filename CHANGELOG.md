@@ -2,7 +2,9 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/). Before 1.0, minor versions may change the API. Deprecations are announced in a release before the removal.
 
-## [Unreleased]
+## [0.1.0]
+
+Gate 1 is reached: on the closed part of gold set v0, structural protection is 99.5%, and the leak baseline is published ([report](reports/gold-v0-structural-2/README.md)).
 
 ### Added
 
@@ -13,6 +15,7 @@ All notable changes are listed here. Versions follow [semantic versioning](https
 
 - A VKN without a context word scores 0.5 instead of 0.4, so the default threshold finds it ([decision 0017](docs/decisions/0017-vkn-ve-yaziyla-numaralar.md)).
 - `analyze` no longer reads a stretch that starts with a date (`2024-05-01 01:00`) as a number. A number no longer starts inside a dot-joined chain, such as the last part of an IP address, or runs on after a dot and a line break.
+- `fake::email` generates addresses at `example.com` only; addresses derived from a name could belong to someone at a real provider ([decision 0016](docs/decisions/0016-sahte-eposta-example-com.md)).
 
 ## [0.0.1]
 
