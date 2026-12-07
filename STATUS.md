@@ -10,9 +10,11 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
-- İlk açık rapor: [yapısal tanıyıcılar altın set v0'da](reports/gold-v0-structural/README.md). Yapısal kapsamda korunma açıkta %94,4, kapalıda %93,8; **Kapı 1 (%99) geçilmedi**. Yalnızca yapısal tanıyıcıyla bütün etiketlerde sızıntısız belge oranı %9,8 ve %7,2 (baz çizgisi)
-  - Kaçanlar (açık bölüm): bağlamsız VKN (13, skor 0,4 eşiğin altında), noktayla gruplanmış numara (6), yazıyla yazılmış numara (5), kısmen kaplanan e-posta ve telefon (4)
-  - Yanlış etiket: 5 ile başlayan 10 haneli numara telefon sanılıyor (12), telefon eşleşmesi satır sonunu aşıp tarihe taşıyor (6)
+- Yapısal tanıyıcılar ilk açık raporun kaçırdıklarına göre düzeltildi ([karar 0017](docs/decisions/0017-vkn-ve-yaziyla-numaralar.md)). [İkinci rapor](reports/gold-v0-structural-2/README.md): yapısal korunma kapalı bölümde %93,8 → **%99,5**, açıkta %100. **Kapı 1'in iki ölçütü de sağlandı** (yapısal recall %99, sızıntı baz çizgisi yayımlandı)
+  - Yeni: yazıyla yazılmış numaralar, bağlamsız VKN varsayılan eşikte (0,5), noktayla gruplanmış numaralar, `+ 9 0`, Türkçe harfli e-posta, yerel kısmı "nokta"lı gizlenmiş e-posta. Tarihle başlayan dizi numara sayılmaz; telefon eşleşmesi satır sonunu aşıp tarihe taşımaz
+  - Kurallar yalnızca açık bölüme ve zor örneklere bakılarak yazıldı; kapalı bölüm sonda bir kez ölçüldü. Kapalıda 2 IBAN hâlâ kaçıyor, içine bakılmadı
+  - Kalan yanlış etiketler (precision): 5 ile başlayan 10 haneli hesap numarası telefon sanılıyor; checksum'ı tutan hesap numarası VKN sanılıyor
+- [İlk açık rapor](reports/gold-v0-structural/README.md): baz çizgisi, yapısal korunma açıkta %94,4, kapalıda %93,8
 - Altın set v0: açık bölüm [`datasets/gold-v0/`](datasets/gold-v0/README.md) altında (681 belge); kapalı bölüm 603 belge, özeti `32a844611ea6185b0a71168ad35e242effe33f641c2329e6e1b9daa3d3f95234`. LLM'in yazdığı 1.400 örnekten 1.284'ü kabul
   - Elle yazılmış belge yok ([karar 0015](docs/decisions/0015-v0-elle-yazilmis-belge-yok.md)). Dört metin türü sapması kabul edildi: müşteri hizmetleri açıkta %22, kapalıda %37,5; kapalıda Form %4,6, Log %1,8. Bölme senaryo grubuyla yapıldığı için ek üretim bunları düzeltmez
   - Plan ve bölme tohumunun SHA-256 özetleri `build`'den önce yayımlandı ([taahhüt](docs/gold-set/composition.md#commitments))
@@ -26,8 +28,7 @@ Son güncelleme: 2026-12-07
 ## Sıradaki
 
 1. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler; uyuşmazlıkta yerel LLM; Argilla
-2. Yapısal tanıyıcılar, Kapı 1 için: rapordaki kaçanlar ve yanlış etiketler. Yalnızca açık bölüme bakılarak düzeltilir, kapalı bölüm her sürümde yeniden ölçülür
-3. Veri üretimi, v1'den önce: yer tutucunun hemen ardından harf ya da `.harf` gelen metin reddedilir (`gold-v0-001299`'da `…@example.com.com`)
+2. Veri üretimi, v1'den önce: yer tutucunun hemen ardından harf ya da `.harf` gelen metin reddedilir (`gold-v0-001299`'da `…@example.com.com`)
 
 ## Yarım kalan iş
 
@@ -35,5 +36,6 @@ Yok.
 
 ## Açık sorular
 
+- Kapı 1'in ölçütleri sağlandı. v0.1.0 yayımlansın mı? [Karar 0013](docs/decisions/0013-yayin-akisi.md) v0.1 adını Kapı 1'e bırakmıştı; aşama hâlâ Hazırlık, çıkış kapısı model kararı
 - Metin türü başına senaryo az olunca (müşteri hizmetlerinde 16) türlerin payı iki bölüme dengesiz dağılıyor. Bölüm başına 1.000 belgeye çıkarken senaryo sayısı artırılmalı mı?
 - `mahrem-llm` yalnızca `http` konuşuyor. TLS ilk uzak uçla (gateway) gelecek; `reqwest`'in TLS kökleri CDLA-Permissive-2.0 lisanslı, izin listesinde değil.
