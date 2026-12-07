@@ -1,7 +1,7 @@
 //! `datasets/` altındaki açık veri setleri: altın set biçimindeki dosyaların
 //! hepsi birlikte hatasız ve uyarısız doğrulanır, kapalı bölüm dosyası repoda
 //! bulunmaz. Geri yerleştirme seti (`restore-v0/`) başka bir biçimdedir; onu
-//! `mahrem-core`'un ve Python paketinin testleri çalıştırır.
+//! `tests/restore.rs` ve Python paketinin testleri çalıştırır.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};

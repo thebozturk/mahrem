@@ -13,7 +13,7 @@ use std::time::Instant;
 
 use mahrem_dataset::{
     Composition, GoldRecord, GoldSet, PredictedSpan, PredictionRecord, Scope, Severity, Stats,
-    digest, evaluate,
+    digest, evaluate, restore,
 };
 use sha2::{Digest, Sha256};
 
@@ -37,6 +37,10 @@ Komutlar:
 
   stats <altın.jsonl>... [--composition v0]
       Dağılımı yazar; istenirse kompozisyon hedefleriyle karşılaştırır.
+
+  restore --set <set.jsonl> [--json <rapor.json>]
+      Geri yerleştirme setini Mahrem oturumuyla çalıştırır; başarı oranını
+      konu başına yazar. Rapor yalnızca sayı ve vaka kimliği içerir.
 ";
 
 const COMPOSITION_V0: &str = include_str!("../../../docs/gold-set/composition-v0.json");
@@ -59,6 +63,7 @@ fn main() -> ExitCode {
         "predict" => predict(&args),
         "validate" => validate(&args),
         "stats" => stats(&args),
+        "restore" => restore(&args),
         "-h" | "--help" | "help" => {
             print!("{USAGE}");
             return ExitCode::SUCCESS;
@@ -87,6 +92,16 @@ fn file_name(path: &str) -> String {
     Path::new(path)
         .file_name()
         .map_or_else(|| path.to_owned(), |n| n.to_string_lossy().into_owned())
+}
+
+fn sha256(content: &str) -> String {
+    Sha256::digest(content.as_bytes())
+        .iter()
+        .fold(String::new(), |mut s, b| {
+            use std::fmt::Write as _;
+            let _ = write!(s, "{b:02x}");
+            s
+        })
 }
 
 /// Dosya yolu ve kayıtları.
@@ -155,16 +170,7 @@ fn score(args: &Args) -> Result<(), String> {
             .iter()
             .map(|(p, r)| (file_name(p), r.len(), digest(r)))
             .collect(),
-        predictions: (
-            file_name(&pred_path),
-            Sha256::digest(pred_content.as_bytes())
-                .iter()
-                .fold(String::new(), |mut s, b| {
-                    use std::fmt::Write as _;
-                    let _ = write!(s, "{b:02x}");
-                    s
-                }),
-        ),
+        predictions: (file_name(&pred_path), sha256(&pred_content)),
     };
     print!("{}", report::text(&rep, &meta));
     if args.flag("misses") {
@@ -304,6 +310,30 @@ fn stats(args: &Args) -> Result<(), String> {
                 "bilinmeyen kompozisyon {other:?}; şimdilik yalnızca v0"
             ));
         }
+    }
+    Ok(())
+}
+
+fn restore(args: &Args) -> Result<(), String> {
+    args.check_known(&["set", "json"])?;
+    let path = args.need("set")?;
+    let content = read(&path)?;
+    let cases = restore::parse_jsonl(&content).map_err(|e| format!("{path}: {e}"))?;
+    if cases.is_empty() {
+        return Err(format!("{path}: vaka yok"));
+    }
+    let outcomes: Vec<restore::Outcome> = cases.iter().map(restore::run).collect();
+    let rep = restore::summarize(&outcomes);
+    let set = report::RestoreSet {
+        file: file_name(&path),
+        sha256: sha256(&content),
+    };
+    print!("{}", report::restore_text(&rep, &set));
+    if let Some(out) = args.one("json") {
+        let json = serde_json::to_string_pretty(&report::restore_json(&rep, &set))
+            .map_err(|e| e.to_string())?;
+        std::fs::write(&out, json + "\n").map_err(|e| format!("{out}: {e}"))?;
+        println!("JSON rapor: {out}");
     }
     Ok(())
 }
