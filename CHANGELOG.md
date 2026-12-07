@@ -34,12 +34,23 @@ All notable changes are listed here. Versions follow [semantic versioning](https
   - Python: `Policy.load(path)`, `Policy.from_yaml(text)` and `mahrem.PolicyFileError`. Warnings are `UserWarning`s.
   - Rust: the new `mahrem-policy` crate reads the file; it is not published yet. `mahrem-core` gains `Policy::set_default` and still has no dependencies.
   - [Reference](docs/policy.md); [decision 0030](docs/decisions/0030-politika-dosyasi.md).
+- `analyze` finds secrets (`SECRET`):
+  - **By format, without context:**
+    - API keys with a provider prefix (OpenAI, Anthropic, GitHub, GitLab, Slack, AWS key IDs, Google, Stripe, Hugging Face, npm, PyPI);
+    - JWTs;
+    - private key blocks.
+  - **After a context word:**
+    - passwords, one-time codes, PINs and CVVs (*parolam*, *doğrulama kodu*, *PIN*, *CVV*);
+    - `Bearer` tokens;
+    - values of fields such as `token=` or `"password":`.
+  - **Randomness** is used only with context, so hashes, UUIDs and commit SHAs are not reported.
+  - [Guide](docs/detection.md#secrets), [decision 0031](docs/decisions/0031-gizli-bilgiler.md), [first measurement](reports/gold-v0-secrets/README.md).
 
 ### Changed
 
 - **Breaking (Rust):** `Label` and `Entity` are `#[non_exhaustive]`. A `match` on `Label` outside the crate needs a `_` arm, and an `Entity` can no longer be built with a struct literal.
 - In a session, SGK, MERSİS, account, passport, driver's licence and serial numbers and licence plates are the same value when their letters and digits are equal: `34 ABC 123` and `34abc123` get one placeholder.
-- `analyze` returns the five new labels as well. Code that expects only the six structural labels should filter by label.
+- `analyze` returns the five new pattern labels and `SECRET` as well. Code that expects only the six structural labels should filter by label.
 
 ## [0.1.0]
 

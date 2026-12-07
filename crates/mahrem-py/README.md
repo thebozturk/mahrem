@@ -95,7 +95,7 @@ for e in mahrem.analyze("TCKN: 10000000146, tel 0 5 3 2 - 1 2 3 - 4 5 - 6 7"):
 # PHONE 23 50 0 5 3 2 - 1 2 3 - 4 5 - 6 7 0.99
 ```
 
-`analyze` finds two kinds of data:
+`analyze` finds three kinds of data:
 - **Structural:**
   - TCKN/YKN, VKN, IBAN, payment card numbers, phone numbers and e-mail addresses;
   - numbers written with spaces, hyphens, dots or line breaks, or in words (*sıfır beş yüz otuz iki …*); e-mail addresses written out (`ayse at example nokta com`);
@@ -104,6 +104,10 @@ for e in mahrem.analyze("TCKN: 10000000146, tel 0 5 3 2 - 1 2 3 - 4 5 - 6 7"):
   - licence plates, passport numbers, IP and MAC addresses, and device serial numbers, IMEI included;
   - serial numbers are found only next to a context word such as *seri no*;
   - measured so far on the open part only ([report](https://github.com/thebozturk/mahrem/blob/main/reports/gold-v0-patterns/README.md)).
+- **Secrets** (`SECRET`):
+  - API keys with a provider prefix (`sk-`, `ghp_`, `AKIA` …), JWTs and private key blocks, without context;
+  - passwords, one-time codes, PINs and CVVs only next to a context word (*parolam*, *doğrulama kodu*, *CVV*), and values in fields such as `token=` or `"password":`;
+  - measured so far on the open part only ([report](https://github.com/thebozturk/mahrem/blob/main/reports/gold-v0-secrets/README.md)).
 
 Options:
 - **Offsets** are Python `str` indices.

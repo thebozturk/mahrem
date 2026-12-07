@@ -23,7 +23,7 @@ flowchart TD
 
 - Kod `mahrem-core`, `mahrem-py`, `mahrem-policy`, `mahrem-cli`, `mahrem-dataset`, `mahrem-harness`, `mahrem-llm`, `mahrem-datagen` ve `mahrem-bench` içindedir. Diğer crate'ler yer tutucudur ve hiçbir bağımlılıkları yoktur.
 - `mahrem-core`'un çalışma zamanı bağımlılığı yoktur. Etiket listesi (`Label`) burada durur, çünkü motorun çıktısı bu türlerle ifade edilir.
-- Yapısal ve kalıba dayalı tanıyıcılar (`mahrem_core::detect`, `analyze`) çekirdektedir; bağımlılıksız, elle yazılmış bir tarayıcıdır. Gerekçe: [0011](decisions/0011-yapisal-tarayici.md), [0027](decisions/0027-kaliba-dayali-taniyicilar.md).
+- Yapısal, kalıba dayalı ve gizli bilgi tanıyıcıları (`mahrem_core::detect`, `analyze`) çekirdektedir; bağımlılıksız, elle yazılmış bir tarayıcıdır. Gerekçe: [0011](decisions/0011-yapisal-tarayici.md), [0027](decisions/0027-kaliba-dayali-taniyicilar.md), [0031](decisions/0031-gizli-bilgiler.md).
 - Oturum (`mahrem_core::session`, `Session`) çekirdektedir: maskeleme, yer tutucu numaralandırma, geri yerleştirme. Eşleme yalnızca bellekte durur; `mahrem-vault` gelince oraya taşınacak. Kılavuz: [masking.md](masking.md); gerekçeler: [0019](decisions/0019-etiket-bicimi-ve-numaralandirma.md), [0021](decisions/0021-bozuk-etiket-ve-kacis.md).
 - Politika modeli (`mahrem_core::policy`: eylem, eşik, belirsizlik bandı) çekirdektedir ve oturum onu uygular. Gerekçe: [0028](decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md).
 - Politika dosyasını (YAML) `mahrem-policy` okur ve çekirdeğin `Policy`'sini kurar; çekirdek bağımlılıksız kalır. Python paketi ve `mahrem-cli` bu crate'i kullanır, gateway de kullanacak. Gerekçe: [0030](decisions/0030-politika-dosyasi.md), başvuru: [policy.md](policy.md).

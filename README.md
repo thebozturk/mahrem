@@ -163,6 +163,10 @@ print(s.unmask("<KİŞİ_1>'e <TELEFON_1>'den ulaşıldı."))
 
 Also in the source tree: `analyze` finds licence plates, passport numbers, IP and MAC addresses and device serial numbers, IMEI included. Serial numbers are found only next to a context word such as *seri no* ([details](docs/detection.md#pattern-recognizers), [first measurement](reports/gold-v0-patterns/README.md)).
 
+It also finds secrets:
+- API keys with a provider prefix, JWTs and private keys, without context;
+- passwords and one-time codes after a context word such as *parolam* or *doğrulama kodu* ([details](docs/detection.md#secrets), [first measurement](reports/gold-v0-secrets/README.md)).
+
 And a policy: each label is masked, blocked, flagged or let through, with presets (`kvkk-varsayılan`, `kvkk-katı`, `log-temizleme`) and allow and deny lists. A policy can be written as a YAML file and checked with `mahrem policy check` ([policy](docs/masking.md#policy), [policy file](docs/policy.md)).
 
 Checksum validators for Turkish identifiers and Turkish-aware case mapping, in Rust and Python:
@@ -205,13 +209,13 @@ Restoration is measured on a separate [restoration set](datasets/restore-v0/READ
 | Contact | Mobile and landline numbers, e-mail | Pattern + normalization | v0.1 |
 | Other IDs | Passport, driver's license, SGK, MERSİS, customer and account numbers | Pattern + checksum + context | v0.5 |
 | Vehicles, devices, dates | License plate, serial number, IP, MAC, date of birth | Pattern + validation + context | v0.5 |
-| Secrets | API keys, JWTs, private keys, passwords | Pattern + entropy | v0.5 |
+| Secrets | API keys, JWTs, private keys, passwords, PINs, CVVs, one-time codes | Provider prefix and format; context words; entropy only with context | v0.5 |
 | People | Names, honorifics (*Ayşe Hanım*) | NER + name dictionary | v0.5 |
 | Addresses | Neighborhood, street, district, province, postal code | NER + gazetteer | v0.5 |
 | Organizations and children | Employer, school, hospital; a child's name and age | NER + context (*oğlum*, *kızım*) | v0.5 |
 | KVKK Art. 6 | Health, religion, ethnic origin, political opinion, union membership, criminal records, biometric and genetic data, sex life | Sentence classifier | v1.0 |
 
-The v0.1 rows are implemented: see [docs/detection.md](docs/detection.md). Each category's placeholder name, threshold and operator (placeholder, partial mask, keyed hash or realistic Turkish fake data) is configurable by policy.
+The v0.1 rows are implemented, and from v0.5 the secrets, licence plates, passports, serial numbers and IP and MAC addresses: see [docs/detection.md](docs/detection.md). Each category's placeholder name, threshold and operator (placeholder, partial mask, keyed hash or realistic Turkish fake data) is configurable by policy.
 
 ## Design principles
 
@@ -245,9 +249,9 @@ The v0.1 rows are implemented: see [docs/detection.md](docs/detection.md). Each 
 | `crates/mahrem-gateway` | LLM gateway | Placeholder |
 | `crates/mahrem-bench` | Benchmark CLI: scores any tool's output against a gold set and runs the restoration set ([guide](docs/benchmark.md)) | Working |
 | `crates/mahrem-cli` | The `mahrem` command | `mahrem policy check` |
-| `conformance/` | Test cases shared by Rust and Python | 121 cases |
+| `conformance/` | Test cases shared by Rust and Python | 131 cases |
 | `datasets/` | Open datasets (CC BY 4.0) | Hard cases: 82 documents; gold set v0, open part: 681; restoration set v0: 539 cases |
-| `reports/` | Published measurement reports | Structural recognizers on gold set v0: baseline and after the fixes; candidate models; restoration on restoration set v0 |
+| `reports/` | Published measurement reports | Structural recognizers on gold set v0: baseline and after the fixes; pattern and secret recognizers; candidate models; restoration on restoration set v0 |
 | `tools/` | Measurement and fine-tuning scripts, outside the packages | Candidate model adapter; ONNX and training speed checks |
 
 ## Development

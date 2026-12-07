@@ -57,7 +57,7 @@ Durum: **sürüyor**
 - [ ] Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler her belgede çalışır; yerel LLM yalnızca uyuşmazlıkta karar verir; etiketi insan onaylar
 - [ ] Ad, adres, kurum ve çocuk verisi (Türkçe NER, ONNX)
 - [x] Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası ve IMEI ([0027](docs/decisions/0027-kaliba-dayali-taniyicilar.md), [ilk ölçüm](reports/gold-v0-patterns/README.md))
-- [ ] API anahtarı ve benzeri sırlar: sağlayıcı önekleri ve rastgelelik
+- [x] API anahtarı ve benzeri sırlar: sağlayıcı önekleri ve rastgelelik ([0031](docs/decisions/0031-gizli-bilgiler.md), [ilk ölçüm](reports/gold-v0-secrets/README.md))
 - [ ] Operatörler: etiket (`<KİŞİ_1>`), kısmi maske, anahtarlı hash, Türkçe sahte veri
 - [x] Tutarlı numaralandırma: aynı değer oturum boyunca aynı etiketi alır
 - [x] Politika modeli: etiket başına eylem (maskele, engelle, uyar, izin) ve belirsizlik bandı ([0028](docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md))

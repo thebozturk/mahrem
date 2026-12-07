@@ -2,7 +2,8 @@
 
 `analyze` finds structured personal data in Turkish text:
 - six kinds with checksums and number rules: TCKN/YKN, VKN, IBAN, payment card numbers, phone numbers and e-mail addresses;
-- five by pattern: licence plates, passport numbers, IP addresses, MAC addresses and device serial numbers, IMEI included ([below](#pattern-recognizers)).
+- five by pattern: licence plates, passport numbers, IP addresses, MAC addresses and device serial numbers, IMEI included ([below](#pattern-recognizers));
+- secrets: API keys, JWTs, private keys, passwords, PINs, CVVs and one-time codes ([below](#secrets)).
 
 Names, addresses and the other categories come with the NER layer in v0.5.
 
@@ -122,6 +123,47 @@ These values have a known shape but no checksum. The rules follow the real forma
 - a code followed by a decimal or a time: `34 ABC 123.45`, `2024-03-15T10:03`;
 - clock times and paths in IPv6 shape: `10:05:10`, `std::fmt`.
 
+## Secrets
+
+`SECRET` (`<GİZLİ_1>`) covers API keys, access tokens, private keys, passwords, PINs, CVVs and one-time codes ([labeling guideline](gold-set/labeling-guideline.md)). Keys and tokens with a known shape are found without context. Passwords and codes look like any other word or number, so they are found only right after a context word ([decision 0031](decisions/0031-gizli-bilgiler.md)).
+
+| Found by | Rule | Score | `source` |
+| --- | --- | --- | --- |
+| Provider prefix | `sk-` (OpenAI, Anthropic), `ghp_` `gho_` `ghu_` `ghs_` `ghr_` `github_pat_` (GitHub), `glpat-` (GitLab), `xoxb-` and the other `xox?-` (Slack), `AKIA` `ASIA` (AWS key ID), `AIza` (Google), `sk_live_` `sk_test_` `rk_live_` `rk_test_` (Stripe), `hf_` (Hugging Face), `npm_`, `pypi-`. The body has the provider's length and characters, and at least one digit or capital letter | 0.95 | `api-key` |
+| JWT | Two or three base64url parts starting with `eyJ`; the header decodes to a JSON object with `"alg"` or `"typ"` | 0.95 | `jwt` |
+| Private key | From `-----BEGIN … PRIVATE KEY-----` to the matching `END` line, as one span. Without an `END` line, up to the last base64 line | 0.99 | `private-key` |
+| `Bearer` | `Bearer` and a token of at least 16 characters with a digit or mixed case; `Basic` and a token only after `Authorization` | 0.9 | `bearer` |
+| Field name | `password`, `passwd`, `pwd`, `passphrase`, `token`, `secret`, `api_key`, `apikey`, and names ending in them (`client_secret`, `access_token`), then `=` or `:`: `token=…`, `"password": "…"` | 0.9 | `secret-field` |
+| *parola*, *şifre*, *password* | The value after the word | 0.85 | `password` |
+| *doğrulama kodu*, *onay kodu*, *OTP* | The value after the word | 0.85 | `one-time-code` |
+| *PIN* | 4–8 digits | 0.85 | `pin` |
+| *CVV*, *CVC* | 3–4 digits | 0.85 | `cvv` |
+| *anahtar*, *token* | The value after the word | 0.85; 0.7 for letters only | `secret-key` |
+
+**The value after a context word:**
+- It comes right after the word. Between them may come:
+  - a separator (`:`, `=`, ` - `);
+  - the word's suffix (`PIN'im`);
+  - filler words such as *olarak*, *hatalı*, *kullanılan*.
+- A line break is crossed only right after a separator.
+- A suffix after the value stays outside: `4821'dir`.
+- For passwords, codes and keys, the value is 3–8 digits, or holds at least one letter and one digit: `Ornek.1234`, `Kedi?735`.
+- A plain word is never a password, so "şifremi unuttum" gives nothing.
+
+**Kod:** *kod*, *kodu*, *kodunuz* count only with a qualifier right before the word or among the eight words before it: *doğrulama*, *onay*, *SMS*, *tek kullanımlık*, *giriş*, *güvenlik*, *gizli*. With *posta*, *hata*, *ürün*, *sipariş*, *kargo* or a similar word right before it, it is not a secret: "posta kodu 34000", "Hata kodu 500".
+
+**Randomness is measured only with context:**
+- After *token*, *anahtar* or a key field, a value made only of letters is taken if it has at least 16 characters, both cases and an entropy of at least 3.5 bits per character. Its score is 0.7.
+- Hashes, UUIDs, commit SHAs and base64 data without a context word are never reported.
+
+**Not treated as secrets:**
+- placeholders (`<GİZLİ_1>`), template variables (`${DB_PASSWORD}`) and masked values (`********`);
+- `null`, `true` and other plain words;
+- URLs and e-mail addresses;
+- a four-digit number from 1900 to 2099 as a password, code or key, because it reads as a year ("şifremi 2024'te değiştirdim"). A PIN may be one;
+- `pk_live_` keys, which are public;
+- public key blocks.
+
 ## Overlaps
 
 When candidates overlap, the longest one wins; if they are equally long, the higher score wins. For example, an 11-digit window inside a valid card number is not reported as a TCKN.
@@ -136,4 +178,7 @@ When candidates overlap, the longest one wins; if they are equally long, the hig
 - **Suffixes:** Spans end at the last digit or letter of the value. Suffixes stay outside (`0555 000 00 07'ye`), as the [labeling guideline](gold-set/labeling-guideline.md) requires.
 - **Passports:** Foreign passports are found only with a context word.
 - **Serial numbers:** Codes with only one digit are not found (`WQQNFQYUPY9`). A product code followed by the next field's name can be taken for a serial number: in "Ürün Kodu: ABC12345 Seri Numarası:", `ABC12345` is reported.
-- **API keys** and other secrets are not detected yet.
+- **Secrets:**
+  - A password or code with no context word before it is not found ("kullandığım gunes*78 kodu"), nor a plain-word password.
+  - A JWT changed to capitals is not found as a JWT, only by context.
+  - Provider checksums (such as the CRC32 in GitHub tokens) are not checked.

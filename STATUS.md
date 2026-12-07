@@ -10,6 +10,11 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- Gizli bilgi tanıyıcıları ([karar 0031](docs/decisions/0031-gizli-bilgiler.md), [kılavuz](docs/detection.md#secrets), [ilk ölçüm](reports/gold-v0-secrets/README.md)):
+  - Bağlamsız, biçimle bulunanlar: sağlayıcı önekli API anahtarı, JWT ve özel anahtar.
+  - Yalnızca önündeki bağlam sözcüğüyle bulunanlar: parola, PIN, CVV ve tek kullanımlık kod. Rastgelelik yalnızca bağlamla ölçülür.
+  - Açık bölümde `SECRET`'ın korunması %0'dan %83,9'a çıktı (26/31), fazla tahmin yok; zor örneklerde 6/6. Sızıntısız belge %15,4'ten %16,2'ye çıktı.
+  - Geliştirme sayısıdır: değerleri projenin üreticisi yazdı, kapalı bölümde ölçülmedi. Geri yerleştirme 535/539'da kaldı.
 - Politika dosyası ([karar 0030](docs/decisions/0030-politika-dosyasi.md), [başvuru](docs/policy.md)):
   - YAML, sürüm 1: taban ön ayar, `default`, `labels`, `values.allow`, `values.deny`. Bilinmeyen alan hatadır. Her hata satır ve sütun verir, listedeki değeri yazmaz.
   - Yeni crate'ler: `mahrem-policy` dosyayı okur (`yaml-rust2`'nin olay akışı), `mahrem-cli` `mahrem policy check`'i verir. İkisi de yayımlanmıyor; çekirdek bağımlılıksız kaldı.
