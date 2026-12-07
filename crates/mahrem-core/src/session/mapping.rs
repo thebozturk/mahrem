@@ -1,6 +1,6 @@
 //! Yer tutucu ile gerçek değer eşlemesi; yalnızca bellekte.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use crate::{Label, to_lowercase_tr};
 
@@ -26,6 +26,9 @@ pub(crate) struct Mapping {
     keys: HashMap<Key, u32>,
     entries: HashMap<(Label, u32), Entry>,
     last: HashMap<Label, u32>,
+    /// Geri çevrilmeyen operatörle (`kısmi`, `hash`) maskelenen değerlerin
+    /// anahtarları. Numara almazlar, yalnızca sonraki mesajlarda aranırlar.
+    hidden: BTreeSet<(Label, String)>,
 }
 
 impl Mapping {
@@ -56,16 +59,24 @@ impl Mapping {
         n
     }
 
+    /// Geri çevrilmeyen operatörle maskelenen değeri hatırlar: numara almaz,
+    /// geri yerleştirilmez, sonraki mesajlarda aranır.
+    pub(crate) fn remember(&mut self, label: Label, value: &str) {
+        self.hidden.insert((label, normalize(label, value)));
+    }
+
     pub(crate) fn get(&self, label: Label, number: u32) -> Option<&Entry> {
         self.entries.get(&(label, number))
     }
 
     pub(crate) fn len(&self) -> usize {
-        self.entries.len()
+        self.entries.len() + self.hidden.len()
     }
 
-    /// Oturumun bildiği değerler: etiket ve karşılaştırma anahtarı, etiket ve
-    /// numara sırasıyla. Kaçış girdileri (yer tutucu biçimli metin) dahil değil.
+    /// Oturumun bildiği değerler: etiket ve karşılaştırma anahtarı. Önce
+    /// numaralı değerler, etiket ve numara sırasıyla; sonra geri çevrilmeyen
+    /// operatörle maskelenenler. Kaçış girdileri (yer tutucu biçimli metin)
+    /// dahil değil.
     pub(crate) fn known(&self) -> Vec<(Label, String)> {
         let mut known: Vec<(Label, u32, &str)> = self
             .keys
@@ -77,6 +88,7 @@ impl Mapping {
         known
             .into_iter()
             .map(|(label, _, norm)| (label, norm.to_owned()))
+            .chain(self.hidden.iter().cloned())
             .collect()
     }
 }
@@ -216,6 +228,25 @@ mod tests {
                 (Label::Phone, "5550000040".to_owned()),
                 (Label::Person, "mehmet".to_owned()),
                 (Label::Person, "ayşe".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn hidden_values_are_known_but_have_no_number() {
+        let mut m = Mapping::default();
+        m.assign(Label::Person, "Ayşe", false);
+        m.remember(Label::Tckn, "100 000 001 46");
+        m.remember(Label::Tckn, "10000000146");
+        assert_eq!(m.len(), 2);
+        assert!(m.get(Label::Tckn, 1).is_none());
+        assert_eq!(m.assign(Label::Tckn, "11111111110", false), 1);
+        assert_eq!(
+            m.known(),
+            [
+                (Label::Tckn, "11111111110".to_owned()),
+                (Label::Person, "ayşe".to_owned()),
+                (Label::Tckn, "10000000146".to_owned()),
             ]
         );
     }

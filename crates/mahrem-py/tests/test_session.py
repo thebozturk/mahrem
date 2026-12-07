@@ -115,12 +115,74 @@ def test_presets() -> None:
     assert len(strict.labels) == 10
     logs = mahrem.Policy.preset("log-temizleme")
     assert logs.rule("HEALTH").action == "maskele"
+    assert logs.rule("HEALTH").operator == "hash"
     assert logs.labels == {}
     text = "Tanı: grip, tel 0555 000 00 40"
     with pytest.raises(mahrem.BlockedError):
         mahrem.session(policy="kvkk-katı").mask(text, [(6, 10, "HEALTH")])
-    m = mahrem.session(policy="log-temizleme").mask(text, [(6, 10, "HEALTH")])
-    assert m.text == "Tanı: <SAĞLIK_1>, tel <TELEFON_1>"
+    m = mahrem.session(policy="log-temizleme", hash_key=KEY).mask(text, [(6, 10, "HEALTH")])
+    assert m.text.startswith("Tanı: <SAĞLIK_h")
+    assert [r.operator for r in m.replacements] == ["hash", "hash"]
+
+
+KEY = "mahrem-ornek-anahtar-0001"
+
+
+def test_partial_masks() -> None:
+    policy = mahrem.Policy(labels={"TCKN": {"operator": "kısmi"}, "EMAIL": {"operator": "kısmi"}})
+    assert policy.rule("TCKN").operator == "kısmi"
+    assert policy.rule("PERSON").operator == "etiket"
+    s = mahrem.session(policy=policy)
+    m = s.mask("TCKN 10000000146, e-posta ayse.demir@example.com, tel 0555 000 00 40")
+    assert m.text == "TCKN *********46, e-posta a***@example.com, tel <TELEFON_1>"
+    assert [r.operator for r in m.replacements] == ["kısmi", "kısmi", "etiket"]
+    # Kısmi maske geri yerleştirilmez.
+    assert s.unmask("*********46, <TELEFON_1>").text == "*********46, 0555 000 00 40"
+    again = eval(repr(policy), {"Policy": mahrem.Policy})
+    assert repr(again) == repr(policy)
+
+
+def test_hash_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("MAHREM_HASH_KEY", raising=False)
+    with pytest.raises(ValueError, match="MAHREM_HASH_KEY"):
+        mahrem.session(policy="log-temizleme")
+    with pytest.raises(ValueError, match="16 bayt"):
+        mahrem.session(policy="log-temizleme", hash_key=b"kisa")
+    with pytest.raises(TypeError):
+        mahrem.session(policy="log-temizleme", hash_key=12345678901234567)
+    a = mahrem.session(policy="log-temizleme", hash_key=KEY)
+    b = mahrem.session(policy="log-temizleme", hash_key=KEY.encode())
+    # Ortam değişkeni yalnızca hash_key verilmezse okunur.
+    monkeypatch.setenv("MAHREM_HASH_KEY", KEY)
+    c = mahrem.session(policy="log-temizleme")
+    texts = {s.mask("Tel 0555 000 00 40").text for s in (a, b, c)}
+    assert len(texts) == 1
+    # Anahtar hiçbir repr'de görünmez.
+    assert "anahtar" not in repr(a)
+    other = mahrem.session(policy="log-temizleme", hash_key=KEY + "-2")
+    assert other.mask("Tel 0555 000 00 40").text not in texts
+    # Hash geri yerleştirilmez.
+    (text,) = texts
+    assert a.unmask(text).text == text
+    # Politika hash kullanmıyorsa ortamdaki anahtar okunmaz.
+    monkeypatch.setenv("MAHREM_HASH_KEY", "kisa")
+    assert mahrem.session().mask("Tel 0555 000 00 40").text == "Tel <TELEFON_1>"
+
+
+def test_operator_errors() -> None:
+    for bad in [
+        lambda: mahrem.Policy(labels={"PERSON": {"operator": "kısmi"}}),
+        lambda: mahrem.Policy(operator="kısmi"),
+        lambda: mahrem.Policy(labels={"EMAIL": {"action": "uyar", "operator": "hash"}}),
+        lambda: mahrem.Policy(labels={"PERSON": {"operator": "sahte"}}),
+        lambda: mahrem.Policy(operator="kismi"),
+    ]:
+        with pytest.raises(ValueError):
+            bad()
+    # Verilmeyen operatör yalnızca maskele'de devralınır.
+    p = mahrem.Policy(operator="hash", labels={"PHONE": "uyar", "TCKN": "maskele"})
+    assert p.rule("PHONE").operator == "etiket"
+    assert p.rule("TCKN").operator == "hash"
 
 
 def test_value_lists() -> None:

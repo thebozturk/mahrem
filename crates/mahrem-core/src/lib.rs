@@ -14,13 +14,15 @@
 //! - [`detect`]: yapısal tanıyıcılar; [`analyze`] metindeki TCKN/YKN, VKN, IBAN, kart, telefon, e-posta, plaka, pasaport, IP, MAC ve cihaz seri numarasını bulur.
 //! - [`suffix`]: Türkçe ek uyumu; bir eki yerine konacak değere göre yeniden çekimler.
 //! - [`session`]: maskeleme ve geri yerleştirme; [`Session`] bir sohbetin eşlemesini tutar.
-//! - [`policy`]: etiket başına eylem (`maskele`, `engelle`, `uyar`, `izin`), eşik ve belirsizlik bandı.
+//! - [`policy`]: etiket başına eylem (`maskele`, `engelle`, `uyar`, `izin`), operatör, eşik ve belirsizlik bandı.
+//! - [`operator`]: maskelenen değerin yerine ne yazılacağı: yer tutucu, kısmi maske ya da anahtarlı hash.
 
 pub mod case;
 pub mod detect;
 pub mod fake;
 pub mod label;
 pub mod offset;
+pub mod operator;
 pub mod policy;
 pub mod session;
 pub mod suffix;
@@ -30,6 +32,7 @@ pub use case::{to_lowercase_tr, to_uppercase_tr};
 pub use detect::{DEFAULT_MIN_SCORE, Entity, analyze, analyze_with};
 pub use label::{Label, UnknownLabel};
 pub use offset::CodePointIndex;
+pub use operator::{HashKey, Operator};
 pub use policy::{Action, Policy, PolicyError, Rule};
 pub use session::{
     Blocked, Finding, InvalidSpan, MaskError, Masked, Replacement, Session, SessionOptions, Span,

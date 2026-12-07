@@ -7,9 +7,11 @@ DEFAULT_MIN_SCORE: float
 DEFAULT_UNCERTAIN_FROM: float
 
 Action = Literal["maskele", "engelle", "uyar", "izin"]
+Operator = Literal["etiket", "kısmi", "hash"]
 
 class RuleSpec(TypedDict, total=False):
     action: Action
+    operator: Operator
     threshold: float
     uncertain_from: float
 
@@ -30,12 +32,14 @@ class Entity:
     def source(self) -> str: ...
 
 class Replacement:
-    """Değiştirilen bir parça. Gerçek değeri içermez."""
+    """Değiştirilen bir parça. Gerçek değeri içermez; kısmi maske bir kısmını içerir."""
 
     @property
     def label(self) -> str: ...
     @property
     def placeholder(self) -> str: ...
+    @property
+    def operator(self) -> Operator: ...
     @property
     def start(self) -> int: ...
     @property
@@ -79,22 +83,25 @@ class Masked:
     def warnings(self) -> list[Finding]: ...
 
 class Rule:
-    """Bir etiketin kuralı: eylem, eşik ve belirsizlik bandının alt sınırı."""
+    """Bir etiketin kuralı: eylem, operatör, eşik ve belirsizlik bandının alt sınırı."""
 
     @property
     def action(self) -> Action: ...
+    @property
+    def operator(self) -> Operator: ...
     @property
     def threshold(self) -> float: ...
     @property
     def uncertain_from(self) -> float: ...
 
 class Policy:
-    """Politika: etiket başına eylem, eşik ve belirsizlik bandı."""
+    """Politika: etiket başına eylem, operatör, eşik ve belirsizlik bandı."""
 
     def __init__(
         self,
         default: Action = "maskele",
         *,
+        operator: Operator = "etiket",
         threshold: float = 0.5,
         uncertain_from: float = 0.3,
         labels: Mapping[str, Action | RuleSpec] | None = None,
@@ -148,18 +155,23 @@ class Unmasked:
 class Session:
     """Bir sohbetin maskeleme oturumu. Eşleme yalnızca bellekte durur."""
 
-    def __init__(self, *, policy: Policy | str | None = None) -> None: ...
+    def __init__(
+        self, *, policy: Policy | str | None = None, hash_key: bytes | str | None = None
+    ) -> None: ...
     @property
     def policy(self) -> Policy: ...
     def mask(self, text: str, entities: Sequence[tuple[int, int, str]] | None = None) -> Masked: ...
     def unmask(self, text: str) -> Unmasked: ...
 
-def session(*, policy: Policy | str | None = None) -> Session: ...
+def session(
+    *, policy: Policy | str | None = None, hash_key: bytes | str | None = None
+) -> Session: ...
 def mask(
     text: str,
     entities: Sequence[tuple[int, int, str]] | None = None,
     *,
     policy: Policy | str | None = None,
+    hash_key: bytes | str | None = None,
 ) -> Masked: ...
 def analyze(text: str, min_score: float = 0.5) -> list[Entity]: ...
 def is_valid_tckn(s: str) -> bool: ...

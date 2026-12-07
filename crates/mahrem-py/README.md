@@ -71,18 +71,41 @@ except mahrem.BlockedError as e:
   - `uyar`: the value passes and is listed in `masked.warnings`;
   - `izin`: the value passes silently.
 - **One `engelle` value blocks the whole message.** Entities you pass in follow the policy too.
-- **Rules:** A label maps either to an action or to a rule such as `{"action": "maskele", "threshold": 0.6}`. A threshold not given in the rule is the policy's.
+- **Rules:** A label maps either to an action or to a rule such as `{"action": "maskele", "threshold": 0.6}` or `{"operator": "kısmi"}`. A threshold not given in the rule is the policy's.
 - **Uncertainty band:** A detection scoring just under the threshold (by default from 0.3 up to 0.5) is masked and marked `uncertain`. The band never blocks.
 - **Presets:** `mahrem.session(policy="kvkk-katı")` names a preset:
   - `kvkk-varsayılan` (the default);
   - `kvkk-katı`: KVKK Art. 6 special categories are blocked, and the band starts at 0.2;
-  - `log-temizleme`: everything is masked, nothing is blocked.
+  - `log-temizleme`: every value becomes a keyed hash, nothing is blocked. The session needs a hash key.
 - **Value lists:**
   - `allow=[...]`: these values pass under any label, even one set to `engelle`;
   - `deny={"ORGANIZATION": [...]}`: these values are looked for in every message, even when no recognizer finds them, and take their label's action.
 - **Policy file:** `mahrem.Policy.load("politika.yaml")` reads a policy written in YAML, and `Policy.from_yaml(text)` reads one from a string. An invalid file raises `mahrem.PolicyFileError`, which gives `line` and `column` but never a listed value. [Reference](https://github.com/thebozturk/mahrem/blob/main/docs/policy.md).
 
 Details: [policy](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md#policy).
+
+## Operators
+
+```python
+policy = mahrem.Policy(labels={"TCKN": {"operator": "kısmi"}})
+s = mahrem.session(policy=policy)
+print(s.mask("TCKN 10000000146").text)
+# TCKN *********46
+
+# An example key only: use your own secret, or set MAHREM_HASH_KEY.
+logs = mahrem.session(policy="log-temizleme", hash_key="mahrem-ornek-anahtar-0001")
+print(logs.mask("Tel 0555 000 00 40").text)
+# Tel <TELEFON_h74ddc8cff817>
+```
+
+- **What replaces a masked value** is set per label:
+  - `etiket` (the default): a placeholder, restored in the reply;
+  - `kısmi`: a partial mask such as `*********46`, `**** **** **** 1111` or `a***@example.com`. It exists for numbers with a known format and for e-mail, not for names or addresses;
+  - `hash`: the first 12 hex digits of an HMAC-SHA256. The same key gives the same hash in every session, so logs can be joined without the value.
+- **`kısmi` and `hash` are not restored,** and work only with `maskele`. `Replacement.operator` says which operator wrote each replacement.
+- **The hash key** is at least 16 bytes, `bytes` or `str`, and never in the policy file. If `hash_key` is not given and the policy uses `hash`, the `MAHREM_HASH_KEY` environment variable is read; without either, the session raises `ValueError`.
+
+Details: [operators](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md#operators).
 
 ## Find personal data
 

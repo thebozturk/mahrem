@@ -1,8 +1,9 @@
 //! Ortak conformance seti: Rust ve Python aynı dosyayı okur.
 
 use mahrem_core::{
-    Action, MaskError, Policy, Rule, Session, Span, analyze, is_valid_card_number,
-    is_valid_iban_tr, is_valid_tckn, is_valid_vkn, is_valid_ykn, to_lowercase_tr, to_uppercase_tr,
+    Action, HashKey, MaskError, Operator, Policy, Rule, Session, SessionOptions, Span, analyze,
+    is_valid_card_number, is_valid_iban_tr, is_valid_tckn, is_valid_vkn, is_valid_ykn,
+    to_lowercase_tr, to_uppercase_tr,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -165,7 +166,9 @@ fn session_conformance() {
 }
 
 /// Conformance dosyasındaki politika tanımı: ön ayar adı ya da
-/// `{"default", "threshold", "uncertain_from", "labels"}`.
+/// `{"default", "operator", "threshold", "uncertain_from", "labels", "allow",
+/// "deny"}`. Etiket kuralında yazılmayan operatör, eylem `maskele` ise
+/// varsayılan kuralın operatörüdür, değilse `etiket`.
 fn policy_from(spec: &Value) -> Result<Policy, String> {
     if let Some(name) = spec.as_str() {
         return Policy::preset(name).map_err(|e| e.to_string());
@@ -175,12 +178,20 @@ fn policy_from(spec: &Value) -> Result<Policy, String> {
             .and_then(|x| serde_json::from_value::<f32>(x.clone()).ok())
             .unwrap_or(default)
     };
-    let rule = |action: &str, threshold: f32, from: f32| -> Result<Rule, String> {
+    let rule = |action: &str, operator: Option<&str>, base: Operator, threshold: f32, from: f32| {
         let action: Action = action
             .parse()
             .map_err(|e: mahrem_core::PolicyError| e.to_string())?;
+        let operator = match operator {
+            Some(o) => o
+                .parse()
+                .map_err(|e: mahrem_core::PolicyError| e.to_string())?,
+            None if action == Action::Mask => base,
+            None => Operator::Tag,
+        };
         Rule::new(action)
-            .with_thresholds(threshold, from)
+            .with_operator(operator)
+            .and_then(|r| r.with_thresholds(threshold, from))
             .map_err(|e| e.to_string())
     };
     let default = spec
@@ -189,16 +200,21 @@ fn policy_from(spec: &Value) -> Result<Policy, String> {
         .unwrap_or("maskele");
     let threshold = num(spec, "threshold", 0.5);
     let from = num(spec, "uncertain_from", 0.3);
-    let mut policy = Policy::new(rule(default, threshold, from)?);
+    let operator = spec.get("operator").and_then(Value::as_str);
+    let default_rule = rule(default, operator, Operator::Tag, threshold, from)?;
+    let base = default_rule.operator();
+    let mut policy = Policy::new(default_rule);
     if let Some(labels) = spec.get("labels").and_then(Value::as_object) {
         for (label, value) in labels {
             let label = label
                 .parse()
                 .map_err(|e: mahrem_core::UnknownLabel| e.to_string())?;
             let r = match value {
-                Value::String(a) => rule(a, threshold, from)?,
+                Value::String(a) => rule(a, None, base, threshold, from)?,
                 v => rule(
                     v.get("action").and_then(Value::as_str).unwrap_or(default),
+                    v.get("operator").and_then(Value::as_str),
+                    base,
                     num(v, "threshold", threshold),
                     num(v, "uncertain_from", from),
                 )?,
@@ -229,28 +245,36 @@ fn policy_from(spec: &Value) -> Result<Policy, String> {
     Ok(policy)
 }
 
+/// Vakanın oturumu: politika ve varsa `hash_key` (UTF-8 metin).
+fn session_from(case: &Value) -> Result<Session, String> {
+    let mut options = SessionOptions::new(policy_from(&case["policy"])?);
+    if let Some(key) = case.get("hash_key").and_then(Value::as_str) {
+        options = options.with_hash_key(HashKey::new(key).map_err(|e| e.to_string())?);
+    }
+    Session::with_options(options).map_err(|e| e.to_string())
+}
+
 fn finding_json(label: &str, start: usize, end: usize, uncertain: bool) -> Value {
     serde_json::json!({"label": label, "start": start, "end": end, "uncertain": uncertain})
 }
 
-#[test]
-fn policy_conformance() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../conformance/policy.jsonl"
-    );
+/// `policy.jsonl` ve `operators.jsonl`: sırayla maskelenen mesajlar, varsa
+/// geri yerleştirilen yanıt. `operators` ise değiştirilen parçalar
+/// operatörlerini de verir.
+fn run_policy_cases(file: &str, operators: bool) -> usize {
+    let path = format!("{}/../../conformance/{file}", env!("CARGO_MANIFEST_DIR"));
     let data = std::fs::read_to_string(path).expect("conformance dosyası okunamadı");
     let mut count = 0;
     for line in data.lines().filter(|l| !l.trim().is_empty()) {
         let case: Value = serde_json::from_str(line).expect("geçersiz JSON satırı");
         let name = case["name"].as_str().unwrap();
-        let policy = policy_from(&case["policy"]);
+        let session = session_from(&case);
         if case["error"].as_bool() == Some(true) {
-            assert!(policy.is_err(), "{name}: politika kurulmamalıydı");
+            assert!(session.is_err(), "{name}: oturum kurulmamalıydı");
             count += 1;
             continue;
         }
-        let mut s = Session::with_policy(policy.expect(name));
+        let mut s = session.unwrap_or_else(|e| panic!("{name}: {e}"));
         for turn in case["turns"].as_array().unwrap() {
             let text = turn["text"].as_str().unwrap();
             let spans: Vec<Span> = turn
@@ -279,13 +303,17 @@ fn policy_conformance() {
                         .replacements
                         .iter()
                         .map(|r| {
-                            serde_json::json!({
+                            let mut v = serde_json::json!({
                                 "label": r.label.id(),
                                 "placeholder": r.placeholder,
                                 "start": r.start,
                                 "end": r.end,
                                 "uncertain": r.uncertain,
-                            })
+                            });
+                            if operators {
+                                v["operator"] = r.operator.as_str().into();
+                            }
+                            v
                         })
                         .collect();
                     assert_eq!(Value::from(got), turn["replacements"], "{name}");
@@ -299,7 +327,23 @@ fn policy_conformance() {
                 (got, want) => panic!("{name}: {got:?}, beklenen engel: {want:?}"),
             }
         }
+        if let Some(reply) = case.get("reply").and_then(Value::as_str) {
+            let u = s.unmask(reply);
+            assert_eq!(u.text, case["unmasked"].as_str().unwrap(), "{name}");
+        }
         count += 1;
     }
+    count
+}
+
+#[test]
+fn policy_conformance() {
+    let count = run_policy_cases("policy.jsonl", false);
+    assert!(count >= 10, "{count}");
+}
+
+#[test]
+fn operators_conformance() {
+    let count = run_policy_cases("operators.jsonl", true);
     assert!(count >= 10, "{count}");
 }
