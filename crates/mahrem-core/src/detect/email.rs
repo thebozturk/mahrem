@@ -3,12 +3,14 @@
 use super::{Candidate, Entity};
 use crate::Label;
 
+/// Yerel kısım ve alan adı Türkçe harf de içerebilir: büyük harfe çevrilmiş
+/// `FADİME.G@…`, `ayşe@örnek.com.tr`.
 fn is_local(c: char) -> bool {
-    c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '%' | '+' | '-')
+    c.is_alphanumeric() || matches!(c, '.' | '_' | '%' | '+' | '-')
 }
 
 fn is_domain(c: char) -> bool {
-    c.is_ascii_alphanumeric() || matches!(c, '.' | '-')
+    c.is_alphanumeric() || matches!(c, '.' | '-')
 }
 
 /// Alan adı geçerli mi: en az bir nokta, harflerden oluşan 2–24 karakterlik uzantı.
@@ -19,8 +21,8 @@ fn valid_domain(d: &str) -> bool {
     !head.is_empty()
         && !head.starts_with(['.', '-'])
         && !head.contains("..")
-        && (2..=24).contains(&tld.len())
-        && tld.chars().all(|c| c.is_ascii_alphabetic())
+        && (2..=24).contains(&tld.chars().count())
+        && tld.chars().all(char::is_alphabetic)
 }
 
 /// `@` içeren adresler.
@@ -125,12 +127,21 @@ fn obfuscated(chars: &[char]) -> Vec<Candidate> {
     let toks = tokens(chars);
     let mut out = Vec::new();
     for i in 0..toks.len() {
-        let (Tok::Word(local), ls, _) = &toks[i] else {
+        let (Tok::Word(local), _, _) = &toks[i] else {
             continue;
         };
         if !matches!(toks.get(i + 1), Some((Tok::At, _, _))) || !local.chars().all(is_local) {
             continue;
         }
+        // Yerel kısım da "nokta" ile yazılmış olabilir: "hasan nokta o60 [at] …".
+        let mut first = i;
+        while first >= 2
+            && toks[first - 1].0 == Tok::Dot
+            && matches!(&toks[first - 2].0, Tok::Word(w) if w.chars().all(is_local))
+        {
+            first -= 2;
+        }
+        let ls = &toks[first].1;
         // Alan adı: kelime (nokta kelime)+ ya da noktalı tek kelime.
         let mut domain = String::new();
         let mut end = None;

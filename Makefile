@@ -12,7 +12,7 @@ test:
 	cargo test --workspace --exclude mahrem-py
 
 py-test:
-	uv sync
+	uv sync --reinstall-package mahrem
 	uv run pytest
 	uv run ruff check .
 	uv run ruff format --check .

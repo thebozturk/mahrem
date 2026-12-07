@@ -61,3 +61,4 @@ Bu karar neyi kolaylaştırır, neyi zorlaştırır?
 | [0014](0014-tohumlarin-gizliligi.md) | Plan ve bölme tohumları kapalı bölüm açılana kadar gizli; yalnızca özetleri yayımlanır |
 | [0015](0015-v0-elle-yazilmis-belge-yok.md) | Altın set v0'da elle yazılmış belge yoktur; v1'de en az %10 |
 | [0016](0016-sahte-eposta-example-com.md) | Sahte e-posta adresleri yalnızca `example.com` alan adındadır |
+| [0017](0017-vkn-ve-yaziyla-numaralar.md) | Bağlamsız VKN varsayılan eşikte bulunur; yazıyla yazılmış numaralar v0.1'de |

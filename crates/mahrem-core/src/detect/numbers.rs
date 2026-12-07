@@ -48,7 +48,7 @@ fn attached(chars: &[char], i: usize) -> bool {
     }
 }
 
-/// Önünde "TR" var mı? Bitişik ("TR33") ya da tek boşlukla ("TR 33").
+/// Önünde "TR" var mı? Bitişik ("TR33") ya da tek ayraçla ("TR 33", "TR.33", "TR-33").
 fn iban_prefix(chars: &[char], i: usize) -> Option<usize> {
     let is_tr = |a: usize| {
         chars[a].eq_ignore_ascii_case(&'T')
@@ -58,7 +58,7 @@ fn iban_prefix(chars: &[char], i: usize) -> Option<usize> {
     if i >= 2 && is_tr(i - 2) {
         return Some(i - 2);
     }
-    if i >= 3 && chars[i - 1] == ' ' && is_tr(i - 3) {
+    if i >= 3 && matches!(chars[i - 1], ' ' | '.' | '-') && is_tr(i - 3) {
         return Some(i - 3);
     }
     None
@@ -90,14 +90,18 @@ fn runs(chars: &[char]) -> Vec<Run> {
         loop {
             let mut k = j;
             let mut newlines = 0;
+            let mut dots = 0;
             while k < chars.len() && is_separator(chars[k]) && k - j < MAX_SEPARATOR + 1 {
                 newlines += usize::from(chars[k] == '\n');
+                dots += usize::from(chars[k] == '.');
                 k += 1;
             }
             let sep = k - j;
+            // Nokta ve satır sonu birlikte cümle sonudur: "kodu 599469.⏎2024-05-20".
             if sep == 0
                 || sep > MAX_SEPARATOR
                 || newlines > 1
+                || newlines > 0 && dots > 0
                 || k >= chars.len()
                 || !is_ascii_digit(chars[k])
             {
@@ -135,14 +139,47 @@ impl Window<'_> {
     }
 
     /// Penceredeki ayraçlar yalnızca nokta ve gruplar en çok üç haneli mi?
-    /// IP adresi, sürüm numarası ya da binlik ayraçlı tutar.
+    /// IP adresi, sürüm numarası ya da binlik ayraçlı tutar. Beş ve daha çok
+    /// grup ancak binlik biçimindeyse (`1.250.000.000.000`) böyle sayılır;
+    /// `05.55.00.00.00.1` bir numaradır.
     fn dotted(&self) -> bool {
         let gs = &self.run.groups[self.first..=self.last];
+        let len = |g: &Group| g.end - g.start;
         gs.len() > 1
-            && gs.iter().all(|g| g.end - g.start <= 3)
+            && gs.iter().all(|g| len(g) <= 3)
             && gs
                 .windows(2)
                 .all(|w| self.chars[w[0].end..w[1].start].iter().all(|&c| c == '.'))
+            && (gs.len() <= 4 || gs[1..].iter().all(|g| len(g) == 3))
+    }
+
+    /// Pencere bir tarihle mi başlıyor? `2024-05-20 10:00` ya da
+    /// `20.05.2024 10` on haneye ulaşır ve VKN checksum'ından geçebilir.
+    fn starts_with_date(&self) -> bool {
+        let gs = &self.run.groups[self.first..=self.last];
+        if gs.len() < 3 {
+            return false;
+        }
+        let num = |g: &Group| -> u32 {
+            self.chars[g.start..g.end]
+                .iter()
+                .collect::<String>()
+                .parse()
+                .unwrap_or(0)
+        };
+        let lens: Vec<usize> = gs[..3].iter().map(|g| g.end - g.start).collect();
+        let seps: Vec<&[char]> = gs[..3]
+            .windows(2)
+            .map(|w| &self.chars[w[0].end..w[1].start])
+            .collect();
+        let same_sep =
+            seps[0].len() == 1 && seps[0] == seps[1] && matches!(seps[0][0], '-' | '.' | '/');
+        let (day, month) = match lens[..] {
+            [4, 2, 2] => (num(&gs[2]), num(&gs[1])),
+            [2, 2, 4] => (num(&gs[0]), num(&gs[1])),
+            _ => return false,
+        };
+        same_sep && (1..=31).contains(&day) && (1..=12).contains(&month)
     }
 
     fn entity(&self, label: Label, start: usize, score: f32, source: &'static str) -> Entity {
@@ -226,8 +263,9 @@ fn vkn(w: &Window<'_>) -> Option<Candidate> {
         return None;
     }
     // Rastgele 10 haneli sayıların yaklaşık onda biri checksum'dan geçer;
-    // bağlam yoksa skor varsayılan eşiğin altında kalır.
-    let score = boost(0.4, w.context(Label::Vkn), 0.95);
+    // bağlam yoksa skor düşük ama varsayılan eşikte: yanlışlıkla maskelenen
+    // bir sipariş numarası geri yerleştirilir, kaçan VKN geri alınamaz (0017).
+    let score = boost(0.5, w.context(Label::Vkn), 0.95);
     Some(Candidate {
         entity: w.entity(Label::Vkn, w.start(), score, "vkn"),
         priority: 3,
@@ -240,7 +278,13 @@ fn phone(w: &Window<'_>) -> Option<Candidate> {
     }
     let chars = w.chars;
     let start = w.start();
-    let plus = start > 0 && chars[start - 1] == '+';
+    // "+90 …" ya da "+ 9 0 …": artı işaretinin yeri.
+    let plus_at = match start.checked_sub(1).map(|i| chars[i]) {
+        Some('+') => Some(start - 1),
+        Some(' ') if start >= 2 && chars[start - 2] == '+' => Some(start - 2),
+        _ => None,
+    };
+    let plus = plus_at.is_some();
     let d = w.digits.as_str();
     let (national, score) = if plus {
         if let Some(rest) = d.strip_prefix("90").filter(|r| r.len() == 10) {
@@ -270,7 +314,11 @@ fn phone(w: &Window<'_>) -> Option<Candidate> {
     // Baştaki "+" ve alan kodu parantezi span'in içinde: "+90 (555) …", "(0212) …".
     let area_paren =
         start > 0 && chars[start - 1] == '(' && chars.get(w.run.groups[w.first].end) == Some(&')');
-    let span_start = if plus || area_paren { start - 1 } else { start };
+    let span_start = match plus_at {
+        Some(p) => p,
+        None if area_paren => start - 1,
+        None => start,
+    };
     let score = if w.context(Label::Phone) {
         (score + 0.15_f32).min(0.99)
     } else {
@@ -287,6 +335,11 @@ pub(crate) fn scan(chars: &[char]) -> Vec<Candidate> {
     let mut out = Vec::new();
     for run in runs(chars) {
         for first in 0..run.groups.len() {
+            // Noktayla bitişik bir dizinin ortasından başlanmaz: IP'nin son
+            // okteti ("100.50⏎2024-10-27") ya da tutarın kuruşu numara değildir.
+            if first > 0 && chars[run.groups[first - 1].end..run.groups[first].start] == ['.'] {
+                continue;
+            }
             let mut digits = String::new();
             for last in first..run.groups.len() {
                 let g = run.groups[last];
@@ -301,12 +354,60 @@ pub(crate) fn scan(chars: &[char]) -> Vec<Candidate> {
                     last,
                     digits: digits.clone(),
                 };
+                if w.starts_with_date() {
+                    continue;
+                }
                 out.extend(
                     [iban(&w), card(&w), tckn(&w), vkn(&w), phone(&w)]
                         .into_iter()
                         .flatten(),
                 );
             }
+        }
+    }
+    out
+}
+
+/// Yazıyla yazılmış bir numaranın adayları. `groups`: her sayı grubunun
+/// `[start, end)` aralığı ve rakamları ("beş yüz otuz iki" → "532").
+pub(crate) fn spelled(chars: &[char], groups: &[(usize, usize, String)]) -> Vec<Candidate> {
+    let mut out = Vec::new();
+    for first in 0..groups.len() {
+        let mut digits = String::new();
+        for last in first..groups.len() {
+            digits.push_str(&groups[last].2);
+            if digits.len() > MAX_DIGITS {
+                break;
+            }
+            // "doksan beş yüz …": yazıda "+" olmaz; 90 ile başlayan 12 hane
+            // ulusal biçime çevrilip telefon kuralına verilir.
+            let d = match digits.strip_prefix("90") {
+                Some(rest) if digits.len() == 12 => format!("0{rest}"),
+                _ => digits.clone(),
+            };
+            let run = Run {
+                groups: vec![Group {
+                    start: groups[first].0,
+                    end: groups[last].1,
+                }],
+                iban_prefix: None,
+            };
+            let w = Window {
+                chars,
+                run: &run,
+                first: 0,
+                last: 0,
+                digits: d,
+            };
+            out.extend(
+                [card(&w), tckn(&w), vkn(&w), phone(&w)]
+                    .into_iter()
+                    .flatten()
+                    .map(|mut c| {
+                        c.entity.source = "spelled";
+                        c
+                    }),
+            );
         }
     }
     out

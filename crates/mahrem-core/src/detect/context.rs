@@ -9,7 +9,7 @@ const BEFORE: usize = 5;
 const AFTER: usize = 3;
 
 /// Sözcüğü küçültüp Türkçe harfleri ASCII'ye indirger.
-fn fold(word: &[char]) -> String {
+pub(super) fn fold(word: &[char]) -> String {
     word.iter()
         .map(|&c| match c {
             'İ' | 'I' | 'ı' => 'i',
