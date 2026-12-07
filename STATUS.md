@@ -10,6 +10,11 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- Ön ayarlar ve değer listeleri ([karar 0029](docs/decisions/0029-on-ayarlar-ve-deger-listeleri.md), [kılavuz](docs/masking.md#presets)):
+  - `kvkk-katı`: m.6 engellenir, gerisi maskelenir, bant 0,2'den başlar.
+  - `log-temizleme`: her şey maskelenir, hiçbir şey engellenmez.
+  - İzin listesindeki değer engeli de geçer. Engel listesindeki değer her mesajda aranır ve etiketinin eylemini alır. Değerler hiçbir çıktıya yazılmaz.
+  - Açık bölümde bütün span'ler verilince `kvkk-katı` 681 belgenin 237'sini (%34,8) engelliyor; altın sette m.6 gerçek trafikte olduğundan sık.
 - Politika ([karar 0028](docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md), [kılavuz](docs/masking.md#policy)): her etiketin bir eylemi (`maskele`, `engelle`, `uyar`, `izin`), eşiği ve belirsizlik bandı var.
   - Mesajda en katı eylem kazanır. `engelle` hata döndürür (Rust'ta `Blocked`, Python'da `BlockedError`). Hata yalnızca etiketi ve konumu taşır. Engellenen mesaj oturumu değiştirmez.
   - Bantta (varsayılan 0,3–0,5) kalan tespit maskelenir ve belirsiz diye işaretlenir. Bant engellemeyi tetiklemez.
@@ -70,13 +75,7 @@ Son güncelleme: 2026-12-07
    - CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm.
 2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM karar verir; araç Argilla.
 3. 0.2.0 yayını: `Cargo.toml` sürümü ve CHANGELOG başlığı ayrı bir PR'da, etiketi proje sahibi atar ([katkı kuralları](CONTRIBUTING.md#sürüm-çıkarma)). Paket sayfaları hazır.
-4. Politikanın ikinci adımı:
-   - YAML dosyası (çekirdeğin dışında okunur);
-   - izin ve engel listeleri;
-   - `mahrem policy check`;
-   - `kvkk-katı` ve `log-temizleme` ön ayarları.
-
-   Önce m.6 kategorilerinin bu ön ayarlardaki varsayılan eylemi kararlaştırılmalı.
+4. Politika dosyası: YAML (`mahrem-policy` crate'i, çekirdeğin dışında), `mahrem policy check` (`mahrem` CLI'ı), Python'da `Policy.load`. Plan onaylandı.
 
 ## Yarım kalan iş
 
