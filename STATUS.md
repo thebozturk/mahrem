@@ -15,7 +15,7 @@ Son güncelleme: 2026-12-07
   - Her etikete tek Türkçe sorgu adı; 25'i başlangıç modelinin adı.
   - Seçim protokolü eğitimden önce yazıldı: seçim açık bölümde, kapalı bölüm sonda bir kez.
   - `build` raporu tekrarları kaynağa göre yalnızca sayı olarak yazar; `--against` dosyalarının kimlikleri rapora girmez.
-- Veri üretiminin denetimi ([kılavuz](docs/datagen.md#akış)): yer tutucuya yapışık metin (`{E_POSTA_1}.com`) `yapisik-metin` gerekçesiyle reddedilir; açık bölümde yalnızca `gold-v0-001299`'a uyar. Ret gerekçesine model metni yazılmaz, özet ana gerekçeye göre toplanır.
+- Veri üretiminin denetimi ([kılavuz](docs/datagen.md#akış)): yer tutucuya yapışık metin (`{E_POSTA_1}.com`) `yapisik-metin` gerekçesiyle reddedilir; açık bölümde yalnızca `gold-v0-001299`'a uyar. Ret gerekçesine model metni yazılmaz, özet ana gerekçeye göre toplanır. Modelin açılışsız `</think>`'ten önce yazdığı taslak atılır (eğitim verisi pilotunda 36 metnin birinde metin iki kez yazılmıştı).
 - Veri üretimi eğitim verisi girdilerini alır ([kılavuz](docs/datagen.md#eğitim-verisi-girdileri)): plan dosyasında senaryo, etiket ağırlığı ve değer listesi dosyaları. Listesi verilen etikette (özel nitelikli kategoriler, kurum, adlar) çekirdeğin listeleri kullanılmaz; dosyaların özeti köken kaydına girer. Dosya verilmezse altın setin üretimi değişmez.
 - İnce ayarın ön denemesi ([karar 0022](docs/decisions/0022-gliner2.5-onnx-ve-egitim-ortami.md)); betikler `tools/finetune/`.
   - GLiNER2.5 ONNX'e aktarıldı. ONNX Runtime'da eşiği geçen span'ler PyTorch'la birebir aynı: açık bölümde 660/660, zor örneklerde 82/82.

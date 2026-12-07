@@ -28,8 +28,8 @@ pub(crate) fn fold(s: &str) -> String {
         .collect()
 }
 
-/// Model çıktısındaki sarmalayıcıları temizler: düşünme bloğu, kod bloğu,
-/// metni saran tırnak. Metni NFC'ye getirir.
+/// Model çıktısındaki sarmalayıcıları temizler: düşünme bloğu (açılışsız
+/// `</think>` dahil), kod bloğu, metni saran tırnak. Metni NFC'ye getirir.
 #[must_use]
 pub fn clean(raw: &str) -> String {
     let mut s = raw.to_owned();
@@ -38,6 +38,11 @@ pub fn clean(raw: &str) -> String {
             Some(end) => s.replace_range(start..start + end + "</think>".len(), ""),
             None => s.truncate(start),
         }
+    }
+    // Düşünme kapalıyken model kimi zaman açılışsız bir `</think>` yazıyor:
+    // önce taslak, sonra metnin son hali. Son hal kalır.
+    if let Some(end) = s.rfind("</think>") {
+        s.drain(..end + "</think>".len());
     }
     let mut s = s.trim();
     if let Some(inner) = s.strip_prefix("```") {
@@ -175,5 +180,9 @@ mod tests {
         assert_eq!(clean("<think>plan</think>\n```\nMerhaba\n```"), "Merhaba");
         assert_eq!(clean("\"Merhaba {KİŞİ_1}\""), "Merhaba {KİŞİ_1}");
         assert_eq!(clean("a\r\nb"), "a\nb");
+        assert_eq!(
+            clean("Taslak {KİŞİ_1}.\n</think>\n\nSon {KİŞİ_1}."),
+            "Son {KİŞİ_1}."
+        );
     }
 }
