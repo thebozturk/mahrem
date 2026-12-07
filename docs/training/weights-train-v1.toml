@@ -1,0 +1,25 @@
+# Eğitim verisi v1 etiket ağırlıkları (karar 0023). Log dışındaki metin
+# türlerinde geçerlidir; burada olmayan etiket altın setteki ağırlığını
+# korur (crates/mahrem-datagen/src/spec.rs, `weight`). Altın setteki
+# değerler yorumda.
+#
+# Aday raporunda (reports/candidates-gold-v0) en zayıf korunan etiketler
+# ağırlıklı: KVKK m.6 özel nitelikli kategoriler, kurum ve tarih. Kişi zaten
+# %96 korunuyor; payı azaltıldı. Özel nitelikli payı %23'ten %39'a, kurumun
+# payı %6'dan %9'a çıkar.
+
+[weights]
+PERSON = 8             # 14
+ORGANIZATION = 10      # 5
+DATE = 6               # 4
+MAC_ADDRESS = 2        # 1
+CRIMINAL_RECORD = 6    # 2
+ATTIRE = 5             # 2
+GENETIC = 5            # 2
+MEMBERSHIP = 5         # 2
+SEX_LIFE = 5           # 2
+POLITICAL_OPINION = 4  # 2
+HEALTH = 4             # 2
+BELIEF = 4             # 2
+ETHNIC_ORIGIN = 3      # 2
+BIOMETRIC = 3          # 2

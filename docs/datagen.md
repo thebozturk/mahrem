@@ -13,7 +13,7 @@
 4. **Doldurma:** Yer tutucuya eklenen eke uyan değer seçilir ("Ahmet'in", "Ayşe'nin"). Uyan değer yoksa örnek `ek-uyumsuz`, eke uyan değer metinde zaten geçiyorsa `deger-cakismasi` gerekçesiyle reddedilir.
 5. **Zor durum:** Türkçe karaktersiz yazım, büyük ya da küçük harf, yazım hatası, boşluklu, satıra bölünmüş ya da yazıyla yazılmış numara, "at/nokta"lı e-posta. Belirsiz ad ve kişi adlı yer, doldurmada seçilir.
 6. **Doğrulama:** Kayıt altın set doğrulayıcısından hiçbir bulgu olmadan geçmelidir.
-7. **Birleştirme (`build`):** Tekilleştirme, grup düzeyinde bölme, açık ve kapalı dosya, iki bölüm için kompozisyon raporu ve kapalı bölüm özeti.
+7. **Birleştirme (`build`):** Tekilleştirme, grup düzeyinde bölme, açık ve kapalı dosya, iki bölüm için kompozisyon raporu ve kapalı bölüm özeti. Rapor tekrarları kaynağa göre yalnızca sayı olarak yazar; yalnızca girdinin kendi içindeki tekrarlar kimlikle listelenir.
 
 ## Gereksinimler
 
@@ -92,7 +92,8 @@ surnames = ["Yamaç"]
 - **Liste verilmeyenler:** adres ve yapısal numaralar çekirdeğin üreticileriyle kalır. Belirsiz ad zor durumu (`ambiguous_name`) de çekirdeğin listesinden gelir.
 - **Kişi adlı yer zor durumu:** kurum listesi verildiyse kurumda uygulanmaz. Kişi adı taşıyan kurumlar listede yer almalıdır.
 - **Köken kaydı:** dosyaların SHA-256 özeti `run.json`'a `inputs` olarak girer. Dosya verilmezse plan, değerler ve rastgele sayı akışı altın setteki gibidir.
-- **Tekilleştirme:** eğitim verisi `build --against` ile altın setin iki bölümüne ve zor örneklere karşı tekilleştirilir; `--against` birden çok kez verilebilir.
+- **Tekilleştirme:** eğitim verisi `build --against` ile altın setin iki bölümüne ve zor örneklere karşı tekilleştirilir; `--against` birden çok kez verilebilir. Rapor, atılanları kaynağa (her `--against` dosyası ve girdinin kendisi) ve türe (birebir, yakın) göre sayar. `--against` dosyalarındaki kimlikler rapora girmez.
+- **Projenin eğitim verisi:** [`docs/training/`](training/README.md).
 
 ## Tohumlar
 

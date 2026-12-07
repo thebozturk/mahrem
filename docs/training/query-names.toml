@@ -1,0 +1,37 @@
+# GLiNER sorgu adları (karar 0024): Mahrem etiketi = modele verilen Türkçe ad.
+# Her etikete tek ad; açıklama yok. Başlangıç modelinin
+# (newmindai/gliner2.5-kvkk-tr-v2) eğitimde gördüğü ad varsa o kullanılır;
+# değişen ya da yeni yedi ad yorumla işaretli.
+
+TCKN = "kimlik numarası"
+YKN = "yabancı kimlik numarası"            # yeni: modelin şemasında yok
+VKN = "vergi kimlik numarası"
+IBAN = "IBAN"
+CARD_NUMBER = "kredi kartı numarası"
+PHONE = "telefon numarası"
+EMAIL = "e-posta adresi"
+PASSPORT = "pasaport numarası"
+DRIVER_LICENSE = "ehliyet numarası"
+SGK_NUMBER = "sosyal güvenlik numarası"
+MERSIS = "MERSİS numarası"
+ACCOUNT_ID = "müşteri numarası"
+LICENSE_PLATE = "araç plakası"
+SERIAL_NUMBER = "cihaz kimliği"
+IP_ADDRESS = "IP adresi"
+MAC_ADDRESS = "MAC adresi"                 # yeni: modelin şemasında yok
+DATE = "kişiye ait tarih"                  # değişti: model yalnızca "doğum tarihi"ni biliyor
+SECRET = "parola veya erişim anahtarı"     # değişti: "parola" ve "oturum anahtarı" birleşti
+PERSON = "ad soyad"
+ADDRESS = "adres"
+ORGANIZATION = "kurum adı"                 # değişti: "şirket adı" modelde kapsam dışı ve yalnızca şirket
+AGE = "yaş"
+ETHNIC_ORIGIN = "etnik köken"
+POLITICAL_OPINION = "siyasi görüş"
+BELIEF = "dini inanç"
+ATTIRE = "kıyafet bilgisi"
+MEMBERSHIP = "dernek, vakıf veya sendika üyeliği"  # değişti: modeldeki iki ad birleşti
+HEALTH = "sağlık bilgisi"                  # değişti: "hastalık" ilacı ve engelliliği kapsamıyor
+SEX_LIFE = "cinsel yaşam bilgisi"
+CRIMINAL_RECORD = "ceza mahkumiyeti bilgisi"
+BIOMETRIC = "biyometrik veri"
+GENETIC = "genetik veri"
