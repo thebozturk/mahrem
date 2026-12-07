@@ -123,7 +123,7 @@ So no text in the input can be turned into a real value. Rationale: [decision 00
 
 ## Policy
 
-A policy gives each label an action, a threshold and an uncertainty band. It can also list values to always let through or always look for. The default policy is the `kvkk-varsayılan` preset: every label is masked, the threshold is 0.5 and the band starts at 0.3. A policy can also be written as a YAML file: see [policy file](policy.md).
+A policy gives each label an action, an [operator](#operators), a threshold and an uncertainty band. It can also list values to always let through or always look for. The default policy is the `kvkk-varsayılan` preset: every label is masked, the threshold is 0.5 and the band starts at 0.3. A policy can also be written as a YAML file: see [policy file](policy.md).
 
 ```python
 policy = mahrem.Policy(labels={"TCKN": "engelle", "IP_ADDRESS": "uyar"})
@@ -143,14 +143,14 @@ except mahrem.BlockedError as e:
 use mahrem_core::{Action, Label, Policy, Rule, Session};
 
 let policy = Policy::default().with(Label::Tckn, Rule::new(Action::Block));
-let mut s = Session::with_policy(policy);
+let mut s = Session::with_policy(policy).unwrap();
 let blocked = s.mask("TCKN 10000000146").unwrap_err();
 assert_eq!(blocked.findings[0].label, Label::Tckn);
 ```
 
 | Action | The value |
 | --- | --- |
-| `maskele` | is replaced by a placeholder |
+| `maskele` | is replaced: by a placeholder, unless the label's [operator](#operators) says otherwise |
 | `engelle` | stops the message. `mask` returns an error (Rust: `Blocked`, Python: `BlockedError`) that lists labels and positions, never values. No masked text is returned, and the session is left unchanged. |
 | `uyar` | stays in the text and is listed in `Masked.warnings` |
 | `izin` | stays in the text and is not listed |
@@ -168,24 +168,23 @@ assert_eq!(blocked.findings[0].label, Label::Tckn);
   - With the default band, one detection is uncertain today: an IPv4 address with no context whose octets are all single digits (`1.2.3.4`, score 0.3).
 - **Values the session knows** are always masked; `uyar` and `izin` values are not searched for.
 - **Escaping still applies:** placeholder-shaped text inside an `uyar` or `izin` value is escaped, so it cannot be restored to a real value.
-- **Rules in Python:** `labels` maps a label ID either to an action or to a rule (`{"action": …, "threshold": …, "uncertain_from": …}`). A threshold not given in the rule is the policy's.
+- **Rules in Python:** `labels` maps a label ID either to an action or to a rule (`{"action": …, "operator": …, "threshold": …, "uncertain_from": …}`). A threshold not given in the rule is the policy's.
 - **Reserved name:** the action `yerel-yönlendir` raises a "not yet" error (`henüz yok`).
-- **The only operator** is the placeholder. Partial masks, keyed hashes and fake values come later.
 
 ### Presets
 
-| Preset | KVKK Art. 6 special categories | Other labels | Threshold | Band from |
-| --- | --- | --- | --- | --- |
-| `kvkk-varsayılan` (default) | `maskele` | `maskele` | 0.5 | 0.3 |
-| `kvkk-katı` | `engelle` | `maskele` | 0.5 | 0.2 |
-| `log-temizleme` | `maskele` | `maskele` | 0.5 | 0.2 |
+| Preset | KVKK Art. 6 special categories | Other labels | Operator | Threshold | Band from |
+| --- | --- | --- | --- | --- | --- |
+| `kvkk-varsayılan` (default) | `maskele` | `maskele` | `etiket` | 0.5 | 0.3 |
+| `kvkk-katı` | `engelle` | `maskele` | `etiket` | 0.5 | 0.2 |
+| `log-temizleme` | `maskele` | `maskele` | `hash` | 0.5 | 0.2 |
 
 - **Naming a preset:** `mahrem.session(policy="kvkk-katı")`, `mahrem.Policy.preset("kvkk-katı")`; in Rust, `Policy::preset("kvkk-katı")`.
 - **`kvkk-katı`** stops every message with a certain special-category value. The wider band masks more values without stopping more messages, because the band never blocks.
   - In the open part of the gold set, 237 of 681 documents contain a special-category value. If every value were passed in, `kvkk-katı` would block all 237 (34.8%).
   - The gold set gives every label a minimum number of spans, so special categories appear there more often than in real traffic.
   - Today only entities passed in carry special categories; detection comes with the model layer.
-- **`log-temizleme`** never blocks a log line; it cleans it. Today it differs from the default only in its band. It will use keyed hashes when that operator arrives.
+- **`log-temizleme`** never blocks a log line; it cleans it. Every value becomes a [keyed hash](#keyed-hash), so lines about the same value can still be joined. A session with this preset needs a hash key.
 
 ### Value lists
 
@@ -211,22 +210,92 @@ s.mask("PROJE KARTAL'ın bütçesi").text  # "<KURUM_1>'ın bütçesi"
 
 Rationale: decisions [0028](decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md), [0029](decisions/0029-on-ayarlar-ve-deger-listeleri.md) and [0030](decisions/0030-politika-dosyasi.md) (in Turkish).
 
+## Operators
+
+The operator decides what replaces a masked value. It is set per label, next to the action.
+
+| Operator | Output | Restored in the reply | Labels |
+| --- | --- | --- | --- |
+| `etiket` (default) | `<TCKN_1>` | yes | all |
+| `kısmi` | `*********46`, `**** **** **** 1111`, `a***@example.com` | no | numbers with a known format, e-mail |
+| `hash` | `<TELEFON_h74ddc8cff817>` | no | all |
+
+```python
+policy = mahrem.Policy(labels={"TCKN": {"operator": "kısmi"}, "EMAIL": {"operator": "kısmi"}})
+s = mahrem.session(policy=policy)
+s.mask("TCKN 10000000146, e-posta ayse.demir@example.com").text
+# "TCKN *********46, e-posta a***@example.com"
+
+# An example key only: use your own secret, or set MAHREM_HASH_KEY.
+logs = mahrem.session(policy="log-temizleme", hash_key="mahrem-ornek-anahtar-0001")
+logs.mask("Tel 0555 000 00 40").text  # "Tel <TELEFON_h74ddc8cff817>"
+```
+
+```rust
+use mahrem_core::{Action, HashKey, Label, Operator, Policy, Rule, Session, SessionOptions};
+
+let hashed = Rule::new(Action::Mask).with_operator(Operator::Hash)?;
+let policy = Policy::default().with(Label::Phone, hashed);
+let key = HashKey::new("mahrem-ornek-anahtar-0001")?;
+let mut s = Session::with_options(SessionOptions::new(policy).with_hash_key(key))?;
+assert_eq!(s.mask("Tel 0555 000 00 40")?.text, "Tel <TELEFON_h74ddc8cff817>");
+```
+
+- **Only with `maskele`:** `kısmi` and `hash` with any other action are an error (Rust: `PolicyError::OperatorNeedsMask`). An uncertain value of an `engelle` label is masked with a placeholder.
+- **A rule without an operator,** in Python and in a [policy file](policy.md), takes the default rule's operator if its action is `maskele`, and `etiket` otherwise.
+- **Not reversible:** `unmask` leaves partial masks and hashes as they are. `Replacement.operator` says which operator wrote each replacement.
+- **Values the session knows:** a value masked with `kısmi` or `hash` is looked for in later messages too, and gets the same output. It takes no placeholder number.
+- **Escaping:** placeholder-shaped text in the input is always escaped with a placeholder, whatever the operator.
+- **Reserved name:** the operator `sahte` (fake values) raises a "not yet" error.
+
+### Partial mask
+
+| Label | Visible |
+| --- | --- |
+| Phone, TCKN, YKN, VKN | the last 2 digits |
+| Card | the last 4 digits |
+| IBAN | the country code and the last 4 characters |
+| E-mail | the first character and the domain; the length of the local part is hidden |
+| Account, SGK, MERSİS, passport, driver's licence and serial numbers, plates | the last 2 letters or digits |
+
+- Every hidden letter or digit becomes `*`. Separators (spaces, hyphens, `+`, brackets) stay where they are: `+90 (555) 000-00-40` → `+** (***) ***-**-40`.
+- No more than half of a value is ever shown: a 4-digit card fragment shows 2 digits.
+- A number written in words (`sıfır beş yüz…`) becomes `***`.
+- Names, addresses, organizations, dates, ages, IP and MAC addresses, secrets and the KVKK Art. 6 categories have no partial mask. `kısmi` on one of them is an error (Rust: `PolicyError::OperatorNotForLabel`). So is `kısmi` as the default operator, because the default rule covers them too.
+
+### Keyed hash
+
+- **The output** is `<NAME_h` and the first 12 hex digits (48 bits) of an HMAC-SHA256, then `>`. The HMAC is computed over `mahrem/hash/1`, the label ID and the value's comparison key, with a zero byte between them. The comparison key is the one in the [placeholders table](#placeholders), so `0555 000 00 40` and `+90 555 000 00 40` get the same hash.
+- **The same key gives the same hash** in every session and every process, so log lines about one value can be joined without the value. Another key gives unrelated hashes.
+- **The key:**
+  - at least 16 bytes;
+  - in Python, `hash_key=` (`bytes` or `str`). If it is not given and the policy uses `hash`, the `MAHREM_HASH_KEY` environment variable is read;
+  - in Rust, `SessionOptions::new(policy).with_hash_key(HashKey::new(key)?)`. The core reads no environment variables;
+  - never in the policy file;
+  - a policy that uses `hash` without a key fails when the session is opened (Rust: `PolicyError::MissingHashKey`; Python: `ValueError`).
+- **Whoever holds the key can test guesses.** A 4-digit PIN takes at most 10,000 tries. Keep the key as secret as the values.
+- **Collisions:** two values share a hash with a chance of about n²/2⁴⁹ for n distinct values: about 0.2% for a million.
+- **A hash is not a placeholder:** the reply parser does not read it, and it is not escaped when it comes back in the input.
+
+Rationale: [decision 0032](decisions/0032-operatorler.md) (in Turkish).
+
 ## API
 
 | Rust (`mahrem_core`) | Python (`mahrem`) | |
 | --- | --- | --- |
-| `Session::new()`, `Session::with_policy`, `Session::with_options` | `session(*, policy=None)`, `Session(*, policy=None)` | A conversation |
+| `Session::new()`, `Session::with_policy`, `Session::with_options` (error: `PolicyError`) | `session(*, policy=None, hash_key=None)`, `Session(*, policy=None, hash_key=None)` | A conversation |
 | `Session::mask` (error: `Blocked`), `Session::mask_with` (error: `MaskError`) | `Session.mask(text, entities=None)` | Returns `Masked`: `text`, `replacements`, `warnings` |
 | `Session::unmask` | `Session.unmask(text)` | Returns `Unmasked`: `text`, `tags`, `unresolved` |
 | `Span`, `InvalidSpan` | `(start, end, label)`, `ValueError` | Entities passed in |
 | `Blocked`, `Finding` | `BlockedError`, `Finding` | `findings`; each has `label`, `start`, `end`, `uncertain` |
-| `Policy`, `Rule`, `Action`, `PolicyError` | `Policy`, `Rule`, `ValueError` | Action, threshold and band per label; allow and deny lists |
+| `Policy`, `Rule`, `Action`, `PolicyError` | `Policy`, `Rule`, `ValueError` | Action, operator, threshold and band per label; allow and deny lists |
+| `Operator`, `HashKey`, `SessionOptions` | `Rule.operator`, `hash_key=` | [Operators](#operators) and the hash key |
 | `mahrem_policy::load`, `parse` (`mahrem-policy` crate) | `Policy.load`, `Policy.from_yaml`, `PolicyFileError` | A [policy file](policy.md) |
-| `Replacement` | `Replacement` | `label`, `placeholder`, `start`, `end`, `escaped`, `uncertain` |
+| `Replacement` | `Replacement` | `label`, `placeholder`, `operator`, `start`, `end`, `escaped`, `uncertain` |
 | `TagMatch`, `TagForm` | `TagMatch` | `written`, `label`, `number`, `form`, `resolved`, `start`, `end` |
 | `suffix::reinflect`, `suffix::fits` | — | The suffix rules on their own |
 
-`Replacement`, `Finding`, `Blocked` and `TagMatch` never hold real values. `Unmasked` prints as its text in Python, but its `repr` holds no values. The Rust types are `#[non_exhaustive]`, so fields can be added without a major release.
+`Replacement`, `Finding`, `Blocked` and `TagMatch` never hold real values; only a partial mask in `Replacement.placeholder` shows part of one. The hash key is not in any `Debug` output or `repr`. `Unmasked` prints as its text in Python, but its `repr` holds no values. The Rust types are `#[non_exhaustive]`, so fields can be added without a major release.
 
 ## Measurement
 
@@ -241,4 +310,4 @@ cargo run --release -p mahrem-bench -- restore --set datasets/restore-v0/restore
 - NER: names, addresses and organizations have to be passed in.
 - The vault: the mapping is lost when the session is dropped.
 - Streaming: placeholders split across chunks.
-- The other operators.
+- Fake values (`sahte`).

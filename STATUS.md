@@ -10,6 +10,12 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- Operatörler: kısmi maske ve anahtarlı hash ([karar 0032](docs/decisions/0032-operatorler.md), [kılavuz](docs/masking.md#operators)):
+  - `kısmi` etikete göre sabittir: `*********46`, `**** **** **** 1111`, `a***@example.com`. Yalnızca biçimi bilinen numaralarda ve e-postada vardır.
+  - `hash`, HMAC-SHA256'nın ilk 12 hanesidir: `<TCKN_h3f9a2c1b4e7d>`. Anahtar zorunludur, en az 16 bayttır ve politika dosyasına yazılmaz. Python'da `hash_key=` ya da `MAHREM_HASH_KEY`.
+  - İkisi de geri yerleştirilmez ve yalnızca `maskele` ile kullanılır. `log-temizleme` artık hash kullanır ve anahtar ister.
+  - Çekirdeğin ilk bağımlılıkları `hmac` ve `sha2`. `Session::with_policy` ve `with_options` artık `Result` döndürüyor.
+  - `conformance/operators.jsonl`'da 14 vaka var. Geri yerleştirme 535/539'da kaldı. Sahte veri operatörü ayrı bir işte gelecek; ROADMAP maddesi o zamana kadar açık.
 - Gizli bilgi tanıyıcıları ([karar 0031](docs/decisions/0031-gizli-bilgiler.md), [kılavuz](docs/detection.md#secrets), [ilk ölçüm](reports/gold-v0-secrets/README.md)):
   - Bağlamsız, biçimle bulunanlar: sağlayıcı önekli API anahtarı, JWT ve özel anahtar.
   - Yalnızca önündeki bağlam sözcüğüyle bulunanlar: parola, PIN, CVV ve tek kullanımlık kod. Rastgelelik yalnızca bağlamla ölçülür.
