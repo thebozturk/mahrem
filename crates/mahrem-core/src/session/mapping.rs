@@ -66,7 +66,7 @@ impl Mapping {
 }
 
 /// Aynı değeri farklı yazımlarda tanıyan biçim. Gerekçe:
-/// `docs/decisions/0018-etiket-bicimi-ve-numaralandirma.md`.
+/// `docs/decisions/0019-etiket-bicimi-ve-numaralandirma.md`.
 fn normalize(label: Label, value: &str) -> String {
     let digits: String = value.chars().filter(char::is_ascii_digit).collect();
     let letters = value.chars().filter(|c| c.is_alphabetic()).count();

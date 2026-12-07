@@ -31,7 +31,7 @@
 //! ünlüler sırayla uyuma girer (`dekiler` → `dakiler`). *-ki* ve *-ken*
 //! değişmez. Ek büyük harfle yazılmışsa sonuç da büyük harftir.
 //!
-//! Gerekçe: `docs/decisions/0019-ek-cekimi.md`.
+//! Gerekçe: `docs/decisions/0020-ek-cekimi.md`.
 
 use crate::case::{to_lowercase_tr, to_uppercase_tr};
 use crate::fake::number_words;

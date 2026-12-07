@@ -1,4 +1,4 @@
-# 0020: Bozulan ve çevrilen yer tutucular çözülür, uydurulanlar kalır; girdideki yer tutucular kaçışa girer
+# 0021: Bozulan ve çevrilen yer tutucular çözülür, uydurulanlar kalır; girdideki yer tutucular kaçışa girer
 
 Durum: kabul edildi
 Tarih: 2026-12-07

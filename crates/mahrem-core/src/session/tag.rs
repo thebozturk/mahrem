@@ -17,7 +17,7 @@
 //!
 //! Aynı ayrıştırıcı maskelemede kaçış için kullanılır: girdide burada yer
 //! tutucu sayılan her metin kaçışa girer. Gerekçe:
-//! `docs/decisions/0020-bozuk-etiket-ve-kacis.md`.
+//! `docs/decisions/0021-bozuk-etiket-ve-kacis.md`.
 
 use crate::Label;
 

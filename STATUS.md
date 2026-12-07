@@ -10,7 +10,7 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
-- Geri yerleştirme çekirdeği ([kılavuz](docs/masking.md); kararlar [0018](docs/decisions/0018-etiket-bicimi-ve-numaralandirma.md), [0019](docs/decisions/0019-ek-cekimi.md), [0020](docs/decisions/0020-bozuk-etiket-ve-kacis.md)):
+- Geri yerleştirme çekirdeği ([kılavuz](docs/masking.md); kararlar [0019](docs/decisions/0019-etiket-bicimi-ve-numaralandirma.md), [0020](docs/decisions/0020-ek-cekimi.md), [0021](docs/decisions/0021-bozuk-etiket-ve-kacis.md)):
   - `Session`: `mask`, `mask_with`, `unmask`. Python'da `mahrem.session()` ve `mahrem.mask()`.
   - Tespit yalnızca yapısal; ad, adres ve kurum span olarak verilir. Tek operatör etiket. Eşleme yalnızca bellekte.
   - Ek koruması ve okunuşa göre ek uyumu. Çevrilen ve bozulan yer tutucular çözülür, uydurulanlar sayılır. Girdideki yer tutucular kaçışa girer.

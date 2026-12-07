@@ -1,4 +1,4 @@
-# 0018: Yer tutucu biçimi `<AD_n>`; numara etiket başına, aynı değer aynı numara
+# 0019: Yer tutucu biçimi `<AD_n>`; numara etiket başına, aynı değer aynı numara
 
 Durum: kabul edildi
 Tarih: 2026-12-07

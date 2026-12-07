@@ -53,7 +53,7 @@ The same value gets the same placeholder for the whole session, even when it is 
 | E-mail | equal ignoring case, including `İ`/`I`/`ı` |
 | Everything else | equal in Turkish lower case, with runs of spaces collapsed (`AYŞE` = `Ayşe`; `Ayse` ≠ `Ayşe`) |
 
-Restoration writes the spelling seen first. Numbers written in words are compared as text. Rationale: [decision 0018](decisions/0018-etiket-bicimi-ve-numaralandirma.md) (in Turkish).
+Restoration writes the spelling seen first. Numbers written in words are compared as text. Rationale: [decision 0019](decisions/0019-etiket-bicimi-ve-numaralandirma.md) (in Turkish).
 
 ## Suffixes
 
@@ -76,7 +76,7 @@ Restoration writes the spelling seen first. Numbers written in words are compare
 - Upper-case suffixes stay upper case: `<KİŞİ_1>'NİN` → `AHMET'İN` for a value written in capitals, `Ahmet'İN` otherwise.
 - *-ki* and *-ken* never change.
 
-**Known limit:** foreign names that are not in the pronunciation dictionary are inflected by their spelling (*Brooke'nin* instead of *Brooke'un*). Rationale: [decision 0019](decisions/0019-ek-cekimi.md) (in Turkish).
+**Known limit:** foreign names that are not in the pronunciation dictionary are inflected by their spelling (*Brooke'nin* instead of *Brooke'un*). Rationale: [decision 0020](decisions/0020-ek-cekimi.md) (in Turkish).
 
 ## Placeholders the LLM changes
 
@@ -101,7 +101,7 @@ s.mask("Şablonda <KİŞİ_1> yazıyor.").text  # "Şablonda <KİŞİ_2> yazıyo
 s.unmask("<KİŞİ_2> ve <KİŞİ_1>").text  # "<KİŞİ_1> ve Ali"
 ```
 
-So no text in the input can be turned into a real value. Rationale: [decision 0020](decisions/0020-bozuk-etiket-ve-kacis.md) (in Turkish).
+So no text in the input can be turned into a real value. Rationale: [decision 0021](decisions/0021-bozuk-etiket-ve-kacis.md) (in Turkish).
 
 ## Defaults
 

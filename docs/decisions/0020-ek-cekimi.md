@@ -1,4 +1,4 @@
-# 0019: Ek yer tutucunun dışında kalır, geri yerleştirmede okunuşa göre yeniden çekimlenir
+# 0020: Ek yer tutucunun dışında kalır, geri yerleştirmede okunuşa göre yeniden çekimlenir
 
 Durum: kabul edildi
 Tarih: 2026-12-07

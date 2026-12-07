@@ -33,8 +33,8 @@
 //!   yazılır; hiçbir zaman gerçek bir değere çevrilmez.
 //!
 //! Konumlar code point cinsinden, bitiş hariçtir. Gerekçeler:
-//! `docs/decisions/0018-etiket-bicimi-ve-numaralandirma.md`,
-//! `docs/decisions/0019-ek-cekimi.md`, `docs/decisions/0020-bozuk-etiket-ve-kacis.md`.
+//! `docs/decisions/0019-etiket-bicimi-ve-numaralandirma.md`,
+//! `docs/decisions/0020-ek-cekimi.md`, `docs/decisions/0021-bozuk-etiket-ve-kacis.md`.
 
 mod mapping;
 mod tag;
