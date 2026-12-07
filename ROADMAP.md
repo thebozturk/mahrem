@@ -2,7 +2,7 @@
 
 Mahrem takvimle değil, ölçüm kapılarıyla ilerler. Bir sonraki aşamaya, önceki kapının ölçütleri sağlandığında geçilir. Bu yüzden bu belgede tarih yoktur. Her kapının sonuçları sürüm raporunda açıkça yayınlanır.
 
-> Şu an: **Hazırlık** aşamasındayız.
+> Şu an: **v0.5** (model katmanı) aşamasındayız.
 
 ```mermaid
 flowchart LR
@@ -13,7 +13,7 @@ flowchart LR
     V1X --> V2["v2<br/>derinlik"]
 
     classDef current stroke-width:3px
-    class H current
+    class V05 current
 ```
 
 ## Nasıl ölçüyoruz?
@@ -24,14 +24,13 @@ flowchart LR
 
 ## Hazırlık: ölçüm ve veri
 
-Durum: **sürüyor**
+Durum: **tamamlandı**. Model kararı: GLiNER2.5 KVKK TR'den ince ayar ([karar 0018](docs/decisions/0018-model-karari-gliner2.5-ince-ayar.md), [aday raporu](reports/candidates-gold-v0/README.md)). Etiketleme iş akışı v0.5'e taşındı.
 
 - [x] Repo iskeleti, CI ve tedarik zinciri denetimi (cargo-deny, cargo-audit, SHA'ya sabitlenmiş Action'lar)
 - [x] Doğrulayıcılar: TCKN/YKN, VKN, IBAN (mod 97), kart (Luhn); ortak test seti
 - [x] Altın set v0: açık ve kapalı bölüm
 - [x] Etiketleme yönergesi ve zor örnekler seti
 - [x] Rust harness ve LLM istemcisi (`mahrem-harness`, `mahrem-llm`)
-- [ ] Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler her belgede çalışır; yerel LLM yalnızca uyuşmazlıkta karar verir; etiketi insan onaylar
 - [x] Aday modellerin altın sette ölçülmesi
 
 **Çıkış kapısı: model kararı.** Ölçüme göre üç yoldan biri seçilir: hazır bir model, ince ayar ya da yeni bir model.
@@ -52,7 +51,12 @@ v0.1 bilerek dar tutulur. Bu kısım kesin çalışır ve tek başına işe yara
 
 ## v0.5: model katmanı
 
+Durum: **sürüyor**
+
+- [ ] Türkçe PII modelinin ince ayarı: GLiNER2.5 KVKK TR'den, Mahrem'in etiket kümesiyle ([karar 0018](docs/decisions/0018-model-karari-gliner2.5-ince-ayar.md))
+- [ ] Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler her belgede çalışır; yerel LLM yalnızca uyuşmazlıkta karar verir; etiketi insan onaylar
 - [ ] Ad, adres, kurum ve çocuk verisi (Türkçe NER, ONNX)
+- [ ] Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası, API anahtarı ([0011](docs/decisions/0011-yapisal-tarayici.md))
 - [ ] Operatörler: etiket (`<KİŞİ_1>`), kısmi maske, anahtarlı hash, Türkçe sahte veri
 - [ ] Tutarlı numaralandırma: aynı değer oturum boyunca aynı etiketi alır
 - [ ] Politika ön ayarları ve CLI
@@ -116,9 +120,9 @@ Mahrem moves forward by measurement gates, not by dates: each phase starts only 
 
 | Phase | Focus | Exit gate |
 | --- | --- | --- |
-| Preparation (current) | Gold set, labeling workflow, harness, model evaluation | Model decision |
+| Preparation (done) | Gold set, harness, model evaluation | Model decision (met: fine-tuning) |
 | v0.1 (released, 0.1.0) | Structural recognizers (TCKN, VKN, IBAN, card, phone, e-mail), Python package, benchmark CLI | Structural recall ≥ 99% (met: 99.5%) |
-| v0.5 | Turkish NER, operators, suffix-aware restoration | Leak-free documents ≥ 80%, restoration ≥ 99% |
+| v0.5 (current) | Turkish NER (fine-tuned), labeling workflow, operators, suffix-aware restoration | Leak-free documents ≥ 80%, restoration ≥ 99% |
 | v1.0 | OpenAI-compatible gateway, LiteLLM adapter, vault access control, KVKK Art. 6 layer | Leak-free documents ≥ 90% (≥ 99% for high-risk data), real-data evaluation, legal review |
 | v1.x | Candidates: RAG, browser extension, log pipelines, MCP server, agent runtime preview | Defined after v1.0 |
 | v2 | Stable agent runtime API, documents and OCR, other Turkic languages | Defined after v1.0 |
