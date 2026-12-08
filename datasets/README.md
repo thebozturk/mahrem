@@ -20,7 +20,7 @@ The hard cases and the gold set follow the [gold set format](../docs/gold-set/RE
   - Hard cases: ID numbers are generated with valid checksums from obvious patterns, card numbers are card networks' test numbers, e-mail addresses use `example.com`/`.org`/`.net`, IP addresses come from documentation ranges (RFC 5737, RFC 7042 for MAC).
   - Gold set: numbers are random and realistic, with valid checksums, and tied to no name; e-mail addresses use only `example.com` ([details](gold-v0/README.md#values)).
 - **Who wrote it** is recorded in each record's `meta.source` and `meta.origin.generator`. The hard-cases texts and their first labels were written by an LLM (`claude-opus-5-5`). The gold set texts were written by a local LLM, and their labels come from the generator's placeholders.
-- **Labels are human-approved.** A record enters this folder only through a reviewed pull request; review is the human approval step of the labeling workflow. For a generated set, the reviewer reads a random sample (gold set v0: 50 documents).
+- **Labels are reviewed, not all read by a person.** A record enters this folder only through a reviewed pull request. For a generated set, the reviewer reads a random sample: in gold set v0, 50 documents, so most of its labels are the generator's. From gold set v1, every label goes through the labeling workflow ([decision 0034](../docs/decisions/0034-altin-set-etiketlerinin-onayi.md)).
 
 ## Contributing
 

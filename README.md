@@ -191,7 +191,7 @@ uv run python -c "import mahrem; print(mahrem.analyze('TCKN: 10000000146'))"
 
 The main metric is the **leak-free document rate**: the share of documents in which *no* personal data slipped through. Entity-level recall hides the real risk. At 90% recall, a message with five pieces of personal data leaks at least one of them about 41% of the time (1 − 0.9⁵).
 
-- **Gold set:** hand-written and synthetic Turkish texts with human-verified labels, including documents with no personal data so that false alarms are measured too. The open part is published under CC BY 4.0.
+- **Gold set:** Turkish texts with their personal data labeled, including documents with no personal data so that false alarms are measured too. The open part is published under CC BY 4.0. In v0, a local LLM wrote the texts, the labels come from the generator and a sample of 50 documents was read. From v1, at least 10% of the texts are hand-written and every label goes through the labeling workflow, with a person deciding where the sources disagree ([decision 0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)).
 - **Closed part:** a held-out split with the same distribution, never published so it cannot leak into training data. Its SHA-256 digest is published with every release, and it is rotated into the open set at each major version.
 - **Hard cases:** text without Turkish characters, names that are words, spaced and split numbers, numbers written out in words. Open: [`datasets/hard-cases`](datasets/README.md).
 - **Synthetic only:** the project never collects real personal data.

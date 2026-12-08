@@ -1,6 +1,6 @@
 # 0006: Açık veri setleri repoda `datasets/` altında; köken her kayıtta yazılı
 
-Durum: kabul edildi
+Durum: kabul edildi; altın set etiketlerinin insan onayı için yerini [0034](0034-altin-set-etiketlerinin-onayi.md) aldı
 Tarih: 2026-11-18
 
 ## Bağlam
