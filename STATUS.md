@@ -6,10 +6,15 @@ Son güncelleme: 2026-12-08
 
 ## Aşama
 
-**v0.5** (model katmanı). Çıkış kapısı: Kapı 2, sızıntısız belge en az %80 ve geri yerleştirme en az %99. Geri yerleştirme ölçütü sağlandı; sızıntısız belge oranı ince ayarlı modeli bekliyor.
+**v0.5** (model katmanı). Çıkış kapısı: Kapı 2, sızıntısız belge en az %80 ve geri yerleştirme en az %99. Geri yerleştirme geliştirme setinde %99,3; Kapı 2'nin sayısı bağımsız setteki tek ölçümden gelecek ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)). Sızıntısız belge oranı ince ayarlı modeli bekliyor.
 
 ## Son biten
 
+- Bağımsız geri yerleştirme seti kararı ([karar 0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)):
+  - Kapı 2'nin geri yerleştirme sayısı `restore-blind-v0`'da bir kez ölçülür; `restore-v0` geliştirme seti olarak kalır.
+  - Altın set v0'ın açık bölümünden seçilen belgeler maskelenir, yerel bir LLM gerçek bir iş için yanıt yazar. Beklenen çıktıyı Claude dışındaki iki model ailesi motoru görmeden yazar; uyuşmazlıkta ve %10'luk örneklemde karar proje sahibinin. 300 vaka.
+  - Set motor geri yerleştirme yapmadan mühürlenir; ilk ölçüm ne çıkarsa Kapı 2'nin sayısıdır.
+  - `restore-v0`'ın README'si düzeltildi: beklenen çıktılarını anadili Türkçe biri henüz okumadı.
 - Altın set etiketlerinin onayı ([karar 0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)):
   - v0'ın etiketleri üreticinindir ve 50 belgelik örneklemle denetlendi. README, altın set formatı ve veri setleri sayfası artık bunu yazıyor; "human-verified" ifadesi kalktı. 0006'nın insan onayı maddesinin yerini 0034 aldı.
   - v1'de her etiket etiketleme iş akışından geçer. İnsan, kaynakların uyuşmadığı her belgeyi ve uyuşanlardan %10'luk bir örneklemi okur; örneklemde hatalı belge %2'yi geçerse bölümün tamamını okur.
@@ -72,7 +77,7 @@ Son güncelleme: 2026-12-08
   - `Label` ve `Entity` `#[non_exhaustive]` oldu. Bu kırıcı bir değişiklik; CHANGELOG'da yazılı.
 - Geri yerleştirme seti v0 ([`datasets/restore-v0/`](datasets/restore-v0/README.md)): 539 vaka, motordan önce commit'lendi.
   - [İlk ölçüm](reports/restore-v0/README.md): **535/539 (%99,3)**. Sonrasında düzeltme yapılmadı.
-  - **Kapı 2'nin geri yerleştirme ölçütü (≥ %99) sağlandı.** Geçmeyen 4 vaka, sözlüğe bilerek alınmayan yabancı adlar.
+  - **Kapı 2'nin geri yerleştirme ölçütü (≥ %99) geliştirme setinde sağlandı.** Geçmeyen 4 vaka, sözlüğe bilerek alınmayan yabancı adlar.
   - Bu bir geliştirme sayısıdır: set ve motor aynı yazardan (LLM) çıktı.
   - `mahrem-bench restore` raporu yazar. Rust ve Python testleri sonucu bu raporla karşılaştırır. API sözleşmesi `conformance/session.jsonl`'da (14 vaka).
 - Model kararı ([karar 0018](docs/decisions/0018-model-karari-gliner2.5-ince-ayar.md)): GLiNER2.5 KVKK TR'den (`newmindai/gliner2.5-kvkk-tr-v2`) Mahrem'in etiket kümesiyle ince ayar. Hazırlık aşaması tamamlandı; etiketleme iş akışı v0.5'e taşındı.
@@ -102,6 +107,7 @@ Son güncelleme: 2026-12-08
    - Qwen3.5 9B 8-bit ile 50 örneklik pilot, sonra 8.800 örneklik üretim; altın setle tekilleştirme;
    - CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm.
 2. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
+3. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): `mahrem-datagen restore` araçları (M5), üretim ve karar formu (M1), mühür ve tek ölçüm.
 
 ## Yarım kalan iş
 

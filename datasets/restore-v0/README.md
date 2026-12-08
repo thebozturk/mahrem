@@ -1,6 +1,6 @@
 # Restoration set v0
 
-Cases for putting real values back into an LLM reply: re-inflecting Turkish suffixes for the real value, and resolving placeholders the LLM translated, reformatted or invented. The restoration success rate of Gate 2 (≥ 99%, see the [roadmap](../../ROADMAP.md)) is measured on this set. How masking and restoration work: [docs/masking.md](../../docs/masking.md).
+Cases for putting real values back into an LLM reply: re-inflecting Turkish suffixes for the real value, and resolving placeholders the LLM translated, reformatted or invented. This is the development set for restoration. Gate 2's restoration rate (≥ 99%, see the [roadmap](../../ROADMAP.md)) is measured once on a separate, independent set ([decision 0035](../../docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)). How masking and restoration work: [docs/masking.md](../../docs/masking.md).
 
 | File | Cases |
 | --- | --- |
@@ -59,8 +59,8 @@ The values are given as spans rather than found by a model, so the set measures 
 ## Provenance
 
 - **All values are synthetic.** Turkish names come from Mahrem's [generator lists](../../crates/mahrem-core/src/fake/data.rs), foreign names are first names only, phone numbers follow the `0555 000 00 NN` pattern, ID numbers are pattern numbers with valid checksums, card numbers are card networks' test numbers, e-mail addresses use `example.com`, `.org` and `.net`, and addresses and organizations are made from the generator's word lists.
-- **Who wrote it.** The cases were written by an LLM (`claude-opus-5-5`) from hand-written tables of suffix forms, before the restoration engine was written. The expected outputs are judgments about Turkish, not engine output. They enter the repository through a reviewed pull request, read by a native speaker.
-- **What the rate means.** The engine was developed against this set, so its rate on it is a development number, not an independent measurement. Each report gives the first run and the run after fixes separately.
+- **Who wrote it.** The cases were written by an LLM (`claude-opus-5-5`) from hand-written tables of suffix forms, before the restoration engine was written. The expected outputs are judgments about Turkish, not engine output. They entered the repository through a reviewed pull request, but a native speaker has not read them yet.
+- **What the rate means.** The engine was developed against this set, so its rate on it is a development number, not an independent measurement. Each report gives the first run and the run after fixes separately. Gate 2's number comes from the independent set ([decision 0035](../../docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)).
 
 ## License
 
