@@ -29,6 +29,10 @@ Bu protokol, eğitimden ve sonuçları görmeden önce yazıldı.
 - **Ölçüm yöntemi:** [aday raporundaki](../../reports/candidates-gold-v0/README.md) gibi.
   - 600 karakterlik parçalar kullanılır, çıktı yapısal tanıyıcılarla birleştirilir, skoru `mahrem-bench score` hesaplar.
   - Sorgu adları [0024](0024-gliner-sorgu-adlari.md)'teki gibi.
+  - Aşağıdaki üç madde, [0027](0027-kaliba-dayali-taniyicilar.md) ve [0031](0031-gizli-bilgiler.md)'den sonra, eğitimden önce eklendi:
+    - **Tanıyıcılar:** "Yapısal tanıyıcılar", ölçüm anındaki çekirdektir: `mahrem-bench predict`'in çalıştırdığı yapısal, kalıba dayalı ve gizli bilgi tanıyıcıları. Başlangıç modelinin aynı çekirdekle ve aynı sorgu adlarıyla açık bölümdeki skoru taban olarak raporlanır.
+    - **Eşik:** Seçilen eşik yalnızca modelin tahminlerine uygulanır; çekirdeğin tahminleri kendi 0,5 eşiğiyle kalır.
+    - **Hizalama:** gliner2 eğitimde değerleri metinde sözcük olarak arar. Bir sözcüğün içinde kalan span (bitişik ek: `diyabeti`) içinde bulunduğu sözcüğe genişletilir. Genişletilen span'lerin sayısı raporlanır.
 - **ONNX:** Seçilen model ONNX'e aktarılır. Eşiği geçen span'lerin PyTorch ile aynı olduğu açık bölümde ve zor örneklerde doğrulanır.
 - **Kapalı bölüm:** ONNX doğrulamasından sonra, yalnızca seçilen tek modelle, bir kez ölçülür.
   - Sonucuna bakılarak checkpoint, tohum ya da eşik değiştirilmez.
