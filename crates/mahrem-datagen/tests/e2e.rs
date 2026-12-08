@@ -84,6 +84,7 @@ fn hard_cases() -> PathBuf {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+#[allow(clippy::too_many_lines)]
 async fn generate_build_and_blind() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
@@ -139,6 +140,7 @@ async fn generate_build_and_blind() {
         against: vec![hard_cases()],
         seed: SPLIT_SEED.into(),
         open_share: 0.5,
+        stratify: false,
         name: "deneme".into(),
         out: out.clone(),
     })
