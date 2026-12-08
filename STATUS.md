@@ -10,6 +10,7 @@ Son güncelleme: 2026-12-08
 
 ## Son biten
 
+- Sürüm 0.2.0 hazır: `Cargo.toml` ve CHANGELOG 0.2.0'da. Paket sayfalarındaki 0.1'den geçiş notuna `SECRET` eklendi. README oturumu, politikayı ve yeni tanıyıcıları artık yayımlanmış olarak anlatıyor. Yayın etiketle başlar.
 - Sahte veri operatörü ([karar 0033](docs/decisions/0033-sahte-veri-operatoru.md), [kılavuz](docs/masking.md#fake-values), [ölçüm](reports/restore-v0-fake/README.md)):
   - `sahte` yalnızca kişi adında ve e-postada vardır; e-posta `example.com`'dadır. Numaralarda politika hatası `kısmi`, `hash` ya da `etiket` önerir.
   - Ad parça parça eşlenir ve cinsiyet korunur; yanıtta tek başına geçen `Elif Hanım` da geri gelir. Sahte adlar sözcük ve yer adı olmayan ayrı listelerden seçilir, girdideki sözcüklerle ve birbiriyle çakışmaz. Uygun ad kalmazsa değer yer tutucu alır.
@@ -97,11 +98,11 @@ Son güncelleme: 2026-12-08
    - Qwen3.5 9B 8-bit ile 50 örneklik pilot, sonra 8.800 örneklik üretim; altın setle tekilleştirme;
    - CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm.
 2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM karar verir; araç Argilla.
-3. 0.2.0 yayını: `Cargo.toml` sürümü ve CHANGELOG başlığı ayrı bir PR'da, etiketi proje sahibi atar ([katkı kuralları](CONTRIBUTING.md#sürüm-çıkarma)). Paket sayfaları hazır.
 
 ## Yarım kalan iş
 
-Geri yerleştirme setinin beklenen çıktılarını anadili Türkçe biri okumalı.
+- v0.2.0: etiket ve yayın onayı proje sahibinde ([sürüm çıkarma](CONTRIBUTING.md#sürüm-çıkarma)).
+- Geri yerleştirme setinin beklenen çıktılarını anadili Türkçe biri okumalı.
 
 ## Açık sorular
 

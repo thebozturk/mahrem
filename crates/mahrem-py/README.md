@@ -159,7 +159,7 @@ Also available: `is_valid_ykn`, `is_valid_vkn`, `is_valid_card_number` and `to_u
 
 ## Upgrading from 0.1
 
-`analyze` returns five more labels: `LICENSE_PLATE`, `PASSPORT`, `IP_ADDRESS`, `MAC_ADDRESS` and `SERIAL_NUMBER`. If you expect only the structural ones, filter by label. All changes: [changelog](https://github.com/thebozturk/mahrem/blob/main/CHANGELOG.md).
+`analyze` returns six more labels: `LICENSE_PLATE`, `PASSPORT`, `IP_ADDRESS`, `MAC_ADDRESS`, `SERIAL_NUMBER` and `SECRET`. If you expect only the structural ones, filter by label. All changes: [changelog](https://github.com/thebozturk/mahrem/blob/main/CHANGELOG.md).
 
 ## About
 
