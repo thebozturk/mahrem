@@ -23,10 +23,11 @@ Komutlar:
 
   build --run <dizin>... --seed-file <dosya> --out <dizin>
         [--handwritten <dosya.jsonl>]... [--against <dosya.jsonl>]...
-        [--open-share 0.5] [--name gold-v0]
+        [--open-share 0.5] [--stratify] [--name gold-v0]
       Çalıştırmaları birleştirir, tekilleştirir, böler; açık ve kapalı
       bölümü ve raporu yazar. Bölme tohumu gizlidir, dosyadan okunur;
-      rapora yalnızca özeti girer.
+      rapora yalnızca özeti girer. --stratify: her metin türünün
+      gruplarından açık pay kadarı açık bölüme düşer.
 
   fill <girdi.jsonl> --seed <sayı> --out <çıktı.jsonl>
       Yer tutucuyla elle yazılmış metinleri doldurur.
@@ -68,7 +69,7 @@ impl Args {
         let mut it = raw.iter();
         while let Some(arg) = it.next() {
             if let Some(name) = arg.strip_prefix("--") {
-                if name == "json-logs" || name == "all" {
+                if matches!(name, "json-logs" | "all" | "stratify") {
                     a.flags.push(name.to_owned());
                 } else {
                     let value = it.next().ok_or(format!("--{name} değer ister"))?;
@@ -378,6 +379,7 @@ fn cmd_build(args: &Args) -> Result<(), String> {
         open_share: args.one("open-share").map_or(Ok(0.5), |s| {
             s.parse().map_err(|_| "--open-share sayı olmalı".to_owned())
         })?,
+        stratify: args.flags.iter().any(|f| f == "stratify"),
         name: args.one("name").unwrap_or_else(|| "gold-v0".to_owned()),
         out: PathBuf::from(args.need("out")?),
     };

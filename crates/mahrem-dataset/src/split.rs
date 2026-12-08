@@ -37,6 +37,19 @@ pub fn group_of(rec: &GoldRecord) -> &str {
 /// ```
 #[must_use]
 pub fn part_of(seed: &str, group: &str, open_share: f64) -> Part {
+    if position(seed, group) < open_share {
+        Part::Open
+    } else {
+        Part::Closed
+    }
+}
+
+/// Grubun tohumla belirlenen yeri, `[0, 1)`: `SHA-256(seed + "\n" + group)`
+/// özetinin ilk 8 baytı, büyük endian, `2^64`'e bölünür.
+#[must_use]
+// u64 → f64 dönüşümünde alt bitlerin kaybı bölmeyi etkilemez.
+#[allow(clippy::cast_precision_loss)]
+pub fn position(seed: &str, group: &str) -> f64 {
     let mut hasher = Sha256::new();
     hasher.update(seed.as_bytes());
     hasher.update(b"\n");
@@ -44,14 +57,7 @@ pub fn part_of(seed: &str, group: &str, open_share: f64) -> Part {
     let hash = hasher.finalize();
     let mut first = [0u8; 8];
     first.copy_from_slice(&hash[..8]);
-    // u64 → f64 dönüşümünde alt bitlerin kaybı bölmeyi etkilemez.
-    #[allow(clippy::cast_precision_loss)]
-    let x = u64::from_be_bytes(first) as f64 / 18_446_744_073_709_551_616.0;
-    if x < open_share {
-        Part::Open
-    } else {
-        Part::Closed
-    }
+    u64::from_be_bytes(first) as f64 / 18_446_744_073_709_551_616.0
 }
 
 /// Özeti alınacak kanonik metin: kayıtlar kimliğe (bayt sırası) göre

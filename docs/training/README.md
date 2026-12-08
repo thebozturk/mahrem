@@ -42,4 +42,38 @@ weights = "weights-train-v1.toml"
 values = "values-train-v1.toml"
 ```
 
-Doğrulama kümesi senaryo grubuyla ayrılır: `build --open-share 0.1`. Açık bölüm doğrulama, kapalı bölüm eğitim kümesidir.
+Doğrulama kümesi senaryo grubuyla, metin türüne göre katmanlı ayrılır: `build --open-share 0.1 --stratify`. Her türün senaryo gruplarının %10'u doğrulamaya düşer. Açık bölüm doğrulama, kapalı bölüm eğitim kümesidir.
+
+## Üretim: train-v1
+
+| | |
+| --- | --- |
+| Model | `mlx-community/Qwen3.5-9B-8bit`, sürüm `16daa4818c54ce5f5436f929d52542eb65bbed9d`; düşünme kapalı, sıcaklık 0,9 |
+| `mahrem-datagen` | üretim `f02f6f6`, `build` `2bfee45` |
+| Plan | 8.800 örnek; 6.100 kabulde durduruldu, 835 örnek başlatılmadı |
+| Sonuç | 7.965 örnek: 6.104 kabul, 1.861 ret (%23,4), başarısız 0 |
+| Tekrar | 0: altın setin iki bölümüyle, zor örneklerle ve kendi içinde, birebir ve yakın |
+| Bölme | eğitim 5.478, doğrulama 626 belge; doğrulamada her türden 3 senaryo grubu |
+| Rapor | [`train-v1.report.md`](train-v1.report.md) |
+
+- **Erken durdurma:** Hedef 6.000 kabuldü ([0023](../decisions/0023-egitim-verisinin-bilesimi.md)). Örnekler sırayla işlenir ve her örneğin içeriği tohumla, ötekilerden bağımsız çekilir; başlatılmayan son 835 örnek dağılımı değiştirmez.
+- **Etiket payları:** Özel nitelikli kategoriler span'lerin %29,3'ü, kurum %8,2'si. Altın setin açık bölümünde %17,1 ve %4,4. Ağırlıklarla hedeflenen %39'un altında kaldı: özel nitelikli yer tutucular daha sık eksik yazıldı ve ağırlıklar log türlerine uygulanmıyor.
+- **Bölme:** Gruplar önce tek tek bölündü. Müşteri hizmetlerinin 30 grubunun hiçbiri doğrulamaya düşmedi; bu tür eğitimin %34'ü. Bunun üzerine `--stratify` eklendi. Bölme tohumu değişmedi.
+
+Ret gerekçeleri:
+
+| Gerekçe | Sayı | Not |
+| --- | ---: | --- |
+| `yabanci-alfabe` | 725 | Türkçe metinde Çince ya da Kiril sözcük |
+| `eksik-yer-tutucu` | 268 | İlk beşi özel nitelikli: cinsel yaşam 35, inanç 17, genetik 15, ceza kaydı 13, etnik köken 12 |
+| `bilinmeyen-yer-tutucu` | 206 | En sık `KIYET_1` (26), `KIYAFET_1`'in yanlış yazımı |
+| `ek-uyumsuz` | 158 | Çoğu üyelikte |
+| `ham-ad` | 150 | |
+| `yapisik-metin` | 97 | |
+| `ham-eposta` | 84 | |
+| `deger-cakismasi` | 80 | |
+| `ham-numara` | 42 | |
+| `bozuk-yer-tutucu` | 34 | |
+| `zor-durum-uygulanamadi` | 9 | |
+| `uzunluk-siniri` | 5 | |
+| `dogrulayici-HonorificInside` | 3 | |

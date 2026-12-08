@@ -1,12 +1,14 @@
 //! Çalıştırmaları birleştirme, tekilleştirme, bölme ve rapor.
 
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use mahrem_dataset::split::group_of;
+use mahrem_dataset::split::{group_of, position};
 use mahrem_dataset::{
-    Composition, GoldRecord, GoldSet, Part, Severity, Stats, canonical_jsonl, digest, part_of,
+    Composition, Domain, GoldRecord, GoldSet, Part, Severity, Stats, canonical_jsonl, digest,
+    part_of,
 };
 use mahrem_harness::seed_digest;
 use serde::Deserialize;
@@ -176,6 +178,9 @@ pub struct BuildOptions {
     pub seed: String,
     /// Açık bölümün payı.
     pub open_share: f64,
+    /// Türe göre katmanlı bölme: her metin türünün gruplarından `open_share`
+    /// kadarı açık bölüme düşer. Kapalıysa her grup ayrı ayrı bölünür.
+    pub stratify: bool,
     /// Dosya adı öneki (`gold-v0`).
     pub name: String,
     /// Çıktı dizini.
@@ -254,9 +259,14 @@ pub fn build(opts: &BuildOptions) -> Result<BuildReport> {
     records.sort_by(|a, b| a.id.as_bytes().cmp(b.id.as_bytes()));
     let dropped = dedup(&mut records, &against);
 
-    let (open, closed): (Vec<GoldRecord>, Vec<GoldRecord>) = records
-        .into_iter()
-        .partition(|r| part_of(&opts.seed, group_of(r), opts.open_share) == Part::Open);
+    let strata = opts
+        .stratify
+        .then(|| stratified_open(&records, &opts.seed, opts.open_share));
+    let (open, closed): (Vec<GoldRecord>, Vec<GoldRecord>) =
+        records.into_iter().partition(|r| match &strata {
+            Some(open) => open.contains(group_of(r)),
+            None => part_of(&opts.seed, group_of(r), opts.open_share) == Part::Open,
+        });
     fs::create_dir_all(&opts.out).map_err(io(&opts.out))?;
     let open_path = opts.out.join(format!("{}.open.jsonl", opts.name));
     let closed_path = opts.out.join(format!("{}.closed.jsonl", opts.name));
@@ -284,6 +294,33 @@ pub fn build(opts: &BuildOptions) -> Result<BuildReport> {
     })
 }
 
+/// Katmanlı bölmede açık bölüme düşen gruplar: her metin türünün grupları
+/// tohumla belirlenen yerlerine göre sıralanır, ilk `share` kadarı (yuvarlanır)
+/// alınır.
+fn stratified_open(records: &[GoldRecord], seed: &str, share: f64) -> HashSet<String> {
+    let mut by_domain: BTreeMap<Domain, BTreeSet<&str>> = BTreeMap::new();
+    for r in records {
+        by_domain
+            .entry(r.meta.domain)
+            .or_default()
+            .insert(group_of(r));
+    }
+    by_domain
+        .into_values()
+        .flat_map(|groups| {
+            let mut groups: Vec<&str> = groups.into_iter().collect();
+            groups.sort_by(|a, b| position(seed, a).total_cmp(&position(seed, b)));
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                clippy::cast_precision_loss
+            )]
+            let k = (groups.len() as f64 * share).round() as usize;
+            groups.into_iter().take(k).map(str::to_owned)
+        })
+        .collect()
+}
+
 /// Raporda bir çalıştırma.
 struct RunInfo {
     id: String,
@@ -308,9 +345,14 @@ fn write_report(
     // Tohumlar gizlidir; rapora yalnızca özetleri girer (karar 0014).
     let _ = writeln!(
         report,
-        "- Bölme tohumu özeti (SHA-256): `{}`, açık pay: {}",
+        "- Bölme tohumu özeti (SHA-256): `{}`, açık pay: {}{}",
         seed_digest(&opts.seed),
-        opts.open_share
+        opts.open_share,
+        if opts.stratify {
+            ", türe göre katmanlı"
+        } else {
+            ""
+        }
     );
     let _ = writeln!(report, "- Kapalı bölüm özeti (SHA-256): `{closed_digest}`");
     for run in runs {
@@ -422,6 +464,7 @@ mod tests {
             against: vec![],
             seed: seed.into(),
             open_share: 0.5,
+            stratify: false,
             name: "deneme".into(),
             out: dir.join("out"),
         }
@@ -509,5 +552,31 @@ mod tests {
         let run = empty_run(&dir, &serde_json::json!({}));
         assert_eq!(plan_seed_digest(&run).unwrap(), None);
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn stratified_split_takes_the_share_of_each_domain() {
+        let base = load_jsonl(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../datasets/hard-cases/hard-cases.jsonl"
+        )))
+        .unwrap()
+        .remove(0);
+        let mut records = Vec::new();
+        for (domain, groups) in [(Domain::Email, 30), (Domain::Log, 10), (Domain::Chat, 2)] {
+            for g in 0..groups {
+                for k in 0..3 {
+                    let mut r = base.clone();
+                    r.id = format!("{domain:?}-{g}-{k}");
+                    r.meta.domain = domain;
+                    r.meta.origin.group = Some(format!("{domain:?}-{g:02}"));
+                    records.push(r);
+                }
+            }
+        }
+        let open = stratified_open(&records, SEED, 0.1);
+        let count = |d: &str| open.iter().filter(|g| g.starts_with(d)).count();
+        assert_eq!((count("Email"), count("Log"), count("Chat")), (3, 1, 0));
+        assert_eq!(open, stratified_open(&records, SEED, 0.1));
     }
 }

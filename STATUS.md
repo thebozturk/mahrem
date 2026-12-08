@@ -10,6 +10,11 @@ Son güncelleme: 2026-12-08
 
 ## Son biten
 
+- Eğitim verisi v1 üretildi ([üretim notu](docs/training/README.md#üretim-train-v1), [rapor](docs/training/train-v1.report.md)):
+  - Qwen3.5 9B 8-bit ile 7.965 örnek: 6.104 kabul, ret %23,4. Hedef 6.000 olduğu için 8.800'lük plan 6.100 kabulde durduruldu.
+  - Altın setin iki bölümü ve zor örneklerle karşılaştırıldı: birebir ve yakın kopya 0.
+  - Eğitim 5.478, doğrulama 626 belge. `build --stratify` her metin türünden grupların %10'unu doğrulamaya alır; gruplar tek tek bölününce müşteri hizmetleri doğrulamaya hiç düşmemişti.
+  - Özel nitelikli kategorilerin span payı %29,3 (altın setin açık bölümünde %17,1). En sık ret gerekçesi Latin dışı harf (%39).
 - Bağımsız geri yerleştirme setinin üretim aracı ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)):
   - Dört komut: `mahrem-datagen restore replies`, `expected`, `merge` ve `build`. İlk ikisi harness'la çalışır ve kaldığı yerden sürer.
   - Açık bölümde span'i olan 560 belge metin türüne göre orantılı bir sıraya dizilir. Beş iş belgelere seçim tohumuyla dağılır; tohum köken kaydına düz yazılır.
@@ -110,9 +115,7 @@ Son güncelleme: 2026-12-08
 
 ## Sıradaki
 
-1. İnce ayar ([0023](docs/decisions/0023-egitim-verisinin-bilesimi.md), [0025](docs/decisions/0025-ince-ayar-secim-protokolu.md)):
-   - Qwen3.5 9B 8-bit ile 50 örneklik pilot, sonra 8.800 örneklik üretim; altın setle tekilleştirme;
-   - CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm.
+1. İnce ayar ([0025](docs/decisions/0025-ince-ayar-secim-protokolu.md)): CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm. Eğitim verisi hazır.
 2. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
 3. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): M1'de üretim ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)), karar formu, mühür ve tek ölçüm.
 
