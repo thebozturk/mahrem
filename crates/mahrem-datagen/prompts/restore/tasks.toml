@@ -1,0 +1,23 @@
+# Bağımsız geri yerleştirme seti (karar 0035): yanıtı yazan LLM'in maskeli
+# belgeyle yaptığı işler. Her belgeye seçim tohumuyla biri düşer. Bu dosya
+# istemin özetine girer; değişirse köken kaydı da değişir.
+
+[[task]]
+key = "musteriye-yanit"
+instruction = "Aşağıdaki metne, müşteri hizmetleri temsilcisi olarak metni yazan kişiye ya da kuruma kısa ve somut bir yanıt yaz."
+
+[[task]]
+key = "meslektasa-ozet"
+instruction = "Aşağıdaki metni bir iş arkadaşına aktaran kısa bir özet yaz: kim, ne istiyor, hangi bilgiler verilmiş, sırada ne var."
+
+[[task]]
+key = "resmi-yazi"
+instruction = "Aşağıdaki metne dayanarak ilgili kuruma ya da kişiye gönderilecek resmi bir yazının taslağını hazırla."
+
+[[task]]
+key = "e-posta-taslagi"
+instruction = "Aşağıdaki metinde adı geçen kişilerden birine, metindeki konuyla ilgili bir e-posta taslağı yaz."
+
+[[task]]
+key = "yapilacaklar"
+instruction = "Aşağıdaki metinden çıkan yapılacak işleri madde madde listele; her maddede kimin, hangi bilgiyle ne yapacağını yaz."

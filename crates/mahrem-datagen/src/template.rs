@@ -28,10 +28,11 @@ pub(crate) fn fold(s: &str) -> String {
         .collect()
 }
 
-/// Model çıktısındaki sarmalayıcıları temizler: düşünme bloğu (açılışsız
-/// `</think>` dahil), kod bloğu, metni saran tırnak. Metni NFC'ye getirir.
+/// Model çıktısından düşünme bloğunu atar (açılışsız `</think>` dahil),
+/// satır sonlarını `\n` yapar, baştaki ve sondaki boşluğu kırpar. Metnin
+/// başka hiçbir yerine dokunmaz.
 #[must_use]
-pub fn clean(raw: &str) -> String {
+pub fn strip_thinking(raw: &str) -> String {
     let mut s = raw.to_owned();
     while let Some(start) = s.find("<think>") {
         match s[start..].find("</think>") {
@@ -44,7 +45,15 @@ pub fn clean(raw: &str) -> String {
     if let Some(end) = s.rfind("</think>") {
         s.drain(..end + "</think>".len());
     }
-    let mut s = s.trim();
+    s.replace("\r\n", "\n").trim().to_owned()
+}
+
+/// Model çıktısındaki sarmalayıcıları temizler: düşünme bloğu (açılışsız
+/// `</think>` dahil), kod bloğu, metni saran tırnak. Metni NFC'ye getirir.
+#[must_use]
+pub fn clean(raw: &str) -> String {
+    let s = strip_thinking(raw);
+    let mut s = s.as_str();
     if let Some(inner) = s.strip_prefix("```") {
         let inner = inner.split_once('\n').map_or("", |(_, rest)| rest);
         s = inner.strip_suffix("```").unwrap_or(inner).trim();
@@ -52,7 +61,7 @@ pub fn clean(raw: &str) -> String {
     if s.len() >= 2 && s.starts_with('"') && s.ends_with('"') && s.matches('"').count() == 2 {
         s = s[1..s.len() - 1].trim();
     }
-    s.replace("\r\n", "\n").nfc().collect()
+    s.nfc().collect()
 }
 
 /// Ret gerekçesine yazılacak yer tutucu adı. Ad modelin metnidir; yer tutucu

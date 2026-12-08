@@ -6,9 +6,13 @@ use std::process::ExitCode;
 use mahrem_datagen::assemble::{BuildOptions, build};
 use mahrem_datagen::inputs::Inputs;
 use mahrem_datagen::job::Job;
+use mahrem_datagen::restore::build as restore_build;
+use mahrem_datagen::restore::expected::{ExpectedJob, ExpectedStage, load_replies};
+use mahrem_datagen::restore::merge::{MergeOptions, VIEW_FILE, merge};
+use mahrem_datagen::restore::reply::{ReplyJob, ReplyStage, load_gold};
 use mahrem_datagen::stage::GenStage;
 use mahrem_datagen::{Error, blind, handwritten};
-use mahrem_harness::{Plan, Runner, cancel_on_ctrl_c, init_tracing};
+use mahrem_harness::{Plan, Runner, Stage, cancel_on_ctrl_c, init_tracing};
 
 const USAGE: &str = "\
 mahrem-datagen: sentetik veri üretimi
@@ -30,6 +34,23 @@ Komutlar:
 
   blind --run <dizin>... --out <dizin> [--per-run 25] [--seed <tohum>]
       Çalıştırmaların metinlerini model adı olmadan karıştırır (model seçimi).
+
+Bağımsız geri yerleştirme seti (karar 0035):
+  restore replies <plan.toml> --out <dizin> [--json-logs]
+      1. Altın setten metin türüne göre belgeler seçer ve maskeler; yerel LLM
+         maskeli belgeyle bir iş yapar. Yer tutucusuz yanıt reddedilir.
+
+  restore expected <plan.toml> --out <dizin> [--json-logs]
+      2. Bir yazar, yanıtı ve yer tutucu tablosunu görerek beklenen metni
+         yazar. İki model ailesiyle ayrı ayrı çalıştırılır.
+
+  restore merge --replies <dizin> --expected <dizin> --expected <dizin>
+                --out <dizin> [--size 300] [--name restore-blind-v0] [--all]
+      3. İki yazarı karşılaştırır; uyuşmayanları ve uyuşanlardan %10'luk
+         örneklemi karar formuna yazar. --all: bütün vakalar forma girer.
+
+  restore build --form <dizin> --out <dizin>
+      4. Kararları uygular; seti, SHA-256'sını ve üretim raporunu yazar.
 ";
 
 struct Args {
@@ -48,7 +69,7 @@ impl Args {
         let mut it = raw.iter();
         while let Some(arg) = it.next() {
             if let Some(name) = arg.strip_prefix("--") {
-                if matches!(name, "json-logs" | "stratify") {
+                if matches!(name, "json-logs" | "all" | "stratify") {
                     a.flags.push(name.to_owned());
                 } else {
                     let value = it.next().ok_or(format!("--{name} değer ister"))?;
@@ -107,6 +128,7 @@ fn main() -> ExitCode {
         "build" => cmd_build(&args),
         "fill" => cmd_fill(&args),
         "blind" => cmd_blind(&args),
+        "restore" => cmd_restore(&args),
         "-h" | "--help" | "help" => {
             print!("{USAGE}");
             return ExitCode::SUCCESS;
@@ -126,33 +148,51 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
+/// Planı okur; `[job]` tablosundaki yollar plan dosyasının dizinine göre
+/// çözülür.
+fn read_plan(path: &str) -> Result<(Plan, PathBuf), String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    let plan = Plan::from_toml(&text).map_err(err)?;
+    let base = std::path::Path::new(path)
+        .parent()
+        .unwrap_or_else(|| std::path::Path::new("."))
+        .to_owned();
+    Ok((plan, base))
+}
+
 fn run(args: &Args) -> Result<(), String> {
     args.check_known(&["out"])?;
     let plan_path = args.positional.first().ok_or("plan dosyası gerekli")?;
     let out = PathBuf::from(args.need("out")?);
     init_tracing(args.flags.iter().any(|f| f == "json-logs"));
-    let text = std::fs::read_to_string(plan_path).map_err(|e| format!("{plan_path}: {e}"))?;
-    let plan = Plan::from_toml(&text).map_err(err)?;
+    let (plan, base) = read_plan(plan_path)?;
     let job: Job = plan.job().map_err(err)?;
     // Senaryo, ağırlık ve değer dosyaları plan dosyasına göre çözülür.
-    let base = std::path::Path::new(plan_path)
-        .parent()
-        .unwrap_or_else(|| std::path::Path::new("."));
     let inputs = Inputs::load(
         job.scenarios.as_deref(),
         job.weights.as_deref(),
         job.values.as_deref(),
-        base,
+        &base,
     )?;
     let mut provenance = job.provenance();
     if let Some(digests) = inputs.provenance() {
         provenance["inputs"] = digests;
     }
     let stage = GenStage::new(job, plan.concurrency, inputs).map_err(err)?;
+    run_stage(plan, &out, provenance, stage)
+}
+
+/// Aşamayı harness'la çalıştırır ve özeti yazar.
+fn run_stage<S: Stage>(
+    plan: Plan,
+    out: &std::path::Path,
+    provenance: serde_json::Value,
+    stage: S,
+) -> Result<(), String> {
     let rt = tokio::runtime::Runtime::new().map_err(err)?;
     let summary = rt
         .block_on(async {
-            Runner::new(plan, &out)
+            Runner::new(plan, out)
                 .provenance(provenance)
                 .run(stage, cancel_on_ctrl_c())
                 .await
@@ -174,6 +214,95 @@ fn run(args: &Args) -> Result<(), String> {
     for line in reason_lines(&summary.reject_reasons) {
         println!("{line}");
     }
+    Ok(())
+}
+
+fn cmd_restore(args: &Args) -> Result<(), String> {
+    let sub = args.positional.first().ok_or("restore alt komut ister")?;
+    match sub.as_str() {
+        "replies" => restore_replies(args),
+        "expected" => restore_expected(args),
+        "merge" => restore_merge(args),
+        "build" => restore_build_cmd(args),
+        other => Err(format!("bilinmeyen restore alt komutu: {other}")),
+    }
+}
+
+fn restore_replies(args: &Args) -> Result<(), String> {
+    args.check_known(&["out"])?;
+    let plan_path = args.positional.get(1).ok_or("plan dosyası gerekli")?;
+    let out = PathBuf::from(args.need("out")?);
+    init_tracing(args.flags.iter().any(|f| f == "json-logs"));
+    let (plan, base) = read_plan(plan_path)?;
+    let job: ReplyJob = plan.job().map_err(err)?;
+    let (gold, digest) = load_gold(&base.join(&job.gold)).map_err(err)?;
+    let records = gold.len();
+    let stage = ReplyStage::new(job.clone(), gold, plan.items, plan.concurrency).map_err(err)?;
+    let provenance = job.provenance(&digest, records, stage.pool());
+    run_stage(plan, &out, provenance, stage)
+}
+
+fn restore_expected(args: &Args) -> Result<(), String> {
+    args.check_known(&["out"])?;
+    let plan_path = args.positional.get(1).ok_or("plan dosyası gerekli")?;
+    let out = PathBuf::from(args.need("out")?);
+    init_tracing(args.flags.iter().any(|f| f == "json-logs"));
+    let (plan, base) = read_plan(plan_path)?;
+    let job: ExpectedJob = plan.job().map_err(err)?;
+    let replies = load_replies(&base.join(&job.replies)).map_err(err)?;
+    let provenance = job.provenance(&replies.run_id);
+    let stage = ExpectedStage::new(job, replies, plan.items, plan.concurrency).map_err(err)?;
+    run_stage(plan, &out, provenance, stage)
+}
+
+fn restore_merge(args: &Args) -> Result<(), String> {
+    args.check_known(&["replies", "expected", "out", "size", "name"])?;
+    let writers = args.all("expected");
+    let [a, b] = writers.as_slice() else {
+        return Err("iki --expected gerekli".into());
+    };
+    let opts = MergeOptions {
+        replies: PathBuf::from(args.need("replies")?),
+        writers: [PathBuf::from(a), PathBuf::from(b)],
+        name: args
+            .one("name")
+            .unwrap_or_else(|| "restore-blind-v0".to_owned()),
+        size: args.one("size").map_or(Ok(300), |s| {
+            s.parse().map_err(|_| "--size sayı olmalı".to_owned())
+        })?,
+        all: args.flags.iter().any(|f| f == "all"),
+        out: PathBuf::from(args.need("out")?),
+    };
+    let (n, c) = merge(&opts).map_err(err)?;
+    println!(
+        "{} vaka: uyuşan {}, örneklem {}, uyuşmazlık {}, tek yazar {}, yazarsız {}",
+        opts.size, c.agreed, c.sampled, c.disagreed, c.single_writer, c.no_writer
+    );
+    println!("formda {n} vaka: {}", opts.out.join(VIEW_FILE).display());
+    Ok(())
+}
+
+fn restore_build_cmd(args: &Args) -> Result<(), String> {
+    args.check_known(&["form", "out"])?;
+    let opts = restore_build::BuildOptions {
+        form: PathBuf::from(args.need("form")?),
+        out: PathBuf::from(args.need("out")?),
+    };
+    let s = restore_build::build(&opts).map_err(err)?;
+    println!(
+        "{} vaka: {}\nSHA-256 {}\nörneklem {} vakada {} yanlış{}\nrapor: {}",
+        s.cases,
+        s.path.display(),
+        s.sha256,
+        s.sample,
+        s.sample_errors,
+        if s.all_read {
+            "; bütün vakalar okundu"
+        } else {
+            ""
+        },
+        s.report.display()
+    );
     Ok(())
 }
 

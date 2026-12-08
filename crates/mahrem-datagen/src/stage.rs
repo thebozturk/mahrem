@@ -96,7 +96,7 @@ impl GenStage {
     }
 }
 
-fn llm_error(e: LlmError) -> StageError {
+pub(crate) fn llm_error(e: LlmError) -> StageError {
     match e {
         LlmError::Config(_) | LlmError::RemoteEndpoint(_) | LlmError::Rejected { .. } => {
             StageError::fatal(e)

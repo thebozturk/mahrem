@@ -12,6 +12,7 @@ use mahrem_dataset::{
 };
 use mahrem_harness::seed_digest;
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 
 use crate::dedup::{Dropped, dedup};
 use crate::error::io;
@@ -54,8 +55,73 @@ pub fn plan_seed_digest(dir: &Path) -> Result<Option<String>> {
 }
 
 #[derive(Deserialize)]
-struct ShardLine {
-    output: GoldRecord,
+struct ShardLine<T> {
+    item: String,
+    index: u64,
+    output: T,
+}
+
+/// Bir çalıştırmanın kabul edilmiş bir çıktısı.
+#[derive(Debug, Clone)]
+pub struct Output<T> {
+    /// Örnek kimliği.
+    pub item: String,
+    /// Örneğin plandaki sırası.
+    pub index: u64,
+    /// Çıktı.
+    pub output: T,
+}
+
+/// Bir çalıştırma dizini: `run.json` ve shard'lardaki çıktılar.
+#[derive(Debug, Clone)]
+pub struct RunOutputs<T> {
+    /// Çalıştırma kimliği.
+    pub run_id: String,
+    /// Kanonik plan; tohum yerine özetini taşır.
+    pub plan: serde_json::Value,
+    /// Köken.
+    pub provenance: serde_json::Value,
+    /// Çıktılar, shard'lardaki sırayla.
+    pub outputs: Vec<Output<T>>,
+}
+
+/// Bir çalıştırma dizinini okur; çıktılar `T` olarak çözülür.
+///
+/// # Errors
+///
+/// `run.json` ya da bir shard okunamazsa, bir satır `T`'ye uymazsa.
+pub fn load_outputs<T: DeserializeOwned>(dir: &Path) -> Result<RunOutputs<T>> {
+    let run = read_run_file(dir)?;
+    let shards = dir.join("shards");
+    let mut paths: Vec<PathBuf> = fs::read_dir(&shards)
+        .map_err(io(&shards))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "jsonl"))
+        .collect();
+    paths.sort();
+    let mut outputs = Vec::new();
+    for path in paths {
+        let text = fs::read_to_string(&path).map_err(io(&path))?;
+        for (i, line) in text
+            .lines()
+            .enumerate()
+            .filter(|(_, l)| !l.trim().is_empty())
+        {
+            let l = serde_json::from_str::<ShardLine<T>>(line)
+                .map_err(|e| Error::Invalid(format!("{}:{}: {e}", path.display(), i + 1)))?;
+            outputs.push(Output {
+                item: l.item,
+                index: l.index,
+                output: l.output,
+            });
+        }
+    }
+    Ok(RunOutputs {
+        run_id: run.run_id,
+        plan: run.plan,
+        provenance: run.provenance,
+        outputs,
+    })
 }
 
 /// Bir çalıştırma dizininin kimliği, kökeni ve kayıtları. Kayıtlara
@@ -65,29 +131,16 @@ struct ShardLine {
 ///
 /// `run.json` ya da bir shard okunamazsa.
 pub fn load_run(dir: &Path) -> Result<(String, serde_json::Value, Vec<GoldRecord>)> {
-    let run = read_run_file(dir)?;
-    let shards = dir.join("shards");
-    let mut paths: Vec<PathBuf> = fs::read_dir(&shards)
-        .map_err(io(&shards))?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.extension().is_some_and(|x| x == "jsonl"))
-        .collect();
-    paths.sort();
-    let mut records = Vec::new();
-    for path in paths {
-        let text = fs::read_to_string(&path).map_err(io(&path))?;
-        for (i, line) in text
-            .lines()
-            .enumerate()
-            .filter(|(_, l)| !l.trim().is_empty())
-        {
-            let mut rec = serde_json::from_str::<ShardLine>(line)
-                .map_err(|e| Error::Invalid(format!("{}:{}: {e}", path.display(), i + 1)))?
-                .output;
+    let run = load_outputs::<GoldRecord>(dir)?;
+    let records = run
+        .outputs
+        .into_iter()
+        .map(|o| {
+            let mut rec = o.output;
             rec.meta.origin.run_id = Some(run.run_id.clone());
-            records.push(rec);
-        }
-    }
+            rec
+        })
+        .collect();
     Ok((run.run_id, run.provenance, records))
 }
 
