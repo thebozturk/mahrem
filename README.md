@@ -198,7 +198,7 @@ The main metric is the **leak-free document rate**: the share of documents in wh
 
 Every release report shows results on both the open and the closed part. Latest: [structural recognizers on gold set v0](reports/gold-v0-structural-2/README.md), 99.5% structural protection on the closed part.
 
-Restoration is measured on a separate [restoration set](datasets/restore-v0/README.md) of suffix and placeholder cases. [First report](reports/restore-v0/README.md): 99.3%, a development number because the set and the engine come from the same author.
+Restoration is measured on a separate [restoration set](datasets/restore-v0/README.md) of suffix and placeholder cases. [First report](reports/restore-v0/README.md): 99.3%, a development number because the set and the engine come from the same author. Gate 2's number will come from a single measurement on an independent set ([decision 0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)).
 
 ## Supported data
 
