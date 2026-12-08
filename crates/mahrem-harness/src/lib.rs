@@ -37,6 +37,6 @@ mod store;
 pub use error::HarnessError;
 pub use logging::init_tracing;
 pub use plan::{Item, Plan, PlanError, seed_digest};
-pub use runner::{RunSummary, Runner, cancel_on_ctrl_c};
+pub use runner::{RunStatus, RunSummary, Runner, Tally, cancel_on_ctrl_c, status};
 pub use stage::{BoxError, Stage, StageError};
 pub use tokio_util::sync::CancellationToken;
