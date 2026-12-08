@@ -11,17 +11,25 @@
 # ///
 """Aday modellerle altın set için tahmin dosyası yazar; `mahrem-bench score` okur.
 
-    uv run --script tools/candidates/predict.py <aday> <altın.jsonl> <tahmin.jsonl>
-    uv run --script tools/candidates/predict.py merge <a.jsonl> <b.jsonl> <çıktı.jsonl>
+    uv run --script tools/candidates/predict.py <aday | checkpoint-dizini> <altın.jsonl> <tahmin.jsonl>
+    uv run --script tools/candidates/predict.py merge <a.jsonl> <b.jsonl> <çıktı.jsonl> [a-eşiği]
 
 Adaylar aşağıdaki `CANDIDATES` tablosundadır: model, sürüm ve etiket eşlemesi.
 Karşılığı olmayan etiketler atılır. Çıktıda metin yoktur, yalnızca konum,
 etiket ve skor; terminale yalnızca sayılar yazılır. Kılavuz: docs/benchmark.md.
+
+İnce ayarlı bir checkpoint dizini, karar 0024'ün sorgu adlarıyla 0,3 eşikte
+çalışır. `merge`'e eşik verilirse a'nın bu eşiğin altındaki span'leri atılır,
+kalanların skoru düşer; b'ninkiler `mahrem-bench score`'un eşiğiyle süzülür
+(karar 0025).
 """
 
 import json
+import os
 import sys
 import time
+import tomllib
+from pathlib import Path
 
 # Etiket eşlemesi: modelin etiketi -> Mahrem etiket kimliği.
 PRIVACY_FILTER = {
@@ -123,6 +131,9 @@ NEWMINDAI = {
     "biyometrik veri": "BIOMETRIC",
     "genetik veri": "GENETIC",
 }
+# Karar 0024: Mahrem etiketi -> sorgu adı; burada ters çevrilir.
+with open(Path(__file__).parents[2] / "docs/training/query-names.toml", "rb") as f:
+    QUERY_NAMES = {name: label for label, name in tomllib.load(f).items()}
 PRESIDIO = {
     "PERSON": "PERSON",
     "LOCATION": "ADDRESS",
@@ -160,6 +171,14 @@ CANDIDATES = {
         "model": "newmindai/gliner2.5-kvkk-tr-v2",
         "revision": "ed6f23e310bb3353df2ef6d8ba8f54c6be8daf88",
         "labels": NEWMINDAI,
+    },
+    # İnce ayarın tabanı (karar 0025): aynı model, 0024'ün sorgu adları, 0,3 eşik.
+    "newmindai-gliner2.5-kvkk-tr-v2-0024": {
+        "kind": "gliner2",
+        "model": "newmindai/gliner2.5-kvkk-tr-v2",
+        "revision": "ed6f23e310bb3353df2ef6d8ba8f54c6be8daf88",
+        "labels": QUERY_NAMES,
+        "threshold": 0.3,
     },
     "berturk-ner": {
         "kind": "hf",
@@ -227,7 +246,11 @@ def load(c: dict):
             found = []
             for off, part in chunks(t):
                 out = m.extract_entities(
-                    part, names, threshold=0.5, include_confidence=True, include_spans=True
+                    part,
+                    names,
+                    threshold=c.get("threshold", 0.5),
+                    include_confidence=True,
+                    include_spans=True,
                 )
                 for name, spans in out["entities"].items():
                     found += [
@@ -260,7 +283,13 @@ def trim(text: str, start: int, end: int) -> tuple[int, int]:
 
 
 def predict(name: str, gold: str, out: str) -> None:
-    c = CANDIDATES[name]
+    c = CANDIDATES.get(name) or {
+        "kind": "gliner2",
+        "model": name,
+        "revision": None,
+        "labels": QUERY_NAMES,
+        "threshold": 0.3,
+    }
     run = load(c)
     lines, times, dropped = [], [], 0
     for rec in read(gold):
@@ -290,21 +319,24 @@ def predict(name: str, gold: str, out: str) -> None:
     )
 
 
-def merge(a: str, b: str, out: str) -> None:
+def merge(a: str, b: str, out: str, threshold: str | None = None) -> None:
     """İki tahmin dosyasını belge belge birleştirir (örtüşmeye izin var)."""
     extra = {r["id"]: r["spans"] for r in read(b)}
     recs = read(a)
     with open(out, "w", encoding="utf-8") as f:
         for r in recs:
-            spans = r["spans"] + extra.get(r["id"], [])
-            f.write(json.dumps({"id": r["id"], "spans": spans}) + "\n")
+            own = r["spans"]
+            if threshold is not None:
+                t = float(threshold)
+                own = [{**s, "score": None} for s in own if s["score"] >= t]
+            f.write(json.dumps({"id": r["id"], "spans": own + extra.get(r["id"], [])}) + "\n")
     print(f"birleştirildi: {len(recs)} belge")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 5 and sys.argv[1] == "merge":
+    if len(sys.argv) in (5, 6) and sys.argv[1] == "merge":
         merge(*sys.argv[2:])
-    elif len(sys.argv) == 4 and sys.argv[1] in CANDIDATES:
+    elif len(sys.argv) == 4 and (sys.argv[1] in CANDIDATES or os.path.isdir(sys.argv[1])):
         predict(*sys.argv[1:])
     else:
         sys.exit(__doc__ + "\nAdaylar: " + ", ".join(CANDIDATES))
