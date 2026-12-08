@@ -165,6 +165,31 @@ fn restore_set() {
     for key in ["set", "all", "categories", "failed"] {
         assert_eq!(got[key], published[key], "{key}");
     }
+    assert!(got.get("operator").is_none());
+    let o = bin(&[
+        "restore",
+        "--set",
+        &set,
+        "--operator",
+        "sahte",
+        "--json",
+        &json,
+    ]);
+    assert!(o.status.success(), "{o:?}");
+    assert!(stdout(&o).contains("Operatör: sahte"));
+    let got: Value = serde_json::from_str(&std::fs::read_to_string(&json).unwrap()).unwrap();
+    let published: Value = serde_json::from_str(
+        &std::fs::read_to_string(path("reports/restore-v0-fake/restore-v0-fake.json")).unwrap(),
+    )
+    .unwrap();
+    for key in ["set", "all", "categories", "failed", "operator", "skipped"] {
+        assert_eq!(got[key], published[key], "{key}");
+    }
+    assert!(
+        !bin(&["restore", "--set", &set, "--operator", "kısmi"])
+            .status
+            .success()
+    );
     assert!(!bin(&["restore"]).status.success());
     std::fs::remove_dir_all(dir).unwrap();
 }

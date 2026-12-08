@@ -44,14 +44,20 @@
 //!   (`*********46`) ve `hash` (`<TCKN_h3f9a2c1b4e7d>`) geri çevrilmez: yanıtta
 //!   gerçek değer geri gelmez. Bu değerler de sonraki mesajlarda aranır ve
 //!   aynı çıktıyı alır. `hash` bir anahtar ister ([`SessionOptions::hash_key`]).
+//! - **Sahte veri** (`sahte`): ad ve e-posta yerine sahte bir değer yazılır
+//!   (`Elif Yalçın`), ardındaki ek sahte değere göre çekimlenir. Yanıtta
+//!   sahte değerler ve tek başına geçen ad parçaları aranır, gerçekleriyle
+//!   değiştirilir ([`Unmasked::fakes`]). Girdide daha önce verilmiş bir sahte
+//!   değer geçerse o da kaçışa girer.
 //!
 //! Konumlar code point cinsinden, bitiş hariçtir. Gerekçeler:
 //! `docs/decisions/0019-etiket-bicimi-ve-numaralandirma.md`,
 //! `docs/decisions/0020-ek-cekimi.md`, `docs/decisions/0021-bozuk-etiket-ve-kacis.md`,
 //! `docs/decisions/0026-oturum-bildigi-degerleri-arar.md`,
 //! `docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md`,
-//! `docs/decisions/0032-operatorler.md`.
+//! `docs/decisions/0032-operatorler.md`, `docs/decisions/0033-sahte-veri-operatoru.md`.
 
+mod fakes;
 mod known;
 mod mapping;
 mod tag;
@@ -60,11 +66,13 @@ use std::fmt;
 
 use crate::Label;
 use crate::detect::analyze_with;
+use crate::fake::Gender;
 use crate::offset::CodePointIndex;
 use crate::operator::{HashKey, Operator, partial};
 use crate::policy::{Action, Policy, PolicyError};
 use crate::suffix::reinflect;
 
+use fakes::Fakes;
 pub(crate) use known::searchable;
 use mapping::Mapping;
 pub(crate) use mapping::normalize;
@@ -79,6 +87,10 @@ pub struct SessionOptions {
     pub policy: Policy,
     /// `hash` operatörünün anahtarı. Politika `hash` kullanıyorsa zorunludur.
     pub hash_key: Option<HashKey>,
+    /// `sahte` operatörünün tohumu. Verilmezse her oturum rastgele bir tohum
+    /// alır. Aynı tohum, aynı sürümde aynı mesajlara aynı sahte değerleri
+    /// verir; testler ve ölçüm için.
+    pub seed: Option<u64>,
 }
 
 impl SessionOptions {
@@ -88,6 +100,7 @@ impl SessionOptions {
         Self {
             policy,
             hash_key: None,
+            seed: None,
         }
     }
 
@@ -95,6 +108,13 @@ impl SessionOptions {
     #[must_use]
     pub fn with_hash_key(mut self, key: HashKey) -> Self {
         self.hash_key = Some(key);
+        self
+    }
+
+    /// `sahte` operatörünün tohumunu verir.
+    #[must_use]
+    pub fn with_seed(mut self, seed: u64) -> Self {
+        self.seed = Some(seed);
         self
     }
 }
@@ -231,23 +251,28 @@ pub struct Masked {
 }
 
 /// Değiştirilen bir parça. Gerçek değeri içermez; kısmi maske değerin bir
-/// kısmını içerir.
+/// kısmını içerir. Değerin ardındaki ek değiştirilen parçaya dahil değildir;
+/// sahte değerde ek, maskeli metinde sahte değere göre çekimlenir.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Replacement {
     /// Etiket.
     pub label: Label,
     /// Yerine konan metin: yer tutucu (`<KİŞİ_1>`), kısmi maske
-    /// (`*********46`) ya da hash (`<TCKN_h3f9a2c1b4e7d>`).
+    /// (`*********46`), hash (`<TCKN_h3f9a2c1b4e7d>`) ya da sahte değer
+    /// (`Elif Yalçın`).
     pub placeholder: String,
-    /// Yerine konan metni yazan operatör. Yalnızca [`Operator::Tag`] geri
-    /// yerleştirilir. Kaçış her zaman `etiket`'tir.
+    /// Yerine konan metni yazan operatör. [`Operator::Tag`] ve
+    /// [`Operator::Fake`] geri yerleştirilir. Yer tutucu biçimli metnin
+    /// kaçışı `etiket`, sahte değerin kaçışı `sahte`'dir. Sahte değer
+    /// seçilemezse (`M. Ali`, ya da uygun ad kalmadıysa) değer `etiket` alır.
     pub operator: Operator,
     /// Girdideki başlangıç (code point, dahil).
     pub start: usize,
     /// Girdideki bitiş (code point, hariç).
     pub end: usize,
-    /// Girdideki yer tutucu biçimli bir metin mi (kaçış)? Kişisel veri değildir.
+    /// Girdideki yer tutucu biçimli bir metin ya da oturumun verdiği bir
+    /// sahte değer mi (kaçış)? Kişisel veri değildir.
     pub escaped: bool,
     /// Skoru belirsizlik bandında mı? Değer yine maskelenir.
     pub uncertain: bool,
@@ -261,6 +286,8 @@ pub struct Unmasked {
     pub text: String,
     /// Yanıtta bulunan yer tutucular, sırayla.
     pub tags: Vec<TagMatch>,
+    /// Yanıtta bulunan, gerçeğiyle değiştirilen sahte değerler, sırayla.
+    pub fakes: Vec<FakeMatch>,
 }
 
 impl Unmasked {
@@ -285,6 +312,21 @@ pub struct TagMatch {
     pub form: TagForm,
     /// Oturumda karşılığı var mı?
     pub resolved: bool,
+    /// Yanıttaki başlangıç (code point, dahil).
+    pub start: usize,
+    /// Yanıttaki bitiş (code point, hariç); ek dahil değil.
+    pub end: usize,
+}
+
+/// Yanıtta bulunan bir sahte değer: bir e-posta adresi ya da bir ad parçası
+/// (`Elif`, `Yalçın`). Gerçek değeri içermez.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct FakeMatch {
+    /// Yanıttaki yazımı: `Elif`.
+    pub written: String,
+    /// Etiket.
+    pub label: Label,
     /// Yanıttaki başlangıç (code point, dahil).
     pub start: usize,
     /// Yanıttaki bitiş (code point, hariç); ek dahil değil.
@@ -322,6 +364,7 @@ impl TagForm {
 pub struct Session {
     options: SessionOptions,
     mapping: Mapping,
+    fakes: Fakes,
 }
 
 impl fmt::Debug for Session {
@@ -329,7 +372,7 @@ impl fmt::Debug for Session {
         f.debug_struct("Session")
             .field("options", &self.options)
             .field("values", &self.mapping.len())
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
@@ -355,6 +398,18 @@ impl Candidate {
             uncertain: self.uncertain,
         }
     }
+}
+
+/// Kaçış: girdideki metin kişisel veri değil, oturumun bir çıktısına
+/// benziyor; aynen geri yazılması için maskelenir.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Escape {
+    /// Kaçış değil.
+    No,
+    /// Yer tutucu biçimli metin: `<KİŞİ_1>`.
+    Tag,
+    /// Oturumun verdiği bir sahte değer.
+    Fake,
 }
 
 /// Adayın kaynağı. Eşit uzunlukta önce gelen kalır.
@@ -391,6 +446,7 @@ impl Session {
             return Err(PolicyError::MissingHashKey);
         }
         Ok(Self {
+            fakes: Fakes::new(options.seed),
             options,
             mapping: Mapping::default(),
         })
@@ -569,39 +625,20 @@ impl Session {
             findings.sort_by_key(|f| f.start);
             return Err(Blocked { findings });
         }
-        let mut kept: Vec<(Candidate, bool)> = found.into_iter().map(|c| (c, false)).collect();
-        // Kaçış: yer tutucu biçimli metin, maskelenen bir değerle
-        // çakışmıyorsa. `uyar` eylemli değer metinde kaldığı için kaçışı
-        // durdurmaz; yoksa içindeki yer tutucu gerçek değere çevrilebilirdi.
-        for f in tag::find(text) {
-            let (Some(start), Some(end)) = (idx.char_of_byte(f.start), idx.char_of_byte(f.end))
-            else {
-                continue;
-            };
-            if kept
-                .iter()
-                .filter(|(k, _)| k.action == Action::Mask)
-                .all(|(k, _)| end <= k.start || start >= k.end)
-            {
-                let c = Candidate {
-                    start,
-                    end,
-                    label: f.label,
-                    score: 1.0,
-                    origin: Origin::Given,
-                    action: Action::Mask,
-                    uncertain: false,
-                };
-                kept.push((c, true));
-            }
-        }
+        let mut kept: Vec<(Candidate, Escape)> =
+            found.into_iter().map(|c| (c, Escape::No)).collect();
+        self.add_escapes(text, &idx, &mut kept);
         kept.sort_by_key(|(c, _)| c.start);
+        // Bu mesajın sözcükleri sahte değer olarak seçilmez.
+        if self.options.policy.uses_fake() {
+            self.fakes.observe(text);
+        }
 
         let mut out = String::with_capacity(text.len());
         let mut replacements = Vec::with_capacity(kept.len());
         let mut warnings = Vec::new();
         let mut pos = 0;
-        for (c, escaped) in kept {
+        for (i, (c, escape)) in kept.iter().enumerate() {
             if c.action == Action::Warn {
                 warnings.push(c.finding());
                 continue;
@@ -610,19 +647,39 @@ impl Session {
             else {
                 continue;
             };
+            if start < pos {
+                continue;
+            }
             out.push_str(&text[pos..start]);
-            let (operator, placeholder) = self.render(c.label, &text[start..end], escaped);
-            out.push_str(&placeholder);
+            let hint = if c.label == Label::Person {
+                fakes::title_gender(&text[..start], &text[end..])
+            } else {
+                None
+            };
+            let r = self.render(c.label, &text[start..end], *escape, hint);
+            out.push_str(&r.text);
+            pos = end;
+            // Sahte değerin ardındaki ek sahte değere göre çekimlenir:
+            // `Ayşe'nin` → `Elif'in`.
+            if let Some(fake) = &r.fake {
+                let next = kept.get(i + 1).map_or(usize::MAX, |(n, _)| n.start);
+                if let Some((apostrophe, suffix, suffix_end)) = suffix_after(text, end, false)
+                    && idx.char_of_byte(suffix_end).is_some_and(|e| e <= next)
+                {
+                    out.push(apostrophe.unwrap_or('\''));
+                    out.push_str(&reinflect(fake, suffix));
+                    pos = suffix_end;
+                }
+            }
             replacements.push(Replacement {
                 label: c.label,
-                placeholder,
-                operator,
+                placeholder: r.text,
+                operator: r.operator,
                 start: c.start,
                 end: c.end,
-                escaped,
+                escaped: *escape != Escape::No,
                 uncertain: c.uncertain,
             });
-            pos = end;
         }
         out.push_str(&text[pos..]);
         Ok(Masked {
@@ -632,44 +689,212 @@ impl Session {
         })
     }
 
-    /// Maskelenen değerin yerine yazılan: etiketin operatörüyle. Belirsizlik
-    /// bandındaki `engelle` eylemli değerin kuralı `etiket`'tir; kaçış her
-    /// zaman `etiket`'tir. Geri çevrilmeyen operatörün değeri yine hatırlanır:
-    /// sonraki mesajlarda aranır ve aynı çıktıyı alır.
-    fn render(&mut self, label: Label, value: &str, escaped: bool) -> (Operator, String) {
-        let operator = if escaped {
-            Operator::Tag
-        } else {
-            self.options.policy.rule(label).operator()
-        };
-        match (operator, &self.options.hash_key) {
-            (Operator::Partial, _) => {
-                self.mapping.remember(label, value);
-                (operator, partial(label, value))
-            }
-            (Operator::Hash, Some(key)) => {
-                self.mapping.remember(label, value);
-                (operator, key.render(label, value))
-            }
-            // Anahtarsız `hash`'i `with_options` reddeder; buraya yalnızca
-            // `etiket` gelir.
-            _ => {
-                let n = self.mapping.assign(label, value, escaped);
-                (Operator::Tag, tag::format(label, n))
+    /// Kaçışlar: yer tutucu biçimli metin ve oturumun daha önce verdiği sahte
+    /// değerler, maskelenen bir değerle çakışmıyorsa. `uyar` eylemli değer
+    /// metinde kaldığı için kaçışı durdurmaz; yoksa içindeki yer tutucu ya da
+    /// sahte değer yanıtta gerçek bir değere çevrilebilirdi.
+    fn add_escapes(&self, text: &str, idx: &CodePointIndex, kept: &mut Vec<(Candidate, Escape)>) {
+        let mut escapes: Vec<(usize, usize, Label, Escape)> = tag::find(text)
+            .into_iter()
+            .filter_map(|f| {
+                let (start, end) = (idx.char_of_byte(f.start)?, idx.char_of_byte(f.end)?);
+                Some((start, end, f.label, Escape::Tag))
+            })
+            .collect();
+        escapes.extend(
+            self.fake_hits(text, idx)
+                .into_iter()
+                .map(|f| (f.start, f.end, f.label, Escape::Fake)),
+        );
+        for (start, end, label, escape) in escapes {
+            if kept
+                .iter()
+                .filter(|(k, _)| k.action == Action::Mask)
+                .all(|(k, _)| end <= k.start || start >= k.end)
+            {
+                let c = Candidate {
+                    start,
+                    end,
+                    label,
+                    score: 1.0,
+                    origin: Origin::Given,
+                    action: Action::Mask,
+                    uncertain: false,
+                };
+                kept.push((c, escape));
             }
         }
     }
 
-    /// LLM yanıtındaki yer tutuculara gerçek değerleri koyar; ekleri gerçek
-    /// değere göre yeniden çekimler. Oturumda karşılığı olmayan yer tutucular
-    /// olduğu gibi kalır ve [`Unmasked::unresolved`]'da sayılır.
+    /// Maskelenen değerin yerine yazılan: etiketin operatörüyle. Belirsizlik
+    /// bandındaki `engelle` eylemli değerin kuralı `etiket`'tir. Yer tutucu
+    /// biçimli metnin kaçışı `etiket`, sahte değerin kaçışı `sahte`'dir.
+    /// Geri çevrilmeyen operatörün değeri yine hatırlanır: sonraki mesajlarda
+    /// aranır ve aynı çıktıyı alır.
+    fn render(
+        &mut self,
+        label: Label,
+        value: &str,
+        escape: Escape,
+        hint: Option<Gender>,
+    ) -> Rendered {
+        let operator = match escape {
+            Escape::Tag => Operator::Tag,
+            Escape::Fake => Operator::Fake,
+            Escape::No => self.options.policy.rule(label).operator(),
+        };
+        match (operator, &self.options.hash_key) {
+            (Operator::Partial, _) => {
+                self.mapping.remember(label, value);
+                Rendered::plain(operator, partial(label, value))
+            }
+            (Operator::Hash, Some(key)) => {
+                let text = key.render(label, value);
+                self.mapping.remember(label, value);
+                Rendered::plain(operator, text)
+            }
+            (Operator::Fake, _) => match self.fake(label, value, escape, hint) {
+                Some(fake) => Rendered {
+                    operator,
+                    text: fakes::styled(value, &fake),
+                    fake: Some(fake),
+                },
+                // Sahte değer seçilemedi: yer tutucu. Kaçış yine kaçıştır.
+                None => self.tag(label, value, escape != Escape::No),
+            },
+            // Anahtarsız `hash`'i `with_options` reddeder; buraya yalnızca
+            // `etiket` gelir.
+            _ => self.tag(label, value, escape != Escape::No),
+        }
+    }
+
+    /// Değerin sahte değeri; seçilemezse `None`.
+    fn fake(
+        &mut self,
+        label: Label,
+        value: &str,
+        escape: Escape,
+        hint: Option<Gender>,
+    ) -> Option<String> {
+        if escape == Escape::Fake {
+            return self.fakes.escape(label, value);
+        }
+        // Daha önce yer tutucu almış değer yer tutucusunu korur.
+        if self.mapping.number(label, value).is_some() {
+            return None;
+        }
+        let fake = match label {
+            Label::Person => self.fakes.person(value, hint),
+            Label::Email => self.fakes.email(value),
+            _ => None,
+        }?;
+        self.mapping.remember(label, value);
+        Some(fake)
+    }
+
+    fn tag(&mut self, label: Label, value: &str, literal: bool) -> Rendered {
+        let n = self.mapping.assign(label, value, literal);
+        Rendered::plain(Operator::Tag, tag::format(label, n))
+    }
+
+    /// Metinde oturumun verdiği sahte değerler: e-postalar her yazımda, ad
+    /// parçaları büyük harfle başlıyorsa. Örtüşmede uzun olan kalır.
+    fn fake_hits(&self, text: &str, idx: &CodePointIndex) -> Vec<known::Found> {
+        if self.fakes.is_empty() {
+            return Vec::new();
+        }
+        let mut hits: Vec<known::Found> = known::find(text, &self.fakes.keys())
+            .into_iter()
+            .filter(|f| {
+                f.label == Label::Email
+                    || idx
+                        .slice(text, f.start..f.end)
+                        .and_then(|s| s.chars().next())
+                        .is_some_and(char::is_uppercase)
+            })
+            .collect();
+        hits.sort_by_key(|f| (std::cmp::Reverse(f.end - f.start), f.start));
+        let mut kept: Vec<known::Found> = Vec::new();
+        for f in hits {
+            if kept.iter().all(|k| f.end <= k.start || f.start >= k.end) {
+                kept.push(f);
+            }
+        }
+        kept.sort_by_key(|f| f.start);
+        kept
+    }
+
+    /// LLM yanıtındaki yer tutuculara ve sahte değerlere gerçek değerleri
+    /// koyar; ekleri gerçek değere göre yeniden çekimler. Oturumda karşılığı
+    /// olmayan yer tutucular olduğu gibi kalır ve [`Unmasked::unresolved`]'da
+    /// sayılır.
     #[must_use]
     pub fn unmask(&self, text: &str) -> Unmasked {
         let idx = CodePointIndex::new(text);
+        let found = tag::find(text);
+        // Sahte değer bir yer tutucuyla çakışıyorsa yer tutucu kalır.
+        let fakes: Vec<(usize, usize, &fakes::Real)> = self
+            .fake_hits(text, &idx)
+            .into_iter()
+            .filter_map(|f| {
+                let (start, end) = (idx.byte_of_char(f.start)?, idx.byte_of_char(f.end)?);
+                if found.iter().any(|t| start < t.end && end > t.start) {
+                    return None;
+                }
+                Some((start, end, self.fakes.real(f.label, &text[start..end])?))
+            })
+            .collect();
         let mut out = String::with_capacity(text.len());
         let mut tags = Vec::new();
+        let mut fake_matches = Vec::new();
         let mut pos = 0;
-        for f in tag::find(text) {
+        let mut found = found.into_iter().peekable();
+        let mut fakes = fakes.into_iter().peekable();
+        loop {
+            let tag_first = match (found.peek(), fakes.peek()) {
+                (None, None) => break,
+                (Some(t), Some(f)) => t.start <= f.0,
+                (t, _) => t.is_some(),
+            };
+            if !tag_first {
+                let Some((start, end, real)) = fakes.next() else {
+                    break;
+                };
+                if start < pos {
+                    continue;
+                }
+                out.push_str(&text[pos..start]);
+                pos = end;
+                let written = &text[start..end];
+                // Kaçış yazıldığı gibi geri gelir; ad, yanıttaki yazıma uyar.
+                let (value, reading) = if real.label == Label::Person && !real.literal {
+                    (
+                        fakes::restored_name(&real.written, written),
+                        fakes::reading(&real.written),
+                    )
+                } else {
+                    (real.written.clone(), real.written.clone())
+                };
+                out.push_str(&value);
+                if let Some((apostrophe, suffix, suffix_end)) = suffix_after(text, end, false) {
+                    out.push(apostrophe.unwrap_or('\''));
+                    out.push_str(&reinflect(&reading, suffix));
+                    pos = suffix_end;
+                }
+                fake_matches.push(FakeMatch {
+                    written: written.to_owned(),
+                    label: real.label,
+                    start: idx.char_of_byte(start).unwrap_or_default(),
+                    end: idx.char_of_byte(end).unwrap_or_default(),
+                });
+                continue;
+            }
+            let Some(f) = found.next() else {
+                break;
+            };
+            if f.start < pos {
+                continue;
+            }
             out.push_str(&text[pos..f.start]);
             pos = f.end;
             let entry = self.mapping.get(f.label, f.number);
@@ -697,7 +922,30 @@ impl Session {
             });
         }
         out.push_str(&text[pos..]);
-        Unmasked { text: out, tags }
+        Unmasked {
+            text: out,
+            tags,
+            fakes: fake_matches,
+        }
+    }
+}
+
+/// Maskelenen değerin yerine yazılan.
+struct Rendered {
+    operator: Operator,
+    /// Maskeli metne giren.
+    text: String,
+    /// Sahte değerse, büyük harfe çevrilmemiş hâli: ek buna göre çekimlenir.
+    fake: Option<String>,
+}
+
+impl Rendered {
+    fn plain(operator: Operator, text: String) -> Self {
+        Self {
+            operator,
+            text,
+            fake: None,
+        }
     }
 }
 
@@ -1164,6 +1412,130 @@ mod tests {
         let m = s.mask("Sipariş 1234567890 kargoya verildi.").unwrap();
         assert_eq!(m.text, "Sipariş <VKN_1> kargoya verildi.");
         assert_eq!(m.replacements[0].operator, Operator::Tag);
+    }
+
+    fn fake_session(seed: u64) -> Session {
+        let rule = Rule::new(Action::Mask)
+            .with_operator(Operator::Fake)
+            .unwrap();
+        let policy = Policy::default()
+            .with(Label::Person, rule)
+            .with(Label::Email, rule);
+        Session::with_options(SessionOptions::new(policy).with_seed(seed)).unwrap()
+    }
+
+    const FAKE_TEXT: &str = "Ben Ayşe Demir'in avukatıyım, e-postam ayse.demir@example.com, \
+                             tel 0555 000 00 40. Mike Johnson Bey de gelecek.";
+
+    fn fake_turn(s: &mut Session) -> Masked {
+        let spans = [
+            person(FAKE_TEXT, "Ayşe Demir"),
+            person(FAKE_TEXT, "Mike Johnson"),
+        ];
+        s.mask_with(FAKE_TEXT, &spans).unwrap()
+    }
+
+    #[test]
+    fn fakes_replace_names_and_emails() {
+        let mut s = fake_session(7);
+        let m = fake_turn(&mut s);
+        // Ek sahte ada göre çekimlenir; "Bey" listede olmayan adın cinsiyetini verir.
+        assert_eq!(
+            m.text,
+            "Ben Sibel Karakaya'nın avukatıyım, e-postam k.esen56@example.com, \
+             tel <TELEFON_1>. Salih Sarıkaya Bey de gelecek."
+        );
+        let ops: Vec<Operator> = m.replacements.iter().map(|r| r.operator).collect();
+        assert_eq!(
+            ops,
+            [
+                Operator::Fake,
+                Operator::Fake,
+                Operator::Tag,
+                Operator::Fake
+            ]
+        );
+        assert_eq!(m.replacements[0].placeholder, "Sibel Karakaya");
+        assert_eq!((m.replacements[0].start, m.replacements[0].end), (4, 14));
+        // Aynı tohum aynı sahte değerleri verir.
+        assert_eq!(fake_turn(&mut fake_session(7)).text, m.text);
+        assert_ne!(fake_turn(&mut fake_session(8)).text, m.text);
+        // Bilinen değer span'siz de bulunur; büyük harf korunur.
+        let m = s.mask("AYŞE DEMİR'İN dosyası hazır mı?").unwrap();
+        assert_eq!(m.text, "SİBEL KARAKAYA'NIN dosyası hazır mı?");
+    }
+
+    #[test]
+    fn fakes_come_back_with_suffixes() {
+        let mut s = fake_session(7);
+        fake_turn(&mut s);
+        let reply = "Sibel Karakaya'ya k.esen56@example.com'dan ulaştık. SİBEL Hanım'ın \
+                     dosyası hazır; Karakaya ailesine ve Salih Bey'e <TELEFON_1>'den haber \
+                     verdik. Sibel, sibel ve Sibelin.";
+        let u = s.unmask(reply);
+        assert_eq!(
+            u.text,
+            "Ayşe Demir'e ayse.demir@example.com'dan ulaştık. AYŞE Hanım'ın \
+             dosyası hazır; Demir ailesine ve Mike Bey'e 0555 000 00 40'tan haber \
+             verdik. Ayşe, sibel ve Sibelin."
+        );
+        let written: Vec<&str> = u.fakes.iter().map(|f| f.written.as_str()).collect();
+        assert_eq!(
+            written,
+            [
+                "Sibel",
+                "Karakaya",
+                "k.esen56@example.com",
+                "SİBEL",
+                "Karakaya",
+                "Salih",
+                "Sibel"
+            ]
+        );
+        assert_eq!((u.fakes[2].start, u.fakes[2].end), (18, 38));
+        assert_eq!(u.fakes[2].label, Label::Email);
+        assert_eq!(u.tags.len(), 1);
+        assert_eq!(u.unresolved(), 0);
+    }
+
+    #[test]
+    fn fakes_written_in_the_input_are_escaped() {
+        let mut s = fake_session(7);
+        fake_turn(&mut s);
+        let m = s
+            .mask("Sibel Karakaya kim? Komşum da Sibel. Ayşe Demir'e de söyle.")
+            .unwrap();
+        assert_eq!(
+            m.text,
+            "Tülay Aydoğan kim? Komşum da Tülay. Sibel Karakaya'ya de söyle."
+        );
+        let escaped: Vec<bool> = m.replacements.iter().map(|r| r.escaped).collect();
+        assert_eq!(escaped, [true, true, true, false]);
+        assert!(m.replacements.iter().all(|r| r.operator == Operator::Fake));
+        let u = s.unmask("TÜLAY Aydoğan'a ve Sibel Karakaya'ya yazdım.");
+        assert_eq!(u.text, "Sibel Karakaya'ya ve Ayşe Demir'e yazdım.");
+    }
+
+    #[test]
+    fn names_without_a_fake_get_a_tag() {
+        let mut s = fake_session(7);
+        let text = "M. Ali Kaya ve Ayşe aradı.";
+        let m = s
+            .mask_with(text, &[person(text, "M. Ali Kaya"), person(text, "Ayşe")])
+            .unwrap();
+        assert_eq!(m.replacements[0].operator, Operator::Tag);
+        assert_eq!(m.replacements[1].operator, Operator::Fake);
+        let fake = m.replacements[1].placeholder.clone();
+        assert_eq!(m.text, format!("<KİŞİ_1> ve {fake} aradı."));
+        // Yer tutucu alan değer sonraki mesajda da yer tutucu alır.
+        let m = s.mask("m. ali kaya yine aradı").unwrap();
+        assert_eq!(m.text, "<KİŞİ_1> yine aradı");
+        let u = s.unmask(&format!("<KİŞİ_1>'e ve {fake}'ye"));
+        assert!(u.text.starts_with("M. Ali Kaya'ya ve Ayşe'"), "{}", u.text);
+        // Yer tutucu biçimli metnin kaçışı etiket kalır.
+        let m = s.mask("Notta <KİŞİ_1> yazıyor").unwrap();
+        assert_eq!(m.replacements[0].operator, Operator::Tag);
+        assert!(m.replacements[0].escaped);
     }
 
     #[test]

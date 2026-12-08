@@ -58,7 +58,7 @@ Durum: **sürüyor**
 - [ ] Ad, adres, kurum ve çocuk verisi (Türkçe NER, ONNX)
 - [x] Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası ve IMEI ([0027](docs/decisions/0027-kaliba-dayali-taniyicilar.md), [ilk ölçüm](reports/gold-v0-patterns/README.md))
 - [x] API anahtarı ve benzeri sırlar: sağlayıcı önekleri ve rastgelelik ([0031](docs/decisions/0031-gizli-bilgiler.md), [ilk ölçüm](reports/gold-v0-secrets/README.md))
-- [ ] Operatörler: etiket (`<KİŞİ_1>`), kısmi maske, anahtarlı hash, Türkçe sahte veri
+- [x] Operatörler: etiket (`<KİŞİ_1>`), kısmi maske, anahtarlı hash, Türkçe sahte veri (ad ve e-posta) ([0032](docs/decisions/0032-operatorler.md), [0033](docs/decisions/0033-sahte-veri-operatoru.md))
 - [x] Tutarlı numaralandırma: aynı değer oturum boyunca aynı etiketi alır
 - [x] Politika modeli: etiket başına eylem (maskele, engelle, uyar, izin) ve belirsizlik bandı ([0028](docs/decisions/0028-politika-eylemleri-ve-belirsizlik-bandi.md))
 - [x] Politika dosyası (YAML), değer listeleri, öteki ön ayarlar ve CLI ([0029](docs/decisions/0029-on-ayarlar-ve-deger-listeleri.md), [0030](docs/decisions/0030-politika-dosyasi.md), [başvuru](docs/policy.md))

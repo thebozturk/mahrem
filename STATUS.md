@@ -2,7 +2,7 @@
 
 Bu dosya "nerede kaldık" sorusunun cevabıdır. Kısa kalır ve her iş bitiminde üzerine yazılır; geçmiş `git log`'dadır, büyük plan [ROADMAP.md](ROADMAP.md)'dedir.
 
-Son güncelleme: 2026-12-07
+Son güncelleme: 2026-12-08
 
 ## Aşama
 
@@ -10,12 +10,20 @@ Son güncelleme: 2026-12-07
 
 ## Son biten
 
+- Sahte veri operatörü ([karar 0033](docs/decisions/0033-sahte-veri-operatoru.md), [kılavuz](docs/masking.md#fake-values), [ölçüm](reports/restore-v0-fake/README.md)):
+  - `sahte` yalnızca kişi adında ve e-postada vardır; e-posta `example.com`'dadır. Numaralarda politika hatası `kısmi`, `hash` ya da `etiket` önerir.
+  - Ad parça parça eşlenir ve cinsiyet korunur; yanıtta tek başına geçen `Elif Hanım` da geri gelir. Sahte adlar sözcük ve yer adı olmayan ayrı listelerden seçilir, girdideki sözcüklerle ve birbiriyle çakışmaz. Uygun ad kalmazsa değer yer tutucu alır.
+  - Girdide yazılmış bir sahte değer kaçışa girer. Ek iki yönde de yeniden çekimlenir.
+  - Her oturum rastgele bir tohum alır; testler için `SessionOptions::with_seed`, Python'da `seed=`. Yanıtta bulunanlar `Unmasked.fakes`'tedir.
+  - Geri yerleştirme setinde sahte değer alan 289 vakanın 285'i (%98,6) geçiyor; geçmeyen 4 vaka etiketle de geçmeyen yabancı adlar. Yanıtlar yeniden yazılarak ölçüldü, gerçek bir LLM'in yazdığı ölçülmedi. Etiketle sonuç 535/539'da kaldı.
+  - Ölçümde bulunan hata düzeltildi: `ʼ` (U+02BC) sözcük sınırı sayılmıyordu, bilinen değer araması da bundan etkileniyordu.
+  - `conformance/fakes.jsonl`'da 14 vaka var; toplam 168. `mahrem-bench restore --operator sahte`. ROADMAP'in operatörler maddesi tamamlandı.
 - Operatörler: kısmi maske ve anahtarlı hash ([karar 0032](docs/decisions/0032-operatorler.md), [kılavuz](docs/masking.md#operators)):
   - `kısmi` etikete göre sabittir: `*********46`, `**** **** **** 1111`, `a***@example.com`. Yalnızca biçimi bilinen numaralarda ve e-postada vardır.
   - `hash`, HMAC-SHA256'nın ilk 12 hanesidir: `<TCKN_h3f9a2c1b4e7d>`. Anahtar zorunludur, en az 16 bayttır ve politika dosyasına yazılmaz. Python'da `hash_key=` ya da `MAHREM_HASH_KEY`.
   - İkisi de geri yerleştirilmez ve yalnızca `maskele` ile kullanılır. `log-temizleme` artık hash kullanır ve anahtar ister.
   - Çekirdeğin ilk bağımlılıkları `hmac` ve `sha2`. `Session::with_policy` ve `with_options` artık `Result` döndürüyor.
-  - `conformance/operators.jsonl`'da 14 vaka var. Geri yerleştirme 535/539'da kaldı. Sahte veri operatörü ayrı bir işte gelecek; ROADMAP maddesi o zamana kadar açık.
+  - `conformance/operators.jsonl`'da 14 vaka var. Geri yerleştirme 535/539'da kaldı.
 - Gizli bilgi tanıyıcıları ([karar 0031](docs/decisions/0031-gizli-bilgiler.md), [kılavuz](docs/detection.md#secrets), [ilk ölçüm](reports/gold-v0-secrets/README.md)):
   - Bağlamsız, biçimle bulunanlar: sağlayıcı önekli API anahtarı, JWT ve özel anahtar.
   - Yalnızca önündeki bağlam sözcüğüyle bulunanlar: parola, PIN, CVV ve tek kullanımlık kod. Rastgelelik yalnızca bağlamla ölçülür.

@@ -69,7 +69,7 @@ Details: [policy](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md
 ## Operators
 
 ```rust
-use mahrem_core::{Action, HashKey, Label, Operator, Policy, Rule, Session, SessionOptions};
+use mahrem_core::{Action, HashKey, Label, Operator, Policy, Rule, Session, SessionOptions, Span};
 
 // Partial mask: the last digits stay visible.
 let partial = Rule::new(Action::Mask).with_operator(Operator::Partial).unwrap();
@@ -82,13 +82,24 @@ let logs = Policy::preset("log-temizleme").unwrap();
 let mut s = Session::with_options(SessionOptions::new(logs).with_hash_key(key)).unwrap();
 let m = s.mask("Tel 0555 000 00 40").unwrap();
 assert!(m.text.starts_with("Tel <TELEFON_h"));
+
+// Fake values: the seed only makes this example reproducible.
+let fake = Rule::new(Action::Mask).with_operator(Operator::Fake).unwrap();
+let options = SessionOptions::new(Policy::default().with(Label::Person, fake)).with_seed(2);
+let mut s = Session::with_options(options).unwrap();
+let name = Span::new(Label::Person, 4, 14);
+let m = s.mask_with("Ben Ayşe Demir'in avukatıyım.", &[name]).unwrap();
+assert_eq!(m.text, "Ben Elif Özyurt'un avukatıyım.");
+let u = s.unmask("Elif Hanım'a yazdık; Özyurt ailesi bilgilendirildi.");
+assert_eq!(u.text, "Ayşe Hanım'a yazdık; Demir ailesi bilgilendirildi.");
 ```
 
 - **What replaces a masked value** is set per label:
   - `etiket` (the default): a placeholder, restored in the reply;
   - `kısmi`: a partial mask such as `*********46`, `**** **** **** 1111` or `a***@example.com`. It exists for numbers with a known format and for e-mail, not for names or addresses;
-  - `hash`: the first 12 hex digits of an HMAC-SHA256, such as `<TELEFON_h74ddc8cff817>`. Logs can be joined on it without the value.
-- **`kısmi` and `hash` are not reversible:** the reply keeps them as written. They work only with `maskele`.
+  - `hash`: the first 12 hex digits of an HMAC-SHA256, such as `<TELEFON_h74ddc8cff817>`. Logs can be joined on it without the value;
+  - `sahte`: a realistic fake name or e-mail address, restored in the reply. Name parts are mapped one by one, so `Elif Hanım` in the reply comes back as `Ayşe Hanım`; suffixes are re-inflected both ways. Only for `PERSON` and `EMAIL`: a random valid number could belong to a real person.
+- **`kısmi` and `hash` are not reversible:** the reply keeps them as written. Every operator other than `etiket` works only with `maskele`.
 - **The hash key** is at least 16 bytes and comes from your application, never from the policy file. A policy that uses `hash` without a key fails when the session is opened.
 - **Dependencies:** the hash uses RustCrypto's `hmac` and `sha2`, the crate's only dependencies.
 
@@ -133,7 +144,7 @@ assert_eq!(to_lowercase_tr("İSTANBUL ILGAZ"), "istanbul ılgaz");
 - **Turkish-aware case mapping:** `İ` ↔ `i`, `I` ↔ `ı`.
 - **Suffix rules** on their own: `suffix::reinflect`, `suffix::fits`.
 - **Labels:** the label set, including the KVKK Art. 6 special categories.
-- **Fake value generators:** seeded and reproducible, with valid checksums.
+- **Fake value generators:** seeded and reproducible, with valid checksums. The `sahte` operator uses the name and e-mail generators.
 
 ## Upgrading from 0.1
 

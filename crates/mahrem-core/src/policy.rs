@@ -460,8 +460,9 @@ impl Policy {
     }
 
     /// Her etiketin operatörü o etikette kullanılabilir mi? Kısmi maske
-    /// yalnızca biçimi bilinen numaralarda ve e-postada vardır; varsayılan
-    /// kuralda `kısmi`, kuralı ayrıca belirtilmeyen her etiketi kapsar.
+    /// yalnızca biçimi bilinen numaralarda ve e-postada, sahte veri yalnızca
+    /// kişi adında ve e-postada vardır; varsayılan kuraldaki operatör,
+    /// kuralı ayrıca belirtilmeyen her etiketi kapsar.
     ///
     /// # Errors
     ///
@@ -480,8 +481,16 @@ impl Policy {
     /// hash anahtarı ister.
     #[must_use]
     pub fn uses_hash(&self) -> bool {
-        self.default.operator == Operator::Hash
-            || self.rules.iter().any(|(_, r)| r.operator == Operator::Hash)
+        self.uses(Operator::Hash)
+    }
+
+    /// Bir kural `sahte` operatörünü kullanıyor mu?
+    pub(crate) fn uses_fake(&self) -> bool {
+        self.uses(Operator::Fake)
+    }
+
+    fn uses(&self, operator: Operator) -> bool {
+        self.default.operator == operator || self.rules.iter().any(|(_, r)| r.operator == operator)
     }
 
     /// Hiçbir kuralın altına inmediği en düşük skor: tanıyıcılar bu
@@ -504,7 +513,7 @@ pub enum PolicyError {
     UnknownOperator(String),
     /// Bilinmeyen ön ayar.
     UnknownPreset(String),
-    /// Adı ayrılmış ama henüz olmayan eylem ya da operatör.
+    /// Adı ayrılmış ama henüz olmayan eylem.
     NotYet(String),
     /// `etiket`'ten başka bir operatör `maskele` dışında bir eylemle.
     OperatorNeedsMask {
@@ -514,7 +523,8 @@ pub enum PolicyError {
         action: Action,
     },
     /// Operatör bu etikette yok: kısmi maske yalnızca biçimi bilinen
-    /// numaralarda ve e-postada vardır.
+    /// numaralarda ve e-postada, sahte veri yalnızca kişi adında ve
+    /// e-postada vardır.
     OperatorNotForLabel {
         /// Operatör.
         operator: Operator,
@@ -558,7 +568,7 @@ impl fmt::Display for PolicyError {
             ),
             PolicyError::UnknownOperator(s) => write!(
                 f,
-                "bilinmeyen operatör {s:?}; operatörler: etiket, kısmi, hash"
+                "bilinmeyen operatör {s:?}; operatörler: etiket, kısmi, hash, sahte"
             ),
             PolicyError::UnknownPreset(s) => {
                 write!(
@@ -582,7 +592,12 @@ impl fmt::Display for PolicyError {
                     f,
                     "{operator} operatörü {label} etiketinde yok; olduğu etiketler: {}",
                     supported.join(", ")
-                )
+                )?;
+                // Sahte numara gerçek birine ait olabilir (karar 0033).
+                if *operator == Operator::Fake && Operator::Partial.supports(*label) {
+                    f.write_str("; numaralarda kısmi, hash ya da etiket kullanılabilir")?;
+                }
+                Ok(())
             }
             PolicyError::MissingHashKey => {
                 f.write_str("politika hash operatörünü kullanıyor ama hash anahtarı verilmedi")
@@ -736,6 +751,42 @@ mod tests {
         let p = Policy::new(partial);
         let err = p.validate().unwrap_err();
         assert!(err.to_string().contains("PHONE"), "{err}");
+    }
+
+    #[test]
+    fn fakes_exist_only_for_names_and_emails() {
+        let fake = Rule::new(Action::Mask)
+            .with_operator(Operator::Fake)
+            .unwrap();
+        let p = Policy::default()
+            .with(Label::Person, fake)
+            .with(Label::Email, fake);
+        assert_eq!(p.validate(), Ok(()));
+        assert!(p.uses_fake() && !p.uses_hash());
+        assert!(!Policy::default().uses_fake());
+        let err = p.with(Label::Tckn, fake).validate().unwrap_err();
+        assert_eq!(
+            err,
+            PolicyError::OperatorNotForLabel {
+                operator: Operator::Fake,
+                label: Label::Tckn
+            }
+        );
+        let msg = err.to_string();
+        assert!(
+            msg.contains("EMAIL, PERSON") && msg.contains("kısmi"),
+            "{msg}"
+        );
+        let err = Policy::default()
+            .with(Label::Address, fake)
+            .validate()
+            .unwrap_err();
+        assert!(!err.to_string().contains("kısmi"), "{err}");
+        assert!(
+            Rule::new(Action::Warn)
+                .with_operator(Operator::Fake)
+                .is_err()
+        );
     }
 
     #[test]

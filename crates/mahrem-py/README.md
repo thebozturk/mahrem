@@ -96,13 +96,22 @@ print(s.mask("TCKN 10000000146").text)
 logs = mahrem.session(policy="log-temizleme", hash_key="mahrem-ornek-anahtar-0001")
 print(logs.mask("Tel 0555 000 00 40").text)
 # Tel <TELEFON_h74ddc8cff817>
+
+# Fake values: the seed only makes this example reproducible.
+policy = mahrem.Policy(labels={"PERSON": {"operator": "sahte"}, "EMAIL": {"operator": "sahte"}})
+s = mahrem.session(policy=policy, seed=2)
+print(s.mask("Ben Ayşe Demir'in avukatıyım.", [(4, 14, "PERSON")]).text)
+# Ben Elif Özyurt'un avukatıyım.
+print(s.unmask("Elif Hanım'a yazdık; Özyurt ailesi bilgilendirildi.").text)
+# Ayşe Hanım'a yazdık; Demir ailesi bilgilendirildi.
 ```
 
 - **What replaces a masked value** is set per label:
   - `etiket` (the default): a placeholder, restored in the reply;
   - `kısmi`: a partial mask such as `*********46`, `**** **** **** 1111` or `a***@example.com`. It exists for numbers with a known format and for e-mail, not for names or addresses;
-  - `hash`: the first 12 hex digits of an HMAC-SHA256. The same key gives the same hash in every session, so logs can be joined without the value.
-- **`kısmi` and `hash` are not restored,** and work only with `maskele`. `Replacement.operator` says which operator wrote each replacement.
+  - `hash`: the first 12 hex digits of an HMAC-SHA256. The same key gives the same hash in every session, so logs can be joined without the value;
+  - `sahte`: a realistic fake name or e-mail address, restored in the reply. Name parts the reply writes alone (`Elif Hanım`) are restored too, with their suffixes. Only for `PERSON` and `EMAIL`.
+- **`kısmi` and `hash` are not restored.** Every operator other than `etiket` works only with `maskele`. `Replacement.operator` says which operator wrote each replacement, and `Unmasked.fakes` lists the fake values found in the reply.
 - **The hash key** is at least 16 bytes, `bytes` or `str`, and never in the policy file. If `hash_key` is not given and the policy uses `hash`, the `MAHREM_HASH_KEY` environment variable is read; without either, the session raises `ValueError`.
 
 Details: [operators](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md#operators).

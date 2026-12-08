@@ -239,6 +239,141 @@ pub(crate) const SURNAMES: &[&str] = &[
     "Ertürk",
 ];
 
+// Sahte veri operatörünün listeleri. Operatör yanıtta bu adları arar ve
+// gerçeğiyle değiştirir; bu yüzden listeler:
+// - Türkçede sıradan sözcük olarak da kullanılan adları almaz (Umut, Duygu,
+//   Kaya, Demir, Uzun): cümle başında büyük harfle yazılan bir sözcük ad
+//   sanılırdı;
+// - yer adı olan adları almaz (Fatih, Levent, Aydın);
+// - ad ve soyadı listelerinde birden geçen bir ad yazmaz (Erdem, Orhan, Gül);
+// - en az üç harflidir, yalnızca harften oluşur.
+// Gerekçe: `docs/decisions/0033-sahte-veri-operatoru.md`.
+
+/// Sahte veri operatörünün kadın adları; [`FEMALE`]'ın alt kümesi.
+pub(crate) const SAFE_FEMALE: &[&str] = &[
+    "Ayşe", "Fatma", "Emine", "Hatice", "Zeynep", "Elif", "Meryem", "Şerife", "Zehra", "Hanife",
+    "Merve", "Havva", "Zeliha", "Esra", "Fadime", "Hacer", "Songül", "Büşra", "Kübra", "Gülsüm",
+    "Rabia", "Leyla", "Sibel", "Aysel", "Tuğba", "Esma", "Ceren", "Selin", "İrem", "Burcu",
+    "Cansu", "Melis", "Zümra", "Azra", "Sude", "Beren", "Nisa", "Şeyma", "Betül", "Sena", "Gülay",
+    "Nuray", "Nurten", "Necla", "Nermin", "Hayriye", "Kadriye", "Naciye", "Perihan", "Semra",
+    "Tülay", "Ümran", "Vildan", "Feride", "Gülşen",
+];
+
+/// Sahte veri operatörünün erkek adları; [`MALE`]'ın alt kümesi.
+pub(crate) const SAFE_MALE: &[&str] = &[
+    "Mehmet",
+    "Mustafa",
+    "Ahmet",
+    "Ali",
+    "Hüseyin",
+    "Hasan",
+    "İbrahim",
+    "İsmail",
+    "Osman",
+    "Yusuf",
+    "Murat",
+    "Ömer",
+    "Halil",
+    "Süleyman",
+    "Abdullah",
+    "Mahmut",
+    "Salih",
+    "Kemal",
+    "Emre",
+    "Burak",
+    "Cem",
+    "Kerem",
+    "Eymen",
+    "Alperen",
+    "Arda",
+    "Kaan",
+    "Efe",
+    "Serkan",
+    "Hakan",
+    "Tolga",
+    "Gökhan",
+    "Erkan",
+    "Tuncay",
+    "Selim",
+    "Sinan",
+    "Tarık",
+    "Taner",
+    "Cengiz",
+    "Ersin",
+    "Furkan",
+    "Enes",
+    "Hamza",
+    "Bilal",
+    "Yasin",
+    "Taha",
+    "Muhammed",
+    "Batuhan",
+    "Koray",
+    "Erol",
+    "Nihat",
+    "Necati",
+    "Sabri",
+    "Şükrü",
+    "Fikret",
+    "İlker",
+    "Okan",
+    "Rıdvan",
+];
+
+/// Sahte veri operatörünün iki cinsiyette de kullanılan adları: gerçek adın
+/// cinsiyeti bilinmediğinde. [`UNISEX`]'teki adların hepsi aynı zamanda
+/// sözcük olduğu için bu liste ayrı yazıldı.
+pub(crate) const SAFE_UNISEX: &[&str] = &["İlkay", "Nurhan", "Ekin", "Tuna"];
+
+/// Sahte veri operatörünün soyadları.
+pub(crate) const SAFE_SURNAMES: &[&str] = &[
+    "Yılmaz",
+    "Şahin",
+    "Öztürk",
+    "Özdemir",
+    "Arslan",
+    "Özkan",
+    "Polat",
+    "Özcan",
+    "Acar",
+    "Aksoy",
+    "Ünal",
+    "Turan",
+    "Tekin",
+    "Aktaş",
+    "Ekinci",
+    "Karataş",
+    "Önal",
+    "Özer",
+    "Sönmez",
+    "Akbulut",
+    "Altun",
+    "Baysal",
+    "Çakır",
+    "Ergün",
+    "Karakaya",
+    "Yalçın",
+    "Akgül",
+    "Alkan",
+    "Arıkan",
+    "Aydoğan",
+    "Başaran",
+    "Bozdağ",
+    "Erbaş",
+    "Karakuş",
+    "Tokgöz",
+    "Ulusoy",
+    "Ertürk",
+    "Aydemir",
+    "Kocabaş",
+    "Akyüz",
+    "Bozkaya",
+    "Özyurt",
+    "Erkoç",
+    "Sarıkaya",
+    "Özbay",
+];
+
 /// İller ve plaka kodları, plaka koduna göre sıralı.
 pub(crate) const PROVINCES: &[(&str, u8)] = &[
     ("Adana", 1),

@@ -49,7 +49,7 @@ s = mahrem.session(policy=policy)
 | `values.deny` | no | A label ID mapped to a list of values that are always looked for |
 
 - **Actions:** `maskele`, `engelle`, `uyar`, `izin` ([actions](masking.md#policy)).
-- **Operators:** `etiket`, `kısmi`, `hash` ([operators](masking.md#operators)). Only `maskele` takes an operator other than `etiket`. `kısmi` exists only for numbers with a known format and for e-mail, so it is an error on other labels and in `default`.
+- **Operators:** `etiket`, `kısmi`, `hash`, `sahte` ([operators](masking.md#operators)). Only `maskele` takes an operator other than `etiket`. `kısmi` exists only for numbers with a known format and for e-mail, and `sahte` only for `PERSON` and `EMAIL`; either is an error on other labels and in `default`.
 - **The hash key is never in the file.** A file that uses `hash` is valid, but the application has to pass a key when it opens a session ([keyed hash](masking.md#keyed-hash)).
 - **Scores** are numbers from 0 to 1, written with a dot: `0.5`. `uncertain_from` must not be above `threshold`.
 - **Unknown fields, and fields written twice, are errors**, so a typo cannot silently turn a rule off.
@@ -131,4 +131,4 @@ except mahrem.PolicyFileError as e:
 
 The `mahrem-policy` crate reads the file: `mahrem_policy::load(path)` or `mahrem_policy::parse(text)`. Both return a `PolicyFile` with the base preset, the `Policy` and the warnings. `mahrem-core` itself reads no files. `mahrem-policy` is not published to crates.io yet.
 
-Rationale: decisions [0030](decisions/0030-politika-dosyasi.md) and [0032](decisions/0032-operatorler.md) (in Turkish).
+Rationale: decisions [0030](decisions/0030-politika-dosyasi.md), [0032](decisions/0032-operatorler.md) and [0033](decisions/0033-sahte-veri-operatoru.md) (in Turkish).

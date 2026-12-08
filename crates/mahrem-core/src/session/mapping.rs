@@ -65,6 +65,16 @@ impl Mapping {
         self.hidden.insert((label, normalize(label, value)));
     }
 
+    /// Değerin numarası; yer tutucu almamışsa `None`.
+    pub(crate) fn number(&self, label: Label, value: &str) -> Option<u32> {
+        let key = Key {
+            label,
+            literal: false,
+            norm: normalize(label, value),
+        };
+        self.keys.get(&key).copied()
+    }
+
     pub(crate) fn get(&self, label: Label, number: u32) -> Option<&Entry> {
         self.entries.get(&(label, number))
     }

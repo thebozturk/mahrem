@@ -167,7 +167,7 @@ It also finds secrets:
 - API keys with a provider prefix, JWTs and private keys, without context;
 - passwords and one-time codes after a context word such as *parolam* or *doğrulama kodu* ([details](docs/detection.md#secrets), [first measurement](reports/gold-v0-secrets/README.md)).
 
-And a policy: each label is masked, blocked, flagged or let through, with presets (`kvkk-varsayılan`, `kvkk-katı`, `log-temizleme`) and allow and deny lists. A policy can be written as a YAML file and checked with `mahrem policy check` ([policy](docs/masking.md#policy), [policy file](docs/policy.md)). Instead of a placeholder, a value can get a partial mask (`*********46`) or a keyed hash (`<TCKN_h3f9a2c1b4e7d>`), neither of which is restored; `log-temizleme` uses the hash ([operators](docs/masking.md#operators)).
+And a policy: each label is masked, blocked, flagged or let through, with presets (`kvkk-varsayılan`, `kvkk-katı`, `log-temizleme`) and allow and deny lists. A policy can be written as a YAML file and checked with `mahrem policy check` ([policy](docs/masking.md#policy), [policy file](docs/policy.md)). Instead of a placeholder, a value can get a partial mask (`*********46`) or a keyed hash (`<TCKN_h3f9a2c1b4e7d>`), neither of which is restored; `log-temizleme` uses the hash. Names and e-mail addresses can get realistic fake values (`Elif Özyurt`), which are restored in the reply, name parts and suffixes included ([operators](docs/masking.md#operators)).
 
 Checksum validators for Turkish identifiers and Turkish-aware case mapping, in Rust and Python:
 
@@ -215,7 +215,7 @@ Restoration is measured on a separate [restoration set](datasets/restore-v0/READ
 | Organizations and children | Employer, school, hospital; a child's name and age | NER + context (*oğlum*, *kızım*) | v0.5 |
 | KVKK Art. 6 | Health, religion, ethnic origin, political opinion, union membership, criminal records, biometric and genetic data, sex life | Sentence classifier | v1.0 |
 
-The v0.1 rows are implemented, and from v0.5 the secrets, licence plates, passports, serial numbers and IP and MAC addresses: see [docs/detection.md](docs/detection.md). Each category's placeholder name, threshold and operator (placeholder, partial mask, keyed hash or realistic Turkish fake data) is configurable by policy.
+The v0.1 rows are implemented, and from v0.5 the secrets, licence plates, passports, serial numbers and IP and MAC addresses: see [docs/detection.md](docs/detection.md). Each category's placeholder name, threshold and operator (placeholder, partial mask, keyed hash, or realistic Turkish fake data for names and e-mail) is configurable by policy.
 
 ## Design principles
 
@@ -236,7 +236,7 @@ The v0.1 rows are implemented, and from v0.5 the secrets, licence plates, passpo
 
 | Path | Purpose | State |
 | --- | --- | --- |
-| `crates/mahrem-core` | Detection, masking and restoration engine | Structural recognizers, validators, Turkish case mapping, labels, fake value generators, masking sessions, suffix-aware restoration, policy (actions and operators per label, uncertainty band), partial masks and keyed hashes |
+| `crates/mahrem-core` | Detection, masking and restoration engine | Structural recognizers, validators, Turkish case mapping, labels, fake value generators, masking sessions, suffix-aware restoration, policy (actions and operators per label, uncertainty band), partial masks, keyed hashes and fake values |
 | `crates/mahrem-py` | Python bindings (PyO3, abi3 wheels) | Working |
 | `crates/mahrem-policy` | Policy file (YAML) reader; builds the core's policy ([reference](docs/policy.md)) | Working |
 | `crates/mahrem-dataset` | Gold set and prediction file format, validator, metrics ([format](docs/gold-set/README.md)), restoration set runner | Working |
@@ -249,7 +249,7 @@ The v0.1 rows are implemented, and from v0.5 the secrets, licence plates, passpo
 | `crates/mahrem-gateway` | LLM gateway | Placeholder |
 | `crates/mahrem-bench` | Benchmark CLI: scores any tool's output against a gold set and runs the restoration set ([guide](docs/benchmark.md)) | Working |
 | `crates/mahrem-cli` | The `mahrem` command | `mahrem policy check` |
-| `conformance/` | Test cases shared by Rust and Python | 152 cases |
+| `conformance/` | Test cases shared by Rust and Python | 168 cases |
 | `datasets/` | Open datasets (CC BY 4.0) | Hard cases: 82 documents; gold set v0, open part: 681; restoration set v0: 539 cases |
 | `reports/` | Published measurement reports | Structural recognizers on gold set v0: baseline and after the fixes; pattern and secret recognizers; candidate models; restoration on restoration set v0 |
 | `tools/` | Measurement and fine-tuning scripts, outside the packages | Candidate model adapter; ONNX and training speed checks |

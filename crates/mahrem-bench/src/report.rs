@@ -148,18 +148,45 @@ pub(crate) fn json(r: &Report, m: &Meta) -> Value {
 pub(crate) struct RestoreSet {
     pub(crate) file: String,
     pub(crate) sha256: String,
+    /// Etiketten başka bir operatörle çalıştırıldıysa.
+    pub(crate) operator: Option<RestoreMode>,
+}
+
+/// Geri yerleştirme setinin etiketten başka bir operatörle çalıştırılması.
+pub(crate) struct RestoreMode {
+    pub(crate) operator: &'static str,
+    /// Bu kipte ölçülmeyen vaka sayısı.
+    pub(crate) skipped: usize,
 }
 
 pub(crate) fn restore_text(r: &RestoreReport, s: &RestoreSet) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "mahrem-bench {}", env!("CARGO_PKG_VERSION"));
-    let _ = writeln!(
-        out,
-        "Geri yerleştirme seti: {} ({} vaka, SHA-256 {})\n",
-        s.file,
-        r.all.total,
-        &s.sha256[..16]
-    );
+    match &s.operator {
+        None => {
+            let _ = writeln!(
+                out,
+                "Geri yerleştirme seti: {} ({} vaka, SHA-256 {})\n",
+                s.file,
+                r.all.total,
+                &s.sha256[..16]
+            );
+        }
+        Some(m) => {
+            let _ = writeln!(
+                out,
+                "Geri yerleştirme seti: {} ({} vaka, SHA-256 {})",
+                s.file,
+                r.all.total + m.skipped,
+                &s.sha256[..16]
+            );
+            let _ = writeln!(
+                out,
+                "Operatör: {}; ölçülen {} vaka, bu kipe uymayan {} vaka ölçülmedi\n",
+                m.operator, r.all.total, m.skipped
+            );
+        }
+    }
     let _ = writeln!(
         out,
         "Başarı  {:>7}  ({}/{})\n",
@@ -200,11 +227,16 @@ pub(crate) fn restore_json(r: &RestoreReport, s: &RestoreSet) -> Value {
         .iter()
         .map(|(name, t)| (name.clone(), tally(t)))
         .collect();
-    json!({
+    let mut out = json!({
         "mahrem_bench_version": env!("CARGO_PKG_VERSION"),
         "set": {"file": s.file, "sha256": s.sha256},
         "all": tally(&r.all),
         "categories": categories,
         "failed": r.failed.iter().map(|(id, f)| json!({"id": id, "failure": f.as_str()})).collect::<Vec<_>>(),
-    })
+    });
+    if let Some(m) = &s.operator {
+        out["operator"] = m.operator.into();
+        out["skipped"] = m.skipped.into();
+    }
+    out
 }

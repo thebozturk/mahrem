@@ -1,5 +1,7 @@
 use super::Rng;
-use super::data::{AMBIGUOUS, FEMALE, MALE, SURNAMES, UNISEX};
+use super::data::{
+    AMBIGUOUS, FEMALE, MALE, SAFE_FEMALE, SAFE_MALE, SAFE_SURNAMES, SAFE_UNISEX, SURNAMES, UNISEX,
+};
 use crate::case::to_lowercase_tr;
 
 /// Kişinin cinsiyeti; "Bey" ve "Hanım" gibi hitaplarla uyum için.
@@ -68,6 +70,54 @@ pub fn is_listed_name(word: &str) -> bool {
 #[must_use]
 pub fn is_ambiguous_name(name: &str) -> bool {
     AMBIGUOUS.contains(&name)
+}
+
+/// Sözcük, listedeki bir adla büyük/küçük harf farkı dışında aynı mı?
+fn listed_in(list: &[&str], lower: &str) -> bool {
+    list.iter().any(|n| to_lowercase_tr(n) == lower)
+}
+
+/// Adın listelerden çıkan cinsiyeti: ad yalnızca bir cinsiyetin listesinde
+/// geçiyorsa. İki cinsiyette de kullanılan ya da listede olmayan adda `None`.
+/// Büyük/küçük harf farkı yok sayılır.
+pub(crate) fn gender_of(name: &str) -> Option<Gender> {
+    let lower = to_lowercase_tr(name);
+    if listed_in(UNISEX, &lower) || listed_in(SAFE_UNISEX, &lower) {
+        return None;
+    }
+    let female = listed_in(FEMALE, &lower);
+    let male = listed_in(MALE, &lower);
+    match (female, male) {
+        (true, false) => Some(Gender::Female),
+        (false, true) => Some(Gender::Male),
+        _ => None,
+    }
+}
+
+/// Sözcük ad listelerinde yok ama soyadı listelerinde var mı? Tek sözcüklük
+/// bir adın soyadı mı olduğunu tahmin etmek için.
+pub(crate) fn is_surname_only(word: &str) -> bool {
+    let lower = to_lowercase_tr(word);
+    (listed_in(SURNAMES, &lower) || listed_in(SAFE_SURNAMES, &lower))
+        && !listed_in(FEMALE, &lower)
+        && !listed_in(MALE, &lower)
+        && !listed_in(UNISEX, &lower)
+        && !listed_in(SAFE_UNISEX, &lower)
+}
+
+/// Sahte veri operatörünün ad listesi: cinsiyete göre; `None` ise iki
+/// cinsiyette de kullanılan adlar.
+pub(crate) fn safe_first_names(gender: Option<Gender>) -> &'static [&'static str] {
+    match gender {
+        Some(Gender::Female) => SAFE_FEMALE,
+        Some(Gender::Male) => SAFE_MALE,
+        None => SAFE_UNISEX,
+    }
+}
+
+/// Sahte veri operatörünün soyadı listesi.
+pub(crate) fn safe_surnames() -> &'static [&'static str] {
+    SAFE_SURNAMES
 }
 
 /// Türkçe harfleri ASCII karşılığına çevirip küçültür: kullanıcı adı ve
@@ -157,5 +207,46 @@ mod tests {
         assert!(is_ambiguous_name(ambiguous_first_name(&mut Rng::new(1))));
         assert!(is_listed_name("Ayşe") && is_listed_name("Yılmaz") && !is_listed_name("araba"));
         assert!(!is_ambiguous_name("Mehmet"));
+    }
+
+    #[test]
+    fn safe_lists_hold_their_rules() {
+        let firsts = [SAFE_FEMALE, SAFE_MALE, SAFE_UNISEX];
+        let mut seen = std::collections::HashSet::new();
+        for list in firsts.iter().chain([&SAFE_SURNAMES]) {
+            for name in *list {
+                assert!(name.chars().count() >= 3, "{name}");
+                assert!(name.chars().all(char::is_alphabetic), "{name}");
+                assert!(!AMBIGUOUS.contains(name), "{name}");
+                assert!(!UNISEX.contains(name), "{name}");
+                // Bir ad yalnızca bir listede: sahte parçadan gerçeğine
+                // giden eşleme tek anlamlı kalır.
+                assert!(seen.insert(to_lowercase_tr(name)), "{name}");
+            }
+        }
+        for name in SAFE_FEMALE {
+            assert!(FEMALE.contains(name) && !MALE.contains(name), "{name}");
+            assert!(!SURNAMES.contains(name), "{name}");
+        }
+        for name in SAFE_MALE {
+            assert!(MALE.contains(name) && !FEMALE.contains(name), "{name}");
+            assert!(!SURNAMES.contains(name), "{name}");
+        }
+        for name in SAFE_SURNAMES.iter().chain(SAFE_UNISEX) {
+            assert!(!FEMALE.contains(name) && !MALE.contains(name), "{name}");
+        }
+        assert!(SAFE_FEMALE.len() >= 50 && SAFE_MALE.len() >= 50 && SAFE_SURNAMES.len() >= 40);
+    }
+
+    #[test]
+    fn genders_and_surnames_come_from_the_lists() {
+        assert_eq!(gender_of("AYŞE"), Some(Gender::Female));
+        assert_eq!(gender_of("ismail"), Some(Gender::Male));
+        assert_eq!(gender_of("Deniz"), None);
+        assert_eq!(gender_of("İlkay"), None);
+        assert_eq!(gender_of("Mike"), None);
+        assert!(is_surname_only("KAYA") && is_surname_only("Aydemir"));
+        assert!(!is_surname_only("Erdem") && !is_surname_only("Ayşe"));
+        assert_eq!(safe_first_names(None), SAFE_UNISEX);
     }
 }

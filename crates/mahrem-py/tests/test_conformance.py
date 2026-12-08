@@ -96,6 +96,7 @@ def test_session_conformance(case: dict) -> None:
 
 POLICY_CASES = _load("policy.jsonl")
 OPERATOR_CASES = _load("operators.jsonl")
+FAKE_CASES = _load("fakes.jsonl")
 
 
 def _policy(spec: str | dict) -> mahrem.Policy:
@@ -119,7 +120,9 @@ def _findings(items: list) -> list[dict]:
 
 
 def _session(case: dict) -> mahrem.Session:
-    return mahrem.session(policy=_policy(case["policy"]), hash_key=case.get("hash_key"))
+    return mahrem.session(
+        policy=_policy(case["policy"]), hash_key=case.get("hash_key"), seed=case.get("seed")
+    )
 
 
 def _run_policy_case(case: dict, *, operators: bool) -> None:
@@ -145,13 +148,20 @@ def _run_policy_case(case: dict, *, operators: bool) -> None:
                 "end": r.end,
                 "uncertain": r.uncertain,
             }
-            | ({"operator": r.operator} if operators else {})
+            | ({"operator": r.operator, "escaped": r.escaped} if operators else {})
             for r in m.replacements
         ]
         assert got == turn["replacements"]
         assert _findings(m.warnings) == turn["warnings"]
     if "reply" in case:
-        assert s.unmask(case["reply"]).text == case["unmasked"]
+        u = s.unmask(case["reply"])
+        assert u.text == case["unmasked"]
+        if "fakes" in case:
+            got = [
+                {"written": f.written, "label": f.label, "start": f.start, "end": f.end}
+                for f in u.fakes
+            ]
+            assert got == case["fakes"]
 
 
 @pytest.mark.parametrize("case", POLICY_CASES, ids=lambda c: c["name"])
@@ -163,6 +173,11 @@ def test_policy_conformance(case: dict) -> None:
 def test_operator_conformance(case: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     # Anahtarsız vaka ortamdaki anahtarı okumasın.
     monkeypatch.delenv("MAHREM_HASH_KEY", raising=False)
+    _run_policy_case(case, operators=True)
+
+
+@pytest.mark.parametrize("case", FAKE_CASES, ids=lambda c: c["name"])
+def test_fake_conformance(case: dict) -> None:
     _run_policy_case(case, operators=True)
 
 

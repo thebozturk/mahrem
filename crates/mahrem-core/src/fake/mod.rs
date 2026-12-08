@@ -1,6 +1,6 @@
 //! Sahte değer üreticileri.
 //!
-//! Sentetik veri hattı ve ileride "Türkçe sahte veri" operatörü aynı
+//! Sentetik veri hattı ve `sahte` operatörü (yalnızca ad ve e-posta) aynı
 //! üreticiyi kullanır. Her üretici tohumlu bir [`Rng`] alır; aynı tohum aynı
 //! değeri verir.
 //!
@@ -42,6 +42,7 @@ pub use special::special_category;
 pub use words::number_words;
 
 pub use names::{ambiguous_first_name, email, is_ambiguous_name, is_listed_name};
+pub(crate) use names::{gender_of, is_surname_only, safe_first_names, safe_surnames};
 
 use crate::Label;
 

@@ -174,7 +174,8 @@ def test_operator_errors() -> None:
         lambda: mahrem.Policy(labels={"PERSON": {"operator": "kısmi"}}),
         lambda: mahrem.Policy(operator="kısmi"),
         lambda: mahrem.Policy(labels={"EMAIL": {"action": "uyar", "operator": "hash"}}),
-        lambda: mahrem.Policy(labels={"PERSON": {"operator": "sahte"}}),
+        lambda: mahrem.Policy(labels={"TCKN": {"operator": "sahte"}}),
+        lambda: mahrem.Policy(operator="sahte"),
         lambda: mahrem.Policy(operator="kismi"),
     ]:
         with pytest.raises(ValueError):
@@ -217,7 +218,7 @@ def test_reprs_have_no_values() -> None:
     assert "0555" in u.text
     for obj in (s, m, *m.replacements, u, *u.tags):
         assert "0555" not in repr(obj), repr(obj)
-    assert repr(u) == "Unmasked(tags=2, unresolved=1)"
+    assert repr(u) == "Unmasked(tags=2, unresolved=1, fakes=0)"
 
 
 def _cases() -> list[dict]:
@@ -264,3 +265,23 @@ def test_policy_file(tmp_path) -> None:
     assert (info.value.line, info.value.column) == (4, 13)
     assert "Ayşe" not in str(info.value)
     assert isinstance(info.value, ValueError)
+
+
+def test_fakes_replace_names_and_come_back() -> None:
+    policy = mahrem.Policy(labels={"PERSON": {"operator": "sahte"}, "EMAIL": {"operator": "sahte"}})
+    text = "Ben Ayşe Demir'in avukatıyım, e-postam ayse.demir@example.com."
+    a = mahrem.session(policy=policy, seed=7)
+    m = a.mask(text, [(4, 14, "PERSON")])
+    assert [r.operator for r in m.replacements] == ["sahte", "sahte"]
+    name, email = (r.placeholder for r in m.replacements)
+    assert m.text.startswith(f"Ben {name}'") and m.text.endswith(f"e-postam {email}.")
+    assert "Ayşe" not in m.text and "ayse" not in m.text
+    # Aynı tohum aynı sahte değerleri verir.
+    assert mahrem.session(policy=policy, seed=7).mask(text, [(4, 14, "PERSON")]).text == m.text
+    first = name.split()[0]
+    u = a.unmask(f"{name} ve {first} Hanım, {email} adresi.")
+    assert u.text == "Ayşe Demir ve Ayşe Hanım, ayse.demir@example.com adresi."
+    assert [f.written for f in u.fakes] == [*name.split(), first, email]
+    assert {f.label for f in u.fakes} == {"PERSON", "EMAIL"}
+    assert u.unresolved == 0
+    assert "Ayşe" not in repr(u) and "FakeMatch" in repr(u.fakes[0])

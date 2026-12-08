@@ -7,7 +7,7 @@ DEFAULT_MIN_SCORE: float
 DEFAULT_UNCERTAIN_FROM: float
 
 Action = Literal["maskele", "engelle", "uyar", "izin"]
-Operator = Literal["etiket", "kısmi", "hash"]
+Operator = Literal["etiket", "kısmi", "hash", "sahte"]
 
 class RuleSpec(TypedDict, total=False):
     action: Action
@@ -142,6 +142,18 @@ class TagMatch:
     @property
     def end(self) -> int: ...
 
+class FakeMatch:
+    """Yanıtta bulunan, gerçeğiyle değiştirilen bir sahte değer. Gerçek değeri içermez."""
+
+    @property
+    def written(self) -> str: ...
+    @property
+    def label(self) -> str: ...
+    @property
+    def start(self) -> int: ...
+    @property
+    def end(self) -> int: ...
+
 class Unmasked:
     """Geri yerleştirilmiş metin. `str()` metni verir; `repr()` değer içermez."""
 
@@ -150,13 +162,19 @@ class Unmasked:
     @property
     def tags(self) -> list[TagMatch]: ...
     @property
+    def fakes(self) -> list[FakeMatch]: ...
+    @property
     def unresolved(self) -> int: ...
 
 class Session:
     """Bir sohbetin maskeleme oturumu. Eşleme yalnızca bellekte durur."""
 
     def __init__(
-        self, *, policy: Policy | str | None = None, hash_key: bytes | str | None = None
+        self,
+        *,
+        policy: Policy | str | None = None,
+        hash_key: bytes | str | None = None,
+        seed: int | None = None,
     ) -> None: ...
     @property
     def policy(self) -> Policy: ...
@@ -164,7 +182,10 @@ class Session:
     def unmask(self, text: str) -> Unmasked: ...
 
 def session(
-    *, policy: Policy | str | None = None, hash_key: bytes | str | None = None
+    *,
+    policy: Policy | str | None = None,
+    hash_key: bytes | str | None = None,
+    seed: int | None = None,
 ) -> Session: ...
 def mask(
     text: str,
@@ -172,6 +193,7 @@ def mask(
     *,
     policy: Policy | str | None = None,
     hash_key: bytes | str | None = None,
+    seed: int | None = None,
 ) -> Masked: ...
 def analyze(text: str, min_score: float = 0.5) -> list[Entity]: ...
 def is_valid_tckn(s: str) -> bool: ...
