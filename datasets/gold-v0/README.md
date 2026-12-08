@@ -27,7 +27,7 @@ The seed digests were [committed](../../docs/gold-set/composition.md#commitments
 ## How it was made
 
 - Each document starts from a plan: scenario, text type, labels to include, hard cases. The LLM writes the text with placeholders (`{KİŞİ_1}`), and the generator fills them with fake values, adding the right Turkish suffixes and recording the spans. Texts with missing or unknown placeholders, raw personal data outside a placeholder, a suffix that does not fit the value, or non-Latin letters are rejected ([data generation](../../docs/datagen.md)).
-- **Labels come from the placeholders**, not from a separate labeling pass. The project owner read a random sample of 50 documents, looking at the Turkish, at personal data left unlabeled and at span boundaries.
+- **Labels come from the placeholders**, not from a separate labeling pass. The project owner read a random sample of 50 documents, looking at the Turkish, at personal data left unlabeled and at span boundaries. Most labels were not read by a person; from v1, every label goes through the labeling workflow ([decision 0034](../../docs/decisions/0034-altin-set-etiketlerinin-onayi.md)).
 - **No hand-written documents** in v0 ([decision 0015](../../docs/decisions/0015-v0-elle-yazilmis-belge-yok.md)). From v1 they are at least 10% of each part again.
 
 ### Values

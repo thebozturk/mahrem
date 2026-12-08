@@ -78,3 +78,4 @@ Bu karar neyi kolaylaştırır, neyi zorlaştırır?
 | [0031](0031-gizli-bilgiler.md) | Gizli bilgiler: önekli anahtar, JWT ve özel anahtar biçimle; parola ve kodlar yalnızca önündeki bağlam sözcüğüyle; rastgelelik yalnızca bağlamla |
 | [0032](0032-operatorler.md) | Operatörler: `kısmi` etikete göre sabit, `hash` HMAC-SHA256'nın 12 hanesi; anahtar zorunlu ve dosyada değil; `log-temizleme` hash'e geçti; çekirdeğin ilk bağımlılıkları `hmac` ve `sha2` |
 | [0033](0033-sahte-veri-operatoru.md) | Sahte veri operatörü yalnızca ad ve e-postada; ad parça parça eşlenir, cinsiyet korunur; sözcük olmayan ad listeleri; girdideki sahte değer kaçışa girer; numaralar dışarıda |
+| [0034](0034-altin-set-etiketlerinin-onayi.md) | Altın set v0'ın etiketleri üreticinin, 50 belgelik örneklemle denetlendi; v1'de etiketleme iş akışı, uyuşmazlıklar ve %10 örneklem insanca okunur, ikinci etiketleyiciyle 100 belgede uyum ≥ 0,85 span F1 |

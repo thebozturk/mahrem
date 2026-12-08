@@ -1,6 +1,6 @@
 # Gold set format
 
-This document defines the file format of the Mahrem gold set: the human-verified Turkish test set that Mahrem and other tools are measured on. It also defines the format a tool's output must have to be scored by the benchmark.
+This document defines the file format of the Mahrem gold set: the labeled Turkish test set that Mahrem and other tools are measured on. How a version's labels were made and checked is written in its own README ([decision 0034](../decisions/0034-altin-set-etiketlerinin-onayi.md)). It also defines the format a tool's output must have to be scored by the benchmark.
 
 - **Schema version:** 1
 - **Validator:** [`crates/mahrem-dataset`](../../crates/mahrem-dataset) (Rust). The examples in this folder are validated in CI.

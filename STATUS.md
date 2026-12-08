@@ -10,7 +10,11 @@ Son güncelleme: 2026-12-08
 
 ## Son biten
 
-- Sürüm 0.2.0 hazır: `Cargo.toml` ve CHANGELOG 0.2.0'da. Paket sayfalarındaki 0.1'den geçiş notuna `SECRET` eklendi. README oturumu, politikayı ve yeni tanıyıcıları artık yayımlanmış olarak anlatıyor. Yayın etiketle başlar.
+- Altın set etiketlerinin onayı ([karar 0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)):
+  - v0'ın etiketleri üreticinindir ve 50 belgelik örneklemle denetlendi. README, altın set formatı ve veri setleri sayfası artık bunu yazıyor; "human-verified" ifadesi kalktı. 0006'nın insan onayı maddesinin yerini 0034 aldı.
+  - v1'de her etiket etiketleme iş akışından geçer. İnsan, kaynakların uyuşmadığı her belgeyi ve uyuşanlardan %10'luk bir örneklemi okur; örneklemde hatalı belge %2'yi geçerse bölümün tamamını okur.
+  - İkinci etiketleyici, açık bölümden 100 belgeyi ön etiket görmeden etiketler; hedef uyum ≥ 0,85 span F1. Gönüllü bulunamazsa v1 beklemez, rapor uyumun ölçülmediğini yazar.
+- v0.2.0 yayımlandı: [`mahrem`](https://pypi.org/project/mahrem/0.2.0/) PyPI'de, [`mahrem-core`](https://crates.io/crates/mahrem-core/0.2.0) crates.io'da, [GitHub Release](https://github.com/thebozturk/mahrem/releases/tag/v0.2.0). Oturum, politika, operatörler, kalıba dayalı tanıyıcılar ve gizli bilgiler artık pakette.
 - Sahte veri operatörü ([karar 0033](docs/decisions/0033-sahte-veri-operatoru.md), [kılavuz](docs/masking.md#fake-values), [ölçüm](reports/restore-v0-fake/README.md)):
   - `sahte` yalnızca kişi adında ve e-postada vardır; e-posta `example.com`'dadır. Numaralarda politika hatası `kısmi`, `hash` ya da `etiket` önerir.
   - Ad parça parça eşlenir ve cinsiyet korunur; yanıtta tek başına geçen `Elif Hanım` da geri gelir. Sahte adlar sözcük ve yer adı olmayan ayrı listelerden seçilir, girdideki sözcüklerle ve birbiriyle çakışmaz. Uygun ad kalmazsa değer yer tutucu alır.
@@ -97,12 +101,11 @@ Son güncelleme: 2026-12-08
 1. İnce ayar ([0023](docs/decisions/0023-egitim-verisinin-bilesimi.md), [0025](docs/decisions/0025-ince-ayar-secim-protokolu.md)):
    - Qwen3.5 9B 8-bit ile 50 örneklik pilot, sonra 8.800 örneklik üretim; altın setle tekilleştirme;
    - CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm.
-2. Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM karar verir; araç Argilla.
+2. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
 
 ## Yarım kalan iş
 
-- v0.2.0: etiket ve yayın onayı proje sahibinde ([sürüm çıkarma](CONTRIBUTING.md#sürüm-çıkarma)).
-- Geri yerleştirme setinin beklenen çıktılarını anadili Türkçe biri okumalı.
+Geri yerleştirme setinin beklenen çıktılarını anadili Türkçe biri okumalı.
 
 ## Açık sorular
 
