@@ -32,7 +32,7 @@ Restored     Elif'in alerjisi için Ayşe Demir'e dönüş yapılmalı.
 The LLM never sees the name, the child's name, the health condition or the phone number. The mapping between placeholders and real values stays in your infrastructure. Note the last line: the LLM wrote `<KİŞİ_2>'ın`, and a plain find-and-replace would have produced *Elif'ın*. Mahrem re-inflects the suffix for the real value and returns *Elif'in*.
 
 > [!WARNING]
-> **Mahrem is pre-alpha: v0.5, the model layer, is in progress.** The released package (`pip install mahrem`, 0.1.0) gives you structural detection, checksum validators and Turkish case mapping. Masking sessions with suffix-aware restoration are in the source tree but not released, and they find only structural data on their own: names, addresses and organizations have to be passed in until the NER layer arrives. The gateway is still to come. See [Status](#status) and the [roadmap](ROADMAP.md), and watch the repository to follow along.
+> **Mahrem is pre-alpha: v0.5, the model layer, is in progress.** The released packages (`pip install mahrem`, `cargo add mahrem-core`, 0.2.0) give you masking sessions with suffix-aware restoration, a policy per label, structural and pattern detection, secrets, checksum validators and Turkish case mapping. On their own they find only structured data and secrets: names, addresses and organizations have to be passed in until the NER layer arrives. The gateway is still to come. See [Status](#status) and the [roadmap](ROADMAP.md), and watch the repository to follow along.
 
 ## Why Mahrem?
 
@@ -91,7 +91,7 @@ Placeholders that the LLM translates (`<PERSON_1>`), reformats (`[KİŞİ 1]`) o
 ## Planned usage
 
 > [!NOTE]
-> The session API below exists in the source tree ([details](docs/masking.md)), but it finds names only once the NER layer lands in v0.5. Until then the name in this example stays unmasked unless you pass it in as an entity. The gateway is the target design for v1.0.
+> The session API below is released in 0.2.0 ([details](docs/masking.md)), but it finds names only once the NER layer lands in v0.5. Until then the name in this example stays unmasked unless you pass it in as an entity. The gateway is the target design for v1.0.
 
 **Python library:** add masking to an existing flow in a few lines.
 
@@ -126,7 +126,7 @@ Mahrem moves forward by **measurement gates, not dates**: a phase starts only wh
 | --- | --- | --- |
 | Preparation *(done)* | Gold set, batch harness, evaluating existing models | Model decision *(met: fine-tuning, [candidates](reports/candidates-gold-v0/README.md))* |
 | v0.1 *(released, 0.1.0)* | Structural recognizers, Python package, benchmark CLI | Structural recall ≥ 99% *(met: 99.5%)* |
-| **v0.5** *(current)* | Turkish NER (fine-tuned), labeling workflow, masking operators, suffix-aware restoration | Leak-free documents ≥ 80%, restoration ≥ 99% |
+| **v0.5** *(current, 0.2.0 released)* | Turkish NER (fine-tuned), labeling workflow, masking operators, suffix-aware restoration | Leak-free documents ≥ 80%, restoration ≥ 99% |
 | v1.0 | Gateway, LiteLLM adapter, vault access control, KVKK Art. 6 layer | Leak-free documents ≥ 90% (≥ 99% for high-risk data), real-data evaluation, legal review |
 
 The full plan, including candidates after v1.0, is in [ROADMAP.md](ROADMAP.md).
@@ -151,7 +151,7 @@ mahrem-bench predict --gold gold.jsonl --out mahrem.predictions.jsonl
 mahrem-bench score --gold gold.jsonl --pred mahrem.predictions.jsonl --scope structural
 ```
 
-In the source tree, not yet released: masking sessions that restore the LLM's reply with the right suffixes, and resolve placeholders the LLM translated or reformatted ([details](docs/masking.md)). Until the NER layer arrives, names, addresses and organizations are passed in as entities:
+Since 0.2.0, a masking session restores the LLM's reply with the right suffixes and resolves placeholders the LLM translated or reformatted ([details](docs/masking.md)). Until the NER layer arrives, names, addresses and organizations are passed in as entities:
 
 ```python
 s = mahrem.session()
@@ -161,13 +161,13 @@ print(s.unmask("<KİŞİ_1>'e <TELEFON_1>'den ulaşıldı."))
 # Ayşe'ye 0555 000 00 40'tan ulaşıldı.
 ```
 
-Also in the source tree: `analyze` finds licence plates, passport numbers, IP and MAC addresses and device serial numbers, IMEI included. Serial numbers are found only next to a context word such as *seri no* ([details](docs/detection.md#pattern-recognizers), [first measurement](reports/gold-v0-patterns/README.md)).
+Since 0.2.0, `analyze` also finds licence plates, passport numbers, IP and MAC addresses and device serial numbers, IMEI included. Serial numbers are found only next to a context word such as *seri no* ([details](docs/detection.md#pattern-recognizers), [first measurement](reports/gold-v0-patterns/README.md)).
 
 It also finds secrets:
 - API keys with a provider prefix, JWTs and private keys, without context;
 - passwords and one-time codes after a context word such as *parolam* or *doğrulama kodu* ([details](docs/detection.md#secrets), [first measurement](reports/gold-v0-secrets/README.md)).
 
-And a policy: each label is masked, blocked, flagged or let through, with presets (`kvkk-varsayılan`, `kvkk-katı`, `log-temizleme`) and allow and deny lists. A policy can be written as a YAML file and checked with `mahrem policy check` ([policy](docs/masking.md#policy), [policy file](docs/policy.md)). Instead of a placeholder, a value can get a partial mask (`*********46`) or a keyed hash (`<TCKN_h3f9a2c1b4e7d>`), neither of which is restored; `log-temizleme` uses the hash. Names and e-mail addresses can get realistic fake values (`Elif Özyurt`), which are restored in the reply, name parts and suffixes included ([operators](docs/masking.md#operators)).
+And a policy: each label is masked, blocked, flagged or let through, with presets (`kvkk-varsayılan`, `kvkk-katı`, `log-temizleme`) and allow and deny lists. A policy can be written as a YAML file, read in Python with `Policy.load` and checked with `mahrem policy check`, which is built from source for now ([policy](docs/masking.md#policy), [policy file](docs/policy.md)). Instead of a placeholder, a value can get a partial mask (`*********46`) or a keyed hash (`<TCKN_h3f9a2c1b4e7d>`), neither of which is restored; `log-temizleme` uses the hash. Names and e-mail addresses can get realistic fake values (`Elif Özyurt`), which are restored in the reply, name parts and suffixes included ([operators](docs/masking.md#operators)).
 
 Checksum validators for Turkish identifiers and Turkish-aware case mapping, in Rust and Python:
 

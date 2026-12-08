@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
@@ -14,7 +14,7 @@ keywords = ["pii", "turkish", "kvkk", "pseudonymization", "llm"]
 categories = ["text-processing"]
 
 [workspace.dependencies]
-mahrem-core = { path = "crates/mahrem-core", version = "0.1.0" }
+mahrem-core = { path = "crates/mahrem-core", version = "0.2.0" }
 hmac = "0.13.0"
 pyo3 = { version = "0.30", features = ["abi3-py310"] }
 proptest = "1.12"
