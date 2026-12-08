@@ -43,6 +43,7 @@ Eğitim verisi altın setle aynı hatla üretilir. Girdileri [`docs/training/`](
   - Hedef 6.000 kabul edilmiş belgedir. Qwen'in model seçimi denemesindeki %32 ret oranıyla plan 8.800 örnektir.
   - Önce aynı girdilerle 50 örneklik bir pilot çalışır. Ret %40'ı geçerse ya da özel nitelikli etiketler retlerde yoğunlaşırsa üretici aynı ailenin 4-bit sürümüne geçer.
 - **Doğrulama kümesi:** belgelerin %10'u, senaryo grubuyla ayrılır. Aynı senaryodan çıkan belgeler ya eğitime ya doğrulamaya düşer.
+  - Bölme metin türüne göre katmanlıdır (`build --stratify`): her türün senaryo gruplarının %10'u doğrulamaya düşer. Bu madde üretimden sonra eklendi; gruplar tek tek bölününce müşteri hizmetlerinin 30 grubunun hiçbiri doğrulamaya düşmemişti.
 - **Tekilleştirme:** Eğitim verisi altın setin açık ve kapalı bölümüyle ve zor örneklerle karşılaştırılır.
   - Karşılaştırmada değerler etiket adıyla değiştirilir. Birebir ya da yakın kopyalar atılır (beşer sözcüklük dizilerde benzerlik ≥ 0,7).
   - `build` raporu kaynağa ve türe göre yalnızca sayı yazar. Kapalı bölümün kimlikleri ve metni rapora girmez.

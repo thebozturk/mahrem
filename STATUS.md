@@ -10,6 +10,11 @@ Son güncelleme: 2026-12-08
 
 ## Son biten
 
+- Eğitim verisi v1 üretildi ([üretim notu](docs/training/README.md#üretim-train-v1), [rapor](docs/training/train-v1.report.md)):
+  - Qwen3.5 9B 8-bit ile 7.965 örnek: 6.104 kabul, ret %23,4. Hedef 6.000 olduğu için 8.800'lük plan 6.100 kabulde durduruldu.
+  - Altın setin iki bölümü ve zor örneklerle karşılaştırıldı: birebir ve yakın kopya 0.
+  - Eğitim 5.478, doğrulama 626 belge. `build --stratify` her metin türünden grupların %10'unu doğrulamaya alır; gruplar tek tek bölününce müşteri hizmetleri doğrulamaya hiç düşmemişti.
+  - Özel nitelikli kategorilerin span payı %29,3 (altın setin açık bölümünde %17,1). En sık ret gerekçesi Latin dışı harf (%39).
 - Bağımsız geri yerleştirme seti kararı ([karar 0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)):
   - Kapı 2'nin geri yerleştirme sayısı `restore-blind-v0`'da bir kez ölçülür; `restore-v0` geliştirme seti olarak kalır.
   - Altın set v0'ın açık bölümünden seçilen belgeler maskelenir, yerel bir LLM gerçek bir iş için yanıt yazar. Beklenen çıktıyı Claude dışındaki iki model ailesi motoru görmeden yazar; uyuşmazlıkta ve %10'luk örneklemde karar proje sahibinin. 300 vaka.
@@ -103,9 +108,7 @@ Son güncelleme: 2026-12-08
 
 ## Sıradaki
 
-1. İnce ayar ([0023](docs/decisions/0023-egitim-verisinin-bilesimi.md), [0025](docs/decisions/0025-ince-ayar-secim-protokolu.md)):
-   - Qwen3.5 9B 8-bit ile 50 örneklik pilot, sonra 8.800 örneklik üretim; altın setle tekilleştirme;
-   - CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm.
+1. İnce ayar ([0025](docs/decisions/0025-ince-ayar-secim-protokolu.md)): CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm. Eğitim verisi hazır.
 2. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
 3. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): `mahrem-datagen restore` araçları (M5), üretim ve karar formu (M1), mühür ve tek ölçüm.
 

@@ -97,6 +97,7 @@ surnames = ["Yamaç"]
 - **Kişi adlı yer zor durumu:** kurum listesi verildiyse kurumda uygulanmaz. Kişi adı taşıyan kurumlar listede yer almalıdır.
 - **Köken kaydı:** dosyaların SHA-256 özeti `run.json`'a `inputs` olarak girer. Dosya verilmezse plan, değerler ve rastgele sayı akışı altın setteki gibidir.
 - **Tekilleştirme:** eğitim verisi `build --against` ile altın setin iki bölümüne ve zor örneklere karşı tekilleştirilir; `--against` birden çok kez verilebilir. Rapor, atılanları kaynağa (her `--against` dosyası ve girdinin kendisi) ve türe (birebir, yakın) göre sayar. `--against` dosyalarındaki kimlikler rapora girmez.
+- **Katmanlı bölme:** `build --stratify` her metin türünün gruplarını tohumla sıralar ve ilk `--open-share` kadarını (yuvarlanır) açık bölüme alır. Seçenek verilmezse her grup ayrı ayrı bölünür; altın setin bölmesi böyledir.
 - **Projenin eğitim verisi:** [`docs/training/`](training/README.md).
 
 ## Tohumlar
