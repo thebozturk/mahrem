@@ -31,6 +31,10 @@ async fn runs_to_completion_and_resumes_as_noop() {
         vec![("yedinin katı".to_owned(), rejected_n)]
     );
     verify_complete(&dir.0, &p);
+    let status = mahrem_harness::status(&dir.0).unwrap();
+    assert_eq!(status.total, summary.total);
+    assert_eq!(status.reject_reasons, summary.reject_reasons);
+    assert!(mahrem_harness::status(&dir.0.join("yok")).is_err());
     // 25 satırlık shard'lar.
     let shards = fs::read_dir(dir.0.join("shards")).unwrap().count() as u64;
     assert_eq!(shards, (p.items - rejected_n).div_ceil(25));

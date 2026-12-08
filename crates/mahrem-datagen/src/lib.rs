@@ -10,6 +10,7 @@
 //! değerleri yerleştirir → [`hard`] zor durum dönüşümünü uygular → kayıt
 //! altın set doğrulayıcısından geçer.
 //! [`assemble`] çalıştırmaları birleştirir, tekilleştirir ve böler.
+//! [`restore`] bağımsız geri yerleştirme setini üretir (karar 0035).
 //!
 //! Çalıştırma kılavuzu: `docs/datagen.md`.
 
@@ -25,6 +26,7 @@ pub mod hard;
 pub mod inputs;
 pub mod job;
 pub mod prompt;
+pub mod restore;
 pub mod spec;
 pub mod stage;
 pub mod template;

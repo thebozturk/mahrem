@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -46,6 +46,38 @@ pub struct RunSummary {
     pub reject_reasons: Vec<(String, u64)>,
     /// Açılışta shard'lara göre düzeltilen kayıt sayısı.
     pub repaired: u64,
+}
+
+/// Bir çıktı dizininin kayıtlı durumu; bkz. [`status`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunStatus {
+    /// Duruma göre örnek sayıları.
+    pub total: Tally,
+    /// Ret gerekçeleri ve sayıları, en sıktan başlayarak.
+    pub reject_reasons: Vec<(String, u64)>,
+}
+
+/// Bir çıktı dizininin kayıtlı durumunu okur: örnek sayıları ve ret
+/// gerekçeleri. Çalıştırmayı başlatmaz ve shard'larla uzlaştırmaz. Süreç
+/// yarıda öldürüldüyse son örnekler eksik sayılabilir; aynı plan bir kez daha
+/// çalıştırılınca düzelir.
+///
+/// # Errors
+///
+/// Dizinde durum veritabanı yoksa ya da okunamazsa.
+pub fn status(out_dir: &Path) -> Result<RunStatus, HarnessError> {
+    let path = out_dir.join("state.sqlite");
+    if !path.is_file() {
+        return Err(HarnessError::Io {
+            path,
+            source: std::io::Error::from(std::io::ErrorKind::NotFound),
+        });
+    }
+    let store = Store::open(&path)?;
+    Ok(RunStatus {
+        total: store.counts()?,
+        reject_reasons: store.reject_reasons()?,
+    })
 }
 
 /// Bir planı bir aşamayla çalıştırır.

@@ -10,6 +10,13 @@ Son güncelleme: 2026-12-08
 
 ## Son biten
 
+- Bağımsız geri yerleştirme setinin üretim aracı ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)):
+  - Dört komut: `mahrem-datagen restore replies`, `expected`, `merge` ve `build`. İlk ikisi harness'la çalışır ve kaldığı yerden sürer.
+  - Açık bölümde span'i olan 560 belge metin türüne göre orantılı bir sıraya dizilir. Beş iş belgelere seçim tohumuyla dağılır; tohum köken kaydına düz yazılır.
+  - Yanıt isteminde yer tutucu notu var. Yer tutucusuz yanıt reddedilir; "yer tutucuya benzeyen" ölçütü motorun tanıyıcısından geniş.
+  - Yazarlar yanıtı, ilk yazımlı tabloyu ve kılavuzun kurallarını görür. Form `karar.jsonl` ve `karar.md`'dir; örneklem yanıt çalıştırmasının kimliğinden türer.
+  - `build` şu durumlarda durur: boş karar, örneklemde %2'yi aşan hata, değiştirilmiş yazar çıktısı ya da bugünkü motorla tutmayan maske.
+  - Hiçbir adım geri yerleştirme çağırmaz; bunu bir test aracın kaynağında denetler. Harness'a çalıştırma durumunu okuyan `status` eklendi.
 - Bağımsız geri yerleştirme seti kararı ([karar 0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)):
   - Kapı 2'nin geri yerleştirme sayısı `restore-blind-v0`'da bir kez ölçülür; `restore-v0` geliştirme seti olarak kalır.
   - Altın set v0'ın açık bölümünden seçilen belgeler maskelenir, yerel bir LLM gerçek bir iş için yanıt yazar. Beklenen çıktıyı Claude dışındaki iki model ailesi motoru görmeden yazar; uyuşmazlıkta ve %10'luk örneklemde karar proje sahibinin. 300 vaka.
@@ -107,7 +114,7 @@ Son güncelleme: 2026-12-08
    - Qwen3.5 9B 8-bit ile 50 örneklik pilot, sonra 8.800 örneklik üretim; altın setle tekilleştirme;
    - CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm.
 2. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
-3. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): `mahrem-datagen restore` araçları (M5), üretim ve karar formu (M1), mühür ve tek ölçüm.
+3. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): M1'de üretim ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)), karar formu, mühür ve tek ölçüm.
 
 ## Yarım kalan iş
 
