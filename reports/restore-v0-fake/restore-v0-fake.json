@@ -1,0 +1,84 @@
+{
+  "all": {
+    "passed": 285,
+    "rate": 0.986159169550173,
+    "total": 289
+  },
+  "categories": {
+    "acronym-email": {
+      "passed": 8,
+      "rate": 1.0,
+      "total": 8
+    },
+    "consistency": {
+      "passed": 6,
+      "rate": 1.0,
+      "total": 6
+    },
+    "escape": {
+      "passed": 8,
+      "rate": 1.0,
+      "total": 8
+    },
+    "foreign-name": {
+      "passed": 54,
+      "rate": 1.0,
+      "total": 54
+    },
+    "foreign-name-unlisted": {
+      "passed": 1,
+      "rate": 0.2,
+      "total": 5
+    },
+    "mask-suffix": {
+      "passed": 3,
+      "rate": 1.0,
+      "total": 3
+    },
+    "multi-tag": {
+      "passed": 4,
+      "rate": 1.0,
+      "total": 4
+    },
+    "person": {
+      "passed": 168,
+      "rate": 1.0,
+      "total": 168
+    },
+    "spelling": {
+      "passed": 15,
+      "rate": 1.0,
+      "total": 15
+    },
+    "suffix-chain": {
+      "passed": 18,
+      "rate": 1.0,
+      "total": 18
+    }
+  },
+  "failed": [
+    {
+      "failure": "restored",
+      "id": "restore-v0-0223"
+    },
+    {
+      "failure": "restored",
+      "id": "restore-v0-0224"
+    },
+    {
+      "failure": "restored",
+      "id": "restore-v0-0226"
+    },
+    {
+      "failure": "restored",
+      "id": "restore-v0-0227"
+    }
+  ],
+  "mahrem_bench_version": "0.1.0",
+  "operator": "sahte",
+  "set": {
+    "file": "restore-v0.jsonl",
+    "sha256": "913aded862e88dc29f3add8173127cfce42aa310892dc881c283390f28ad430e"
+  },
+  "skipped": 250
+}

@@ -8,10 +8,14 @@
 //! - **`hash`** ([`Operator::Hash`]): anahtarlı HMAC-SHA256'nın ilk 12
 //!   onaltılık hanesi, `<TCKN_h3f9a2c1b4e7d>`. Aynı anahtarla aynı değer her
 //!   oturumda aynı çıktıyı verir; loglar değer açılmadan birleştirilebilir.
+//! - **`sahte`** ([`Operator::Fake`]): gerçekçi bir sahte değer, `Elif
+//!   Yalçın`, `zeynep.k@example.com`. Yalnızca kişi adında ve e-postada
+//!   vardır. Yanıtta sahte değer aranır ve gerçeğiyle değiştirilir.
 //!
-//! `kısmi` ve `hash` geri çevrilmez: yanıtta gerçek değer geri gelmez. İkisi
-//! de yalnızca `maskele` eylemiyle kullanılır. Gerekçe:
-//! `docs/decisions/0032-operatorler.md`.
+//! `kısmi` ve `hash` geri çevrilmez: yanıtta gerçek değer geri gelmez.
+//! `etiket`'ten başka her operatör yalnızca `maskele` eylemiyle kullanılır.
+//! Gerekçe: `docs/decisions/0032-operatorler.md`,
+//! `docs/decisions/0033-sahte-veri-operatoru.md`.
 //!
 //! ```
 //! use mahrem_core::{Action, HashKey, Label, Operator, Policy, Rule, Session, SessionOptions};
@@ -41,9 +45,6 @@ use crate::Label;
 use crate::policy::PolicyError;
 use crate::session::normalize;
 
-/// Gelecekte eklenecek, şimdiden ayrılmış operatör adları.
-const RESERVED_OPERATORS: &[&str] = &["sahte"];
-
 /// Maskelenen değerin yerine ne yazılacağı.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[non_exhaustive]
@@ -55,31 +56,36 @@ pub enum Operator {
     Partial,
     /// Anahtarlı hash (`<TCKN_h3f9a2c1b4e7d>`); geri yerleştirilmez.
     Hash,
+    /// Sahte değer (`Elif Yalçın`); yanıtta gerçeğiyle değiştirilir.
+    Fake,
 }
 
 impl Operator {
-    /// Politika dosyasındaki adı: `etiket`, `kısmi`, `hash`.
+    /// Politika dosyasındaki adı: `etiket`, `kısmi`, `hash`, `sahte`.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
             Operator::Tag => "etiket",
             Operator::Partial => "kısmi",
             Operator::Hash => "hash",
+            Operator::Fake => "sahte",
         }
     }
 
     /// Yanıtta gerçek değer geri yerleştirilir mi?
     #[must_use]
     pub const fn is_reversible(self) -> bool {
-        matches!(self, Operator::Tag)
+        matches!(self, Operator::Tag | Operator::Fake)
     }
 
     /// Bu operatör `label` etiketinde kullanılabilir mi? `kısmi` yalnızca
-    /// biçimi bilinen numaralarda ve e-postada vardır.
+    /// biçimi bilinen numaralarda ve e-postada, `sahte` yalnızca kişi adında
+    /// ve e-postada vardır.
     #[must_use]
     pub fn supports(self, label: Label) -> bool {
         match self {
             Operator::Partial => shape(label).is_some(),
+            Operator::Fake => matches!(label, Label::Person | Label::Email),
             Operator::Tag | Operator::Hash => true,
         }
     }
@@ -99,7 +105,7 @@ impl FromStr for Operator {
             "etiket" => Ok(Operator::Tag),
             "kısmi" => Ok(Operator::Partial),
             "hash" => Ok(Operator::Hash),
-            _ if RESERVED_OPERATORS.contains(&s) => Err(PolicyError::NotYet(s.to_owned())),
+            "sahte" => Ok(Operator::Fake),
             _ => Err(PolicyError::UnknownOperator(s.to_owned())),
         }
     }
@@ -277,19 +283,22 @@ mod tests {
 
     #[test]
     fn names_round_trip() {
-        for op in [Operator::Tag, Operator::Partial, Operator::Hash] {
+        for op in [
+            Operator::Tag,
+            Operator::Partial,
+            Operator::Hash,
+            Operator::Fake,
+        ] {
             assert_eq!(op.as_str().parse::<Operator>(), Ok(op));
         }
-        assert_eq!(
-            "sahte".parse::<Operator>(),
-            Err(PolicyError::NotYet("sahte".into()))
-        );
         assert!(matches!(
             "kismi".parse::<Operator>(),
             Err(PolicyError::UnknownOperator(_))
         ));
-        assert!(Operator::Tag.is_reversible());
-        assert!(!Operator::Hash.is_reversible());
+        assert!(Operator::Tag.is_reversible() && Operator::Fake.is_reversible());
+        assert!(!Operator::Hash.is_reversible() && !Operator::Partial.is_reversible());
+        assert!(Operator::Fake.supports(Label::Person) && Operator::Fake.supports(Label::Email));
+        assert!(!Operator::Fake.supports(Label::Tckn) && !Operator::Fake.supports(Label::Address));
     }
 
     #[test]

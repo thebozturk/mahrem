@@ -1,8 +1,9 @@
-//! Geri yerleştirme seti: yayımlanan raporla aynı sonucu verir.
+//! Geri yerleştirme seti: yayımlanan raporlarla aynı sonucu verir.
 //!
-//! `reports/restore-v0/restore-v0.json`, `mahrem-bench restore` çıktısıdır.
-//! Motor ya da set değişince bu test kırılır; rapor yeniden üretilir ve
-//! değişiklik PR'da görünür.
+//! `reports/restore-v0/restore-v0.json` ve
+//! `reports/restore-v0-fake/restore-v0-fake.json`, `mahrem-bench restore`
+//! çıktısıdır (ikincisi `--operator sahte` ile). Motor ya da set değişince
+//! bu test kırılır; rapor yeniden üretilir ve değişiklik PR'da görünür.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -23,7 +24,25 @@ fn read(rel: &str) -> String {
 #[test]
 fn matches_the_published_report() {
     let content = read("datasets/restore-v0/restore-v0.jsonl");
-    let report: Value = serde_json::from_str(&read("reports/restore-v0/restore-v0.json")).unwrap();
+    let cases = restore::parse_jsonl(&content).unwrap();
+    let outcomes: Vec<Outcome> = cases.iter().map(restore::run).collect();
+    check(&content, &outcomes, "reports/restore-v0/restore-v0.json");
+}
+
+#[test]
+fn fakes_match_the_published_report() {
+    let content = read("datasets/restore-v0/restore-v0.jsonl");
+    let cases = restore::parse_jsonl(&content).unwrap();
+    let outcomes: Vec<Outcome> = cases.iter().filter_map(restore::run_fake).collect();
+    let report = "reports/restore-v0-fake/restore-v0-fake.json";
+    check(&content, &outcomes, report);
+    let published: Value = serde_json::from_str(&read(report)).unwrap();
+    assert_eq!(published["operator"], "sahte");
+    assert_eq!(published["skipped"], cases.len() - outcomes.len());
+}
+
+fn check(content: &str, outcomes: &[Outcome], report: &str) {
+    let report: Value = serde_json::from_str(&read(report)).unwrap();
     let digest = Sha256::digest(content.as_bytes())
         .iter()
         .fold(String::new(), |mut s, b| {
@@ -35,9 +54,7 @@ fn matches_the_published_report() {
         "set değişmiş; raporu `mahrem-bench restore` ile yeniden üretin"
     );
 
-    let cases = restore::parse_jsonl(&content).unwrap();
-    let outcomes: Vec<Outcome> = cases.iter().map(restore::run).collect();
-    let got = restore::summarize(&outcomes);
+    let got = restore::summarize(outcomes);
 
     let failed: Vec<(String, String)> = got
         .failed

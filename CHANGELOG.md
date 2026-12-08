@@ -49,9 +49,17 @@ All notable changes are listed here. Versions follow [semantic versioning](https
   - `etiket` (the default): a placeholder, restored in the reply.
   - `kısmi`: a partial mask with a fixed format per label: `*********46`, `**** **** **** 1111`, `a***@example.com`. Only numbers with a known format and e-mail have one.
   - `hash`: the first 12 hex digits of an HMAC-SHA256, `<TCKN_h3f9a2c1b4e7d>`. The same key gives the same hash in every session. The key is at least 16 bytes and never in the policy file: in Rust `SessionOptions::with_hash_key(HashKey)`, in Python `session(hash_key=...)` or the `MAHREM_HASH_KEY` environment variable.
-  - `kısmi` and `hash` are not restored, and work only with `maskele`. `sahte` (fake values) is reserved.
+  - `kısmi` and `hash` are not restored, and work only with `maskele`.
   - The API: in Rust, `Operator`, `HashKey`, `Rule::with_operator`, `Policy::validate`, `SessionOptions::new` and `Replacement::operator`; `Session::with_policy` and `with_options` return a `Result`, since a policy that uses `hash` needs a key. In Python, `Policy(operator=...)`, an `operator` field in rules, `Rule.operator` and `Replacement.operator`. In a policy file, an `operator` field in rules.
   - [Guide](docs/masking.md#operators); [decision 0032](docs/decisions/0032-operatorler.md).
+- The `sahte` operator: a realistic fake value in place of a name or an e-mail address, restored in the reply.
+  - Names are mapped part by part, so a part the reply writes alone (`Elif Hanım`) is restored too. Gender is kept, from the name lists or from a title (`Hanım`, `Bey`).
+  - Suffixes are re-inflected both ways: `Demir'in` → `Özyurt'un` in the masked text, and back for the real value in the reply.
+  - Fake e-mail addresses are at `example.com`. Fake names come from lists without common Turkish words, and never repeat a word of the conversation. A fake value the user writes back is escaped.
+  - Only `PERSON` and `EMAIL`. Numbers are left out, because a random valid number can belong to a real person.
+  - The API: in Rust, `Operator::Fake`, `SessionOptions::with_seed`, `Unmasked::fakes` and `FakeMatch`; in Python, `seed=` on `session`, `Session` and `mask`, `Unmasked.fakes` and `mahrem.FakeMatch`.
+  - `mahrem-bench restore --operator sahte` runs the restoration set with fake values. [Report](reports/restore-v0-fake/README.md): 285 of the 289 cases it applies to (98.6%).
+  - [Guide](docs/masking.md#fake-values); [decision 0033](docs/decisions/0033-sahte-veri-operatoru.md).
 
 ### Changed
 
@@ -59,6 +67,8 @@ All notable changes are listed here. Versions follow [semantic versioning](https
 - In a session, SGK, MERSİS, account, passport, driver's licence and serial numbers and licence plates are the same value when their letters and digits are equal: `34 ABC 123` and `34abc123` get one placeholder.
 - `analyze` returns the five new pattern labels and `SECRET` as well. Code that expects only the six structural labels should filter by label.
 - `mahrem-core` has its first runtime dependencies: RustCrypto's `hmac` and `sha2`, for the keyed hash.
+- A session's search for values it already knows now treats `ʼ` (U+02BC) as an apostrophe, not a letter: `Aliʼnin` is found as `Ali`.
+- The Python `repr` of `Unmasked` also gives the number of fake values found.
 
 ## [0.1.0]
 

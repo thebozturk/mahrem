@@ -19,6 +19,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+use super::APOSTROPHES;
 use super::mapping::{is_identifier, normalize};
 use crate::{Label, to_lowercase_tr};
 
@@ -220,9 +221,11 @@ fn fold_email(c: char, out: &mut String) {
 }
 
 /// Değer bir sözcüğün parçası değil: öncesinde ve sonrasında harf ya da
-/// rakam yok.
+/// rakam yok. Kesme işaretleri harf sayılmaz: `ʼ` (U+02BC) Unicode'da bir
+/// harftir ama `Ayşeʼnin`'de eki ayırır.
 fn word_boundary(before: Option<char>, after: Option<char>, _rest: &str) -> bool {
-    !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
+    let letter = |c: char| c.is_alphanumeric() && !APOSTROPHES.contains(&c);
+    !before.is_some_and(letter) && !after.is_some_and(letter)
 }
 
 /// Adres daha uzun bir adresin parçası değil. Sondaki nokta cümle sonu
@@ -273,6 +276,7 @@ mod tests {
             ["AYŞE  DEMİR", "ayşe demir"]
         );
         assert_eq!(found("Ali'ye ve ALİ'ye", &k), ["Ali", "ALİ"]);
+        assert_eq!(found("Aliʼnin dosyası", &k), ["Ali"]);
         assert!(found("Alişan kalite Ayşenin", &k).is_empty());
         assert_eq!(found("Ayşe\nDemir", &k), ["Ayşe\nDemir"]);
     }

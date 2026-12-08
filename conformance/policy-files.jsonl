@@ -27,4 +27,6 @@
 {"name": "kismi-kisi-adinda-yok", "yaml": "version: 1\nlabels:\n  PERSON:\n    operator: kısmi\n", "error": {"line": 4, "column": 15}}
 {"name": "kismi-varsayilan-kuralda-yok", "yaml": "version: 1\ndefault:\n  operator: kısmi\n", "error": {"line": 3, "column": 13}}
 {"name": "kismi-devralinan-kuralda-yok", "yaml": "version: 1\ndefault: {operator: kısmi}\nlabels:\n  PERSON: maskele\n", "error": {"line": 4, "column": 11}}
-{"name": "sahte-henuz-yok", "yaml": "version: 1\nlabels:\n  PERSON: {operator: sahte}\n", "error": {"line": 3, "column": 22}}
+{"name": "sahte-ad-ve-eposta", "yaml": "version: 1\nlabels:\n  PERSON: {operator: sahte}\n  EMAIL: {operator: sahte}\n", "default": {"action": "maskele", "operator": "etiket", "threshold": 0.5, "uncertain_from": 0.3}, "labels": {"PERSON": {"action": "maskele", "operator": "sahte", "threshold": 0.5, "uncertain_from": 0.3}, "EMAIL": {"action": "maskele", "operator": "sahte", "threshold": 0.5, "uncertain_from": 0.3}}, "allow": [], "deny": {}, "warnings": []}
+{"name": "sahte-varsayilan-kuralda-yok", "yaml": "version: 1\ndefault:\n  operator: sahte\n", "error": {"line": 3, "column": 13}}
+{"name": "sahte-numarada-yok", "yaml": "version: 1\nlabels:\n  PERSON: {operator: sahte}\n  TCKN: {operator: sahte}\n", "error": {"line": 4, "column": 20}}

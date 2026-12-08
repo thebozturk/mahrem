@@ -38,9 +38,11 @@ Komutlar:
   stats <altın.jsonl>... [--composition v0]
       Dağılımı yazar; istenirse kompozisyon hedefleriyle karşılaştırır.
 
-  restore --set <set.jsonl> [--json <rapor.json>]
+  restore --set <set.jsonl> [--operator etiket|sahte] [--json <rapor.json>]
       Geri yerleştirme setini Mahrem oturumuyla çalıştırır; başarı oranını
-      konu başına yazar. Rapor yalnızca sayı ve vaka kimliği içerir.
+      konu başına yazar. `sahte`: kişi adları ve e-postalar sahte değer alır;
+      yalnızca bu kipe uyan vakalar ölçülür. Rapor yalnızca sayı ve vaka
+      kimliği içerir.
 ";
 
 const COMPOSITION_V0: &str = include_str!("../../../docs/gold-set/composition-v0.json");
@@ -315,18 +317,27 @@ fn stats(args: &Args) -> Result<(), String> {
 }
 
 fn restore(args: &Args) -> Result<(), String> {
-    args.check_known(&["set", "json"])?;
+    args.check_known(&["set", "json", "operator"])?;
     let path = args.need("set")?;
     let content = read(&path)?;
     let cases = restore::parse_jsonl(&content).map_err(|e| format!("{path}: {e}"))?;
     if cases.is_empty() {
         return Err(format!("{path}: vaka yok"));
     }
-    let outcomes: Vec<restore::Outcome> = cases.iter().map(restore::run).collect();
+    let operator = args.one("operator").unwrap_or_else(|| "etiket".to_owned());
+    let outcomes: Vec<restore::Outcome> = match operator.as_str() {
+        "etiket" => cases.iter().map(restore::run).collect(),
+        "sahte" => cases.iter().filter_map(restore::run_fake).collect(),
+        other => return Err(format!("bilinmeyen operatör {other:?}; etiket ya da sahte")),
+    };
     let rep = restore::summarize(&outcomes);
     let set = report::RestoreSet {
         file: file_name(&path),
         sha256: sha256(&content),
+        operator: (operator == "sahte").then_some(report::RestoreMode {
+            operator: "sahte",
+            skipped: cases.len() - outcomes.len(),
+        }),
     };
     print!("{}", report::restore_text(&rep, &set));
     if let Some(out) = args.one("json") {

@@ -302,7 +302,7 @@ impl From<mahrem_core::Rule> for Rule {
 /// Politika: etiket başına eylem, operatör, eşik ve belirsizlik bandı; değer
 /// listeleri.
 ///
-/// - `operator`: varsayılan kuralın operatörü, `etiket`, `kısmi` ya da `hash`.
+/// - `operator`: varsayılan kuralın operatörü, `etiket`, `kısmi`, `hash` ya da `sahte`.
 /// - `labels` etiket kimliğinden eyleme (`{"HEALTH": "engelle"}`) ya da
 ///   kurala (`{"VKN": {"action": "maskele", "threshold": 0.6}}`, `{"TCKN":
 ///   {"operator": "kısmi"}}`) gider. Kuralda verilmeyen eşikler politikanın
@@ -623,6 +623,31 @@ impl TagMatch {
     }
 }
 
+/// Yanıtta bulunan, gerçeğiyle değiştirilen bir sahte değer: bir e-posta
+/// adresi ya da bir ad parçası. Gerçek değeri içermez.
+#[pyclass(frozen, get_all, module = "mahrem")]
+#[derive(Clone)]
+struct FakeMatch {
+    /// Yanıttaki yazımı: `Elif`.
+    written: String,
+    /// Etiket kimliği.
+    label: String,
+    /// Yanıttaki başlangıç (code point, dahil).
+    start: usize,
+    /// Yanıttaki bitiş (code point, hariç); ek dahil değil.
+    end: usize,
+}
+
+#[pymethods]
+impl FakeMatch {
+    fn __repr__(&self) -> String {
+        format!(
+            "FakeMatch(written={:?}, label={:?}, start={}, end={})",
+            self.written, self.label, self.start, self.end
+        )
+    }
+}
+
 /// Geri yerleştirilmiş metin. `str()` metni verir; `repr()` değer içermez.
 #[pyclass(frozen, get_all, module = "mahrem")]
 struct Unmasked {
@@ -630,6 +655,8 @@ struct Unmasked {
     text: String,
     /// Yanıtta bulunan yer tutucular, sırayla.
     tags: Vec<TagMatch>,
+    /// Yanıtta bulunan sahte değerler, sırayla.
+    fakes: Vec<FakeMatch>,
 }
 
 #[pymethods]
@@ -646,9 +673,10 @@ impl Unmasked {
 
     fn __repr__(&self) -> String {
         format!(
-            "Unmasked(tags={}, unresolved={})",
+            "Unmasked(tags={}, unresolved={}, fakes={})",
             self.tags.len(),
-            self.unresolved()
+            self.unresolved(),
+            self.fakes.len()
         )
     }
 }
@@ -708,19 +736,24 @@ impl Session {
     /// `policy`: bir `Policy`, bir ön ayar adı ya da `None` (`kvkk-varsayılan`).
     /// `hash_key`: `hash` operatörünün anahtarı, `bytes` ya da `str`, en az 16
     /// bayt. Verilmezse ve politika `hash` kullanıyorsa `MAHREM_HASH_KEY`
-    /// okunur; o da yoksa `ValueError`.
+    /// okunur; o da yoksa `ValueError`. `seed`: `sahte` operatörünün tohumu;
+    /// verilmezse rastgele.
     #[new]
-    #[pyo3(signature = (*, policy = None, hash_key = None))]
+    #[pyo3(signature = (*, policy = None, hash_key = None, seed = None))]
     fn new(
         py: Python<'_>,
         policy: Option<&Bound<'_, PyAny>>,
         hash_key: Option<&Bound<'_, PyAny>>,
+        seed: Option<u64>,
     ) -> PyResult<Self> {
         let policy = policy_arg(policy)?;
         let key = hash_key_arg(py, hash_key, &policy)?;
         let mut options = mahrem_core::SessionOptions::new(policy);
         if let Some(key) = key {
             options = options.with_hash_key(key);
+        }
+        if let Some(seed) = seed {
+            options = options.with_seed(seed);
         }
         let inner = mahrem_core::Session::with_options(options).map_err(value_error)?;
         Ok(Self {
@@ -753,8 +786,8 @@ impl Session {
         }
     }
 
-    /// LLM yanıtındaki yer tutuculara gerçek değerleri koyar; ekleri gerçek
-    /// değere göre yeniden çekimler.
+    /// LLM yanıtındaki yer tutuculara ve sahte değerlere gerçek değerleri
+    /// koyar; ekleri gerçek değere göre yeniden çekimler.
     fn unmask(&self, text: &str) -> PyResult<Unmasked> {
         let u = self.lock()?.unmask(text);
         Ok(Unmasked {
@@ -770,6 +803,16 @@ impl Session {
                     resolved: t.resolved,
                     start: t.start,
                     end: t.end,
+                })
+                .collect(),
+            fakes: u
+                .fakes
+                .into_iter()
+                .map(|f| FakeMatch {
+                    written: f.written,
+                    label: f.label.id().to_owned(),
+                    start: f.start,
+                    end: f.end,
                 })
                 .collect(),
         })
@@ -790,29 +833,32 @@ impl Session {
 
 /// Yeni maskeleme oturumu. `policy`: bir `Policy`, bir ön ayar adı ya da
 /// `None` (`kvkk-varsayılan`). `hash_key`: `hash` operatörünün anahtarı;
-/// verilmezse ve gerekiyorsa `MAHREM_HASH_KEY` okunur.
+/// verilmezse ve gerekiyorsa `MAHREM_HASH_KEY` okunur. `seed`: `sahte`
+/// operatörünün tohumu; verilmezse rastgele.
 #[pyfunction]
-#[pyo3(signature = (*, policy = None, hash_key = None))]
+#[pyo3(signature = (*, policy = None, hash_key = None, seed = None))]
 fn session(
     py: Python<'_>,
     policy: Option<&Bound<'_, PyAny>>,
     hash_key: Option<&Bound<'_, PyAny>>,
+    seed: Option<u64>,
 ) -> PyResult<Session> {
-    Session::new(py, policy, hash_key)
+    Session::new(py, policy, hash_key, seed)
 }
 
 /// Metni tek seferlik bir oturumda maskeler. Geri yerleştirme gerekiyorsa
 /// [`session`] kullanılır.
 #[pyfunction]
-#[pyo3(signature = (text, entities = None, *, policy = None, hash_key = None))]
+#[pyo3(signature = (text, entities = None, *, policy = None, hash_key = None, seed = None))]
 fn mask(
     py: Python<'_>,
     text: &str,
     entities: Option<Vec<(usize, usize, String)>>,
     policy: Option<&Bound<'_, PyAny>>,
     hash_key: Option<&Bound<'_, PyAny>>,
+    seed: Option<u64>,
 ) -> PyResult<Masked> {
-    Session::new(py, policy, hash_key)?.mask(py, text, entities)
+    Session::new(py, policy, hash_key, seed)?.mask(py, text, entities)
 }
 
 /// `mahrem._mahrem` modülü.
@@ -832,6 +878,7 @@ fn _mahrem(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Replacement>()?;
     m.add_class::<Unmasked>()?;
     m.add_class::<TagMatch>()?;
+    m.add_class::<FakeMatch>()?;
     m.add_class::<Finding>()?;
     m.add_class::<Rule>()?;
     m.add_class::<Policy>()?;

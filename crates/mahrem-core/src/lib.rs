@@ -35,8 +35,8 @@ pub use offset::CodePointIndex;
 pub use operator::{HashKey, Operator};
 pub use policy::{Action, Policy, PolicyError, Rule};
 pub use session::{
-    Blocked, Finding, InvalidSpan, MaskError, Masked, Replacement, Session, SessionOptions, Span,
-    TagForm, TagMatch, Unmasked,
+    Blocked, FakeMatch, Finding, InvalidSpan, MaskError, Masked, Replacement, Session,
+    SessionOptions, Span, TagForm, TagMatch, Unmasked,
 };
 pub use validators::{
     is_valid_card_number, is_valid_iban_tr, is_valid_tckn, is_valid_vkn, is_valid_ykn,

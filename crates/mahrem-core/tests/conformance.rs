@@ -245,11 +245,14 @@ fn policy_from(spec: &Value) -> Result<Policy, String> {
     Ok(policy)
 }
 
-/// Vakanın oturumu: politika ve varsa `hash_key` (UTF-8 metin).
+/// Vakanın oturumu: politika, varsa `hash_key` (UTF-8 metin) ve `seed`.
 fn session_from(case: &Value) -> Result<Session, String> {
     let mut options = SessionOptions::new(policy_from(&case["policy"])?);
     if let Some(key) = case.get("hash_key").and_then(Value::as_str) {
         options = options.with_hash_key(HashKey::new(key).map_err(|e| e.to_string())?);
+    }
+    if let Some(seed) = case.get("seed").and_then(Value::as_u64) {
+        options = options.with_seed(seed);
     }
     Session::with_options(options).map_err(|e| e.to_string())
 }
@@ -258,9 +261,9 @@ fn finding_json(label: &str, start: usize, end: usize, uncertain: bool) -> Value
     serde_json::json!({"label": label, "start": start, "end": end, "uncertain": uncertain})
 }
 
-/// `policy.jsonl` ve `operators.jsonl`: sırayla maskelenen mesajlar, varsa
-/// geri yerleştirilen yanıt. `operators` ise değiştirilen parçalar
-/// operatörlerini de verir.
+/// `policy.jsonl`, `operators.jsonl` ve `fakes.jsonl`: sırayla maskelenen
+/// mesajlar, varsa geri yerleştirilen yanıt ve yanıttaki sahte değerler.
+/// `operators` ise değiştirilen parçalar operatörlerini ve kaçışı da verir.
 fn run_policy_cases(file: &str, operators: bool) -> usize {
     let path = format!("{}/../../conformance/{file}", env!("CARGO_MANIFEST_DIR"));
     let data = std::fs::read_to_string(path).expect("conformance dosyası okunamadı");
@@ -312,6 +315,7 @@ fn run_policy_cases(file: &str, operators: bool) -> usize {
                             });
                             if operators {
                                 v["operator"] = r.operator.as_str().into();
+                                v["escaped"] = r.escaped.into();
                             }
                             v
                         })
@@ -330,6 +334,21 @@ fn run_policy_cases(file: &str, operators: bool) -> usize {
         if let Some(reply) = case.get("reply").and_then(Value::as_str) {
             let u = s.unmask(reply);
             assert_eq!(u.text, case["unmasked"].as_str().unwrap(), "{name}");
+            if let Some(want) = case.get("fakes") {
+                let got: Vec<Value> = u
+                    .fakes
+                    .iter()
+                    .map(|f| {
+                        serde_json::json!({
+                            "written": f.written,
+                            "label": f.label.id(),
+                            "start": f.start,
+                            "end": f.end,
+                        })
+                    })
+                    .collect();
+                assert_eq!(&Value::from(got), want, "{name}");
+            }
         }
         count += 1;
     }
@@ -345,5 +364,11 @@ fn policy_conformance() {
 #[test]
 fn operators_conformance() {
     let count = run_policy_cases("operators.jsonl", true);
+    assert!(count >= 10, "{count}");
+}
+
+#[test]
+fn fakes_conformance() {
+    let count = run_policy_cases("fakes.jsonl", true);
     assert!(count >= 10, "{count}");
 }

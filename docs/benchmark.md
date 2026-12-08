@@ -20,7 +20,7 @@ mahrem-bench validate gold.jsonl [--pred predictions.jsonl]
 mahrem-bench stats gold.jsonl [--composition v0]
 
 # Run the restoration set through a Mahrem session
-mahrem-bench restore --set restore-v0.jsonl [--json report.json]
+mahrem-bench restore --set restore-v0.jsonl [--operator etiket|sahte] [--json report.json]
 ```
 
 - **Several files:** `--gold` can be given more than once.
@@ -98,3 +98,5 @@ Results on gold set v0: [candidate models](../reports/candidates-gold-v0/README.
 `restore` runs every case of a [restoration set](../datasets/restore-v0/README.md) in a new Mahrem session: it masks the user messages, restores the LLM reply and compares it with the expected text. A case passes only if every check passes. The report gives the success rate overall and per category, and the IDs of the failing cases with the reason (`masked`, `restored`, `unresolved` or `bad-case`). Like the other reports, it contains no text. The set file is identified by name and SHA-256.
 
 This measures Mahrem only. Restoration is not a prediction a tool writes to a file, so other tools cannot be scored this way. How restoration works: [masking.md](masking.md). Gate 2 asks for at least 99%. Latest: [restoration on restoration set v0](../reports/restore-v0/README.md).
+
+`--operator sahte` runs the set with [fake values](masking.md#fake-values) for names and e-mail addresses. The set's replies are written with placeholders, so each reply is rewritten as an LLM would write it after seeing the fake values: every placeholder becomes the fake value the session gave, with the suffix re-inflected for the fake value. Then the reply is restored and compared as usual. Only cases whose reply has canonical, resolved placeholders and at least one fake value are measured; the report gives how many were left out. Each case's seed comes from its ID, so the run is reproducible. Latest: [fake values on restoration set v0](../reports/restore-v0-fake/README.md).

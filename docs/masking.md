@@ -121,6 +121,8 @@ s.unmask("<KİŞİ_2> ve <KİŞİ_1>").text  # "<KİŞİ_1> ve Ali"
 
 So no text in the input can be turned into a real value. Rationale: [decision 0021](decisions/0021-bozuk-etiket-ve-kacis.md) (in Turkish).
 
+With the `sahte` operator, a fake value the session gave out earlier is escaped the same way: it gets its own fake value and comes back as written ([fake values](#fake-values)).
+
 ## Policy
 
 A policy gives each label an action, an [operator](#operators), a threshold and an uncertainty band. It can also list values to always let through or always look for. The default policy is the `kvkk-varsayılan` preset: every label is masked, the threshold is 0.5 and the band starts at 0.3. A policy can also be written as a YAML file: see [policy file](policy.md).
@@ -219,6 +221,7 @@ The operator decides what replaces a masked value. It is set per label, next to 
 | `etiket` (default) | `<TCKN_1>` | yes | all |
 | `kısmi` | `*********46`, `**** **** **** 1111`, `a***@example.com` | no | numbers with a known format, e-mail |
 | `hash` | `<TELEFON_h74ddc8cff817>` | no | all |
+| `sahte` | `Elif Özyurt`, `aydoganfurkan57@example.com` | yes | names, e-mail |
 
 ```python
 policy = mahrem.Policy(labels={"TCKN": {"operator": "kısmi"}, "EMAIL": {"operator": "kısmi"}})
@@ -241,12 +244,11 @@ let mut s = Session::with_options(SessionOptions::new(policy).with_hash_key(key)
 assert_eq!(s.mask("Tel 0555 000 00 40")?.text, "Tel <TELEFON_h74ddc8cff817>");
 ```
 
-- **Only with `maskele`:** `kısmi` and `hash` with any other action are an error (Rust: `PolicyError::OperatorNeedsMask`). An uncertain value of an `engelle` label is masked with a placeholder.
+- **Only with `maskele`:** `kısmi`, `hash` and `sahte` with any other action are an error (Rust: `PolicyError::OperatorNeedsMask`). An uncertain value of an `engelle` label is masked with a placeholder.
 - **A rule without an operator,** in Python and in a [policy file](policy.md), takes the default rule's operator if its action is `maskele`, and `etiket` otherwise.
 - **Not reversible:** `unmask` leaves partial masks and hashes as they are. `Replacement.operator` says which operator wrote each replacement.
 - **Values the session knows:** a value masked with `kısmi` or `hash` is looked for in later messages too, and gets the same output. It takes no placeholder number.
-- **Escaping:** placeholder-shaped text in the input is always escaped with a placeholder, whatever the operator.
-- **Reserved name:** the operator `sahte` (fake values) raises a "not yet" error.
+- **Escaping:** placeholder-shaped text in the input is always escaped with a placeholder, whatever the operator. A fake value the session gave out earlier is escaped with a fake value ([fake values](#fake-values)).
 
 ### Partial mask
 
@@ -277,19 +279,57 @@ assert_eq!(s.mask("Tel 0555 000 00 40")?.text, "Tel <TELEFON_h74ddc8cff817>");
 - **Collisions:** two values share a hash with a chance of about n²/2⁴⁹ for n distinct values: about 0.2% for a million.
 - **A hash is not a placeholder:** the reply parser does not read it, and it is not escaped when it comes back in the input.
 
-Rationale: [decision 0032](decisions/0032-operatorler.md) (in Turkish).
+### Fake values
+
+`sahte` writes a realistic fake value in place of a name or an e-mail address. The LLM reads an ordinary name instead of a placeholder, so its reply reads more naturally. The reply's fake values are restored like placeholders.
+
+```python
+policy = mahrem.Policy(labels={"PERSON": {"operator": "sahte"}, "EMAIL": {"operator": "sahte"}})
+s = mahrem.session(policy=policy, seed=2)  # seed only for a reproducible example
+s.mask("Ben Ayşe Demir'in avukatıyım, e-postam ayse.demir@example.com.", [(4, 14, "PERSON")]).text
+# "Ben Elif Özyurt'un avukatıyım, e-postam aydoganfurkan57@example.com."
+
+s.unmask("Elif Hanım'a aydoganfurkan57@example.com'dan yazdık; Özyurt ailesi bilgilendirildi.").text
+# "Ayşe Hanım'a ayse.demir@example.com'dan yazdık; Demir ailesi bilgilendirildi."
+```
+
+- **Only names and e-mail.**
+  - E-mail addresses are at `example.com`, a reserved domain, so they never belong to anyone.
+  - Numbers are left out on purpose: a random number with a valid checksum can belong to a real person, who would then appear next to the conversation in the LLM provider's logs. Use `kısmi`, `hash` or `etiket` for them.
+  - Addresses, dates, ages and the KVKK Art. 6 categories are left out because a fake value changes the answer.
+  - `sahte` on another label, or as the default operator, is an error.
+- **Names are mapped part by part.** The last part takes a fake surname, the others a fake first name. The same real part keeps the same fake part for the whole session. So a part that appears alone in the reply is restored too: `Elif Hanım` → `Ayşe Hanım`.
+  - A name with a non-letter character (`M. Ali`) gets a placeholder; a hyphen is fine (`Ayşe-Nur`).
+- **Gender is kept.** It comes from the name lists, or from a title next to the name (`Hanım`, `Bey`, `Bayan`, `Bay`). Otherwise a first name used for both genders is chosen.
+- **Suffixes:**
+  - in the masked text, the suffix after a value is re-inflected for the fake value: `Demir'in` → `Özyurt'un`;
+  - in the reply, the suffix after a fake value is re-inflected for the real value.
+- **Case:** a value written in capitals gets a fake value in capitals, and a fake name the reply writes in capitals is restored in capitals.
+- **What the reply search finds:**
+  - e-mail addresses in any case;
+  - name parts at word boundaries, and only when they start with a capital letter. `elif` and `Elifin` (suffix without an apostrophe) are left as written.
+  - `Unmasked.fakes` lists what was found. It holds the written fake value and its position, never the real value.
+- **Fake values never collide with the conversation.** A fake value is never a word that appeared in any message of the session, never another fake value, and never a common Turkish word (`Umut`, `Kaya`, `Demir` are not used as fake names). If no fake value is left, the value gets a placeholder and keeps it.
+- **Escaping:** if a later message contains a fake value the session gave out, for example a real person who happens to be called Elif, that text gets its own fake value and comes back as written.
+- **Random per session.** The fake value does not depend on the real value, so the seed is not a secret. `seed=` (Rust: `SessionOptions::with_seed`) makes a session reproducible within one Mahrem version.
+- **Limits:**
+  - if the LLM writes one of the fake names on its own, for example as an example name, it is restored too;
+  - the fake values are measured on the restoration set by rewriting its replies, not with a real LLM ([report](../reports/restore-v0-fake/README.md)).
+
+Rationale: [decisions 0032](decisions/0032-operatorler.md) and [0033](decisions/0033-sahte-veri-operatoru.md) (in Turkish).
 
 ## API
 
 | Rust (`mahrem_core`) | Python (`mahrem`) | |
 | --- | --- | --- |
-| `Session::new()`, `Session::with_policy`, `Session::with_options` (error: `PolicyError`) | `session(*, policy=None, hash_key=None)`, `Session(*, policy=None, hash_key=None)` | A conversation |
+| `Session::new()`, `Session::with_policy`, `Session::with_options` (error: `PolicyError`) | `session(*, policy=None, hash_key=None, seed=None)`, `Session(*, policy=None, hash_key=None, seed=None)` | A conversation |
 | `Session::mask` (error: `Blocked`), `Session::mask_with` (error: `MaskError`) | `Session.mask(text, entities=None)` | Returns `Masked`: `text`, `replacements`, `warnings` |
-| `Session::unmask` | `Session.unmask(text)` | Returns `Unmasked`: `text`, `tags`, `unresolved` |
+| `Session::unmask` | `Session.unmask(text)` | Returns `Unmasked`: `text`, `tags`, `fakes`, `unresolved` |
 | `Span`, `InvalidSpan` | `(start, end, label)`, `ValueError` | Entities passed in |
 | `Blocked`, `Finding` | `BlockedError`, `Finding` | `findings`; each has `label`, `start`, `end`, `uncertain` |
 | `Policy`, `Rule`, `Action`, `PolicyError` | `Policy`, `Rule`, `ValueError` | Action, operator, threshold and band per label; allow and deny lists |
-| `Operator`, `HashKey`, `SessionOptions` | `Rule.operator`, `hash_key=` | [Operators](#operators) and the hash key |
+| `Operator`, `HashKey`, `SessionOptions` | `Rule.operator`, `hash_key=`, `seed=` | [Operators](#operators), the hash key and the seed |
+| `FakeMatch` | `FakeMatch` | A fake value found in the reply: `written`, `label`, `start`, `end` |
 | `mahrem_policy::load`, `parse` (`mahrem-policy` crate) | `Policy.load`, `Policy.from_yaml`, `PolicyFileError` | A [policy file](policy.md) |
 | `Replacement` | `Replacement` | `label`, `placeholder`, `operator`, `start`, `end`, `escaped`, `uncertain` |
 | `TagMatch`, `TagForm` | `TagMatch` | `written`, `label`, `number`, `form`, `resolved`, `start`, `end` |
