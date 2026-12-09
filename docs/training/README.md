@@ -88,3 +88,7 @@ Ret gerekçeleri:
 | Hangi checkpoint | 2. tohum, 2000. adım; seçim [0025](../decisions/0025-ince-ayar-secim-protokolu.md)'e göre |
 | Ölçüm | [rapor](../../reports/finetune-gold-v0/README.md): kapalı bölümde sızıntısız belge %90,9 |
 | İçerik | PyTorch (`model.safetensors`), ONNX (`onnx/`), [`query-names.toml`](query-names.toml), model kartı |
+| Hugging Face commit | `bde5b6855b788efe526bdfe96f56b3de2d20e6c8` |
+| `model.safetensors` (SHA-256) | `7530399196c38c5b90b3ea10ac3201a921e69986ea21f135a63d6f122e919bb8` |
+| `onnx/model.onnx` (SHA-256) | `a2cab2f5b8eaa8c0bf5d7bfdf1b77678ad278e61aa71e752c3bb254445f67bfd` |
+| `onnx/model.onnx.data` (SHA-256) | `34a63c9dd3049f61564ecbeff416d66917917754874c5b860f7e9d5e7b0ad305` |

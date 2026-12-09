@@ -11,7 +11,7 @@ Son güncelleme: 2026-12-09
 ## Son biten
 
 - İnce ayarlı modelin yayını ([karar 0036](docs/decisions/0036-ince-ayarli-modelin-yayini.md)):
-  - Ölçülen model Hugging Face'te [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1) olarak yayınlandı: PyTorch, ONNX, sorgu adları ve model kartı; Apache-2.0.
+  - Ölçülen model Hugging Face'te [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1) olarak yayınlandı (commit `bde5b68`): PyTorch, ONNX, sorgu adları ve model kartı; Apache-2.0. Depodaki dosyaların özetleri yereldekilerle aynı.
   - Eğitim verisi [`datasets/train-v1/`](datasets/train-v1/README.md) altında, CC BY 4.0; CI altın set biçiminde doğruluyor.
   - Altın setin değer listeleriyle yeniden eğitilmedi; 0023'ün açık sorusu böylece kapandı.
   - CONTRIBUTING'e model ve eğitim verisi katkısı bölümü eklendi. Yeni sürümü kapalı bölümde yalnızca proje sahibi ölçer.
