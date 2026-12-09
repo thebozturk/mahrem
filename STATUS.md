@@ -10,6 +10,12 @@ Son güncelleme: 2026-12-09
 
 ## Son biten
 
+- `mahrem-ner`'de ön işleme ve çözme ([karar 0037](docs/decisions/0037-ner-calisma-zamani-ve-model-edinme.md#sonuç-doğrulaması)):
+  - `Ner::load(model_dir, onnxruntime)` ve `Ner::detect(text)`: 600 karakterlik parçalar, 0,3 eşik, code point konumları. 512 token'ı aşan parça ikiye bölünür.
+  - Sözcük bölücü elle yazıldı; karakter sınıfları Python 3.12'nin Unicode verisinden üretilen tablolardır. 7.498 parçanın hepsinde Python'la aynı.
+  - Çözme: eşik, çekimser kalma kapısı, etiket başına toplamı en yüksek örtüşmesiz küme (gliner2'nin eşitlik kurallarıyla), karakter konumu.
+  - Span'ler ölçümdeki çıktıyla açık bölümün 681, zor örneklerin 82 belgesinin hepsinde aynı; skor farkı en çok 5·10⁻⁴ (ölçüm dosyası skoru üç haneye yuvarlıyor). Bölünen tek parçada skorlar en çok 1,9·10⁻² farklı.
+  - CI modelsiz çalışan fixture testlerini koşar (`tools/finetune/ner_golden.py`); modelli testler yereldedir.
 - NER'in çalışma zamanı ([karar 0037](docs/decisions/0037-ner-calisma-zamani-ve-model-edinme.md)):
   - `mahrem-ner`'e `ort` 2.0.0-rc.13 (`load-dynamic`) ve C kütüphanesiz `tokenizers` eklendi; `cargo deny` temiz.
   - Deneme: Rust tokenizer'ı Python'la aynı kimlikleri, Rust'tan çalışan ONNX Runtime PyTorch'la aynı adayları verdi (logit farkı en çok 2,2·10⁻⁴).
@@ -132,9 +138,7 @@ Son güncelleme: 2026-12-09
 
 ## Sıradaki
 
-1. İnce ayarlı modeli Mahrem'e almak ([0037](docs/decisions/0037-ner-calisma-zamani-ve-model-edinme.md)):
-   - `mahrem-ner`: sözcük bölücü, istem, tokenizer, indeksler, çekimser kalma ve örtüşme çözümü; Python'la eşitlik testleri.
-   - Bağlama: oturum, `mahrem[ner]`, `mahrem-bench --ner`; açık bölümde yeniden ölçüm ve hız.
+1. İnce ayarlı modeli Mahrem'e almak ([0037](docs/decisions/0037-ner-calisma-zamani-ve-model-edinme.md)): oturuma ve Python paketine (`mahrem[ner]`) bağlama, `mahrem-bench --ner`, açık bölümde yeniden ölçüm ve hız, belgeler.
 2. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
 3. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): M1'de üretim ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)), karar formu, mühür ve tek ölçüm.
 

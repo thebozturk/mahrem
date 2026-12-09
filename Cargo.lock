@@ -1076,8 +1076,10 @@ dependencies = [
 name = "mahrem-ner"
 version = "0.2.0"
 dependencies = [
+ "mahrem-core",
  "ort",
  "serde_json",
+ "thiserror",
  "tokenizers",
 ]
 

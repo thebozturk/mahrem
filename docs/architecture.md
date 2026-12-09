@@ -50,7 +50,7 @@ Crate başlıklarında yazan niyetlerdir; kod gelince bu bölüm "Bugünkü duru
 
 - `mahrem-llm`'i ayrıca `mahrem-gateway` kullanacak.
 - `mahrem-tools`'u ajanlar ve MCP sunucusu kullanacak.
-- `mahrem-ner` modeli ONNX Runtime ile CPU'da çalıştıracak. Bağımlılıkları eklendi: `ort` (`load-dynamic`, ONNX Runtime çalışırken yüklenir) ve C kütüphanesiz `tokenizers`. Bugün yalnızca bir deneme testi var. Gerekçe: [0037](decisions/0037-ner-calisma-zamani-ve-model-edinme.md).
+- `mahrem-ner` modeli ONNX Runtime ile CPU'da çalıştıracak. Bağımlılıkları eklendi: `ort` (`load-dynamic`, ONNX Runtime çalışırken yüklenir) ve C kütüphanesiz `tokenizers`. Ön işleme (sözcük bölücü, istem, indeksler) ve çözme (eşik, çekimser kalma, örtüşme) gliner2 2.2.0'a birebir yazıldı; span'ler açık bölümde ve zor örneklerde ölçümdekiyle aynı. Oturuma henüz bağlanmadı. Gerekçe: [0037](decisions/0037-ner-calisma-zamani-ve-model-edinme.md).
 - `mahrem-vault` etiket ile gerçek değer eşlemesini şifreli saklayacak.
 
 Bir crate ilk kez doldurulurken sınırı ve bağımlılıkları burada güncellenir; gerekçesi [decisions/](decisions/README.md) altına yazılır.
