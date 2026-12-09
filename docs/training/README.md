@@ -60,6 +60,8 @@ Doğrulama kümesi senaryo grubuyla, metin türüne göre katmanlı ayrılır: `
 - **Etiket payları:** Özel nitelikli kategoriler span'lerin %29,3'ü, kurum %8,2'si. Altın setin açık bölümünde %17,1 ve %4,4. Ağırlıklarla hedeflenen %39'un altında kaldı: özel nitelikli yer tutucular daha sık eksik yazıldı ve ağırlıklar log türlerine uygulanmıyor.
 - **Bölme:** Gruplar önce tek tek bölündü. Müşteri hizmetlerinin 30 grubunun hiçbiri doğrulamaya düşmedi; bu tür eğitimin %34'ü. Bunun üzerine `--stratify` eklendi. Bölme tohumu değişmedi.
 
+Veri [`datasets/train-v1/`](../../datasets/train-v1/README.md) altında, CC BY 4.0 ([0036](../decisions/0036-ince-ayarli-modelin-yayini.md)).
+
 Ret gerekçeleri:
 
 | Gerekçe | Sayı | Not |
@@ -77,3 +79,16 @@ Ret gerekçeleri:
 | `zor-durum-uygulanamadi` | 9 | |
 | `uzunluk-siniri` | 5 | |
 | `dogrulayici-HonorificInside` | 3 | |
+
+## Yayınlanan model
+
+| | |
+| --- | --- |
+| Model | [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1), Apache-2.0 ([0036](../decisions/0036-ince-ayarli-modelin-yayini.md)) |
+| Hangi checkpoint | 2. tohum, 2000. adım; seçim [0025](../decisions/0025-ince-ayar-secim-protokolu.md)'e göre |
+| Ölçüm | [rapor](../../reports/finetune-gold-v0/README.md): kapalı bölümde sızıntısız belge %90,9 |
+| İçerik | PyTorch (`model.safetensors`), ONNX (`onnx/`), [`query-names.toml`](query-names.toml), model kartı |
+| Hugging Face commit | `bde5b6855b788efe526bdfe96f56b3de2d20e6c8` |
+| `model.safetensors` (SHA-256) | `7530399196c38c5b90b3ea10ac3201a921e69986ea21f135a63d6f122e919bb8` |
+| `onnx/model.onnx` (SHA-256) | `a2cab2f5b8eaa8c0bf5d7bfdf1b77678ad278e61aa71e752c3bb254445f67bfd` |
+| `onnx/model.onnx.data` (SHA-256) | `34a63c9dd3049f61564ecbeff416d66917917754874c5b860f7e9d5e7b0ad305` |

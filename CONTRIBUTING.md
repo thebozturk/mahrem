@@ -30,6 +30,22 @@ Geri çevrilebilen maskeleme takma adlandırmadır. Kodda, belgelerde ve çıkt�
 3. Commit'ler DCO ile imzalanır: `git commit -s`. Bu, katkının sana ait olduğunu ve Apache 2.0 ile paylaşılabileceğini beyan eder ([developercertificate.org](https://developercertificate.org/)).
 4. Yeni bir doğrulayıcı ya da dönüşüm eklendiğinde conformance setine de vaka eklenir.
 
+## Model ve eğitim verisi
+
+İnce ayarlı model [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1) olarak yayınlanır ([0036](docs/decisions/0036-ince-ayarli-modelin-yayini.md)). Onu üreten her şey bu repodadır:
+- **Eğitim verisi:** [`datasets/train-v1/`](datasets/train-v1/README.md).
+- **Girdiler:** senaryolar, etiket ağırlıkları ve değer listeleri [`docs/training/`](docs/training/README.md)'de.
+- **Betikler:** eğitim, skorlama ve ONNX denetimi [`tools/finetune/`](tools/finetune/)'de.
+
+Katkı yolları:
+
+- **Hatalı etiket:** Eğitim verisindeki hatalı bir etiket issue ya da pull request'le düzeltilir.
+- **Yeni senaryo ya da değer:** Altın setin senaryolarına ve değerlerine benzememelidir. Bunu `crates/mahrem-datagen/tests/training_inputs.rs` denetler.
+- **Yeni sürüm:** Veri ya da ayar değişikliği öneren bir pull request'le başlar.
+  - Eğitim ve seçim [0025](docs/decisions/0025-ince-ayar-secim-protokolu.md)'teki gibidir: açık bölüm ve doğrulama kümesi.
+  - Altın setin kapalı bölümü yayınlanmaz. Yeni sürümü onda yalnızca proje sahibi, bir kez ölçer.
+- **Değer listeleri:** Altın setin değer listeleriyle eğitilmez ([0023](docs/decisions/0023-egitim-verisinin-bilesimi.md)). Böyle eğitilen modelin kapalı bölümdeki skoru ezberi ölçer.
+
 ## Sürüm çıkarma
 
 Yalnızca proje sahibi yapar. Gerekçe: [0013](docs/decisions/0013-yayin-akisi.md).

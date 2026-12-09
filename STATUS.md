@@ -10,6 +10,11 @@ Son güncelleme: 2026-12-09
 
 ## Son biten
 
+- İnce ayarlı modelin yayını ([karar 0036](docs/decisions/0036-ince-ayarli-modelin-yayini.md)):
+  - Ölçülen model Hugging Face'te [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1) olarak yayınlandı (commit `bde5b68`): PyTorch, ONNX, sorgu adları ve model kartı; Apache-2.0. Depodaki dosyaların özetleri yereldekilerle aynı.
+  - Eğitim verisi [`datasets/train-v1/`](datasets/train-v1/README.md) altında, CC BY 4.0; CI altın set biçiminde doğruluyor.
+  - Altın setin değer listeleriyle yeniden eğitilmedi; 0023'ün açık sorusu böylece kapandı.
+  - CONTRIBUTING'e model ve eğitim verisi katkısı bölümü eklendi. Yeni sürümü kapalı bölümde yalnızca proje sahibi ölçer.
 - İnce ayar ([karar 0025](docs/decisions/0025-ince-ayar-secim-protokolu.md), [rapor](reports/finetune-gold-v0/README.md)):
   - GLiNER2.5 KVKK TR eğitim verisi v1 ile CPU'da tam ince ayardan geçti. Üç tohum, 3 epoch; tohum başına 183 dk.
   - Seçim açık bölümde yapıldı: 2. tohumun 2000. adımı, eşik 0,3. Açıkta sızıntısız belge %59,5'ten %94,8'e çıktı; bu sayı seçim yüzünden iyimser.
@@ -122,7 +127,7 @@ Son güncelleme: 2026-12-09
 
 ## Sıradaki
 
-1. İnce ayarlı modeli Mahrem'e almak: `mahrem-ner`'de ONNX Runtime ile çıkarım, 600 karakterlik parçalar, 512 token'ı aşan parçanın bölünmesi. Ağırlıkların yayımlanması ayrı bir karar.
+1. İnce ayarlı modeli Mahrem'e almak: `mahrem-ner`'de ONNX Runtime ile çıkarım, 600 karakterlik parçalar, 512 token'ı aşan parçanın bölünmesi. Model Hugging Face commit SHA'sıyla sabitlenir ([0036](docs/decisions/0036-ince-ayarli-modelin-yayini.md)).
 2. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
 3. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): M1'de üretim ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)), karar formu, mühür ve tek ölçüm.
 
