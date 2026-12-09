@@ -125,7 +125,7 @@ Mahrem moves forward by measurement gates, not by dates: each phase starts only 
 | --- | --- | --- |
 | Preparation (done) | Gold set, harness, model evaluation | Model decision (met: fine-tuning) |
 | v0.1 (released, 0.1.0) | Structural recognizers (TCKN, VKN, IBAN, card, phone, e-mail), Python package, benchmark CLI | Structural recall ≥ 99% (met: 99.5%) |
-| v0.5 (current, 0.2.0 released) | Turkish NER (fine-tuned), labeling workflow, operators, suffix-aware restoration | Leak-free documents ≥ 80%, restoration ≥ 99% |
+| v0.5 (current, 0.3.0 released) | Turkish NER (fine-tuned), labeling workflow, operators, suffix-aware restoration | Leak-free documents ≥ 80%, restoration ≥ 99% |
 | v1.0 | OpenAI-compatible gateway, LiteLLM adapter, vault access control, KVKK Art. 6 layer | Leak-free documents ≥ 90% (≥ 99% for high-risk data), real-data evaluation, legal review |
 | v1.x | Candidates: RAG, browser extension, log pipelines, MCP server, agent runtime preview | Defined after v1.0 |
 | v2 | Stable agent runtime API, documents and OCR, other Turkic languages | Defined after v1.0 |

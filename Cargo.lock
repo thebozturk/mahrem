@@ -982,7 +982,7 @@ checksum = "fc04a4c58212d57930a24bf47d3fa87485264a3a054e9c10e042eb373573ad3c"
 
 [[package]]
 name = "mahrem-bench"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "mahrem-core",
  "mahrem-dataset",
@@ -993,7 +993,7 @@ dependencies = [
 
 [[package]]
 name = "mahrem-cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "mahrem-core",
  "mahrem-policy",
@@ -1001,7 +1001,7 @@ dependencies = [
 
 [[package]]
 name = "mahrem-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "hmac",
  "proptest",
@@ -1012,7 +1012,7 @@ dependencies = [
 
 [[package]]
 name = "mahrem-datagen"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "mahrem-core",
  "mahrem-dataset",
@@ -1031,7 +1031,7 @@ dependencies = [
 
 [[package]]
 name = "mahrem-dataset"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "mahrem-core",
  "serde",
@@ -1042,11 +1042,11 @@ dependencies = [
 
 [[package]]
 name = "mahrem-gateway"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "mahrem-harness"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "rusqlite",
  "serde",
@@ -1062,7 +1062,7 @@ dependencies = [
 
 [[package]]
 name = "mahrem-llm"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "reqwest",
  "serde",
@@ -1075,7 +1075,7 @@ dependencies = [
 
 [[package]]
 name = "mahrem-ner"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "mahrem-core",
  "ort",
@@ -1086,7 +1086,7 @@ dependencies = [
 
 [[package]]
 name = "mahrem-policy"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "mahrem-core",
  "serde_json",
@@ -1095,7 +1095,7 @@ dependencies = [
 
 [[package]]
 name = "mahrem-py"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "mahrem-core",
  "mahrem-ner",
@@ -1105,11 +1105,11 @@ dependencies = [
 
 [[package]]
 name = "mahrem-tools"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "mahrem-vault"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "matchers"
