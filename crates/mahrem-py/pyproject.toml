@@ -31,6 +31,10 @@ classifiers = [
   "Typing :: Typed",
 ]
 
+[project.optional-dependencies]
+# NER modeli: ONNX Runtime kütüphanesi ve modelin indirilmesi (karar 0037).
+ner = ["onnxruntime>=1.23", "huggingface_hub>=0.20"]
+
 [project.urls]
 Homepage = "https://github.com/thebozturk/mahrem"
 Documentation = "https://github.com/thebozturk/mahrem/tree/main/docs"

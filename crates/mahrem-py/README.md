@@ -2,7 +2,7 @@
 
 **A privacy layer for LLMs, built for Turkish.** Mahrem masks personal data in Turkish text before it reaches an LLM and restores the real values, with correct Turkish suffixes, in the reply.
 
-This release detects structured personal data and masks it in a session. Names, addresses and organizations are not detected yet. Until the NER layer arrives, pass them in as entities; see the [roadmap](https://github.com/thebozturk/mahrem/blob/main/ROADMAP.md).
+Structured personal data (ID numbers, IBANs, cards, phones, e-mail addresses and more) is found by rules. Names, addresses, organizations and the special categories of KVKK Art. 6 are found by an optional NER model ([below](#names-addresses-and-special-categories)). Without it, pass them in as entities.
 
 ```sh
 pip install mahrem
@@ -115,6 +115,38 @@ print(s.unmask("Elif Hanım'a yazdık; Özyurt ailesi bilgilendirildi.").text)
 - **The hash key** is at least 16 bytes, `bytes` or `str`, and never in the policy file. If `hash_key` is not given and the policy uses `hash`, the `MAHREM_HASH_KEY` environment variable is read; without either, the session raises `ValueError`.
 
 Details: [operators](https://github.com/thebozturk/mahrem/blob/main/docs/masking.md#operators).
+
+## Names, addresses and special categories
+
+The optional NER model [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1) finds what rules cannot: names, addresses, organizations, ages, dates and the ten special categories of KVKK Art. 6.
+
+```sh
+pip install "mahrem[ner]"
+```
+
+```python
+import mahrem
+
+model_dir = mahrem.download_ner()  # explicit, pinned to a commit, checked with SHA-256
+ner = mahrem.Ner(model_dir)
+s = mahrem.session(ner=ner)
+masked = s.mask("Elif Demir'in diyabet tedavisi sürüyor.")
+print(masked.text)
+# <KİŞİ_1>'in <SAĞLIK_1> tedavisi sürüyor.
+print(s.unmask("<KİŞİ_1>'e sonuçları ilettim.").text)
+# Elif Demir'e sonuçları ilettim.
+```
+
+- **No network:** Mahrem never goes online by itself. `download_ner()` is the only call that downloads (about 1.1 GB). It fetches a fixed commit and checks every file's SHA-256. After that, `HF_HUB_OFFLINE=1` works.
+- **Policy:** each detection carries the model's score, and the session's policy applies to it. In the uncertainty band (by default 0.3–0.5) a value is masked and flagged as uncertain, and it never blocks. Rule-based detections with checksums win over the model on equal spans.
+- **Results:** together with the rules, 90.9% of documents are leak-free on the closed part of Mahrem's gold set v0, which is synthetic text ([report](https://github.com/thebozturk/mahrem/blob/main/reports/finetune-gold-v0/README.md)).
+- **Speed:** about 200 ms per document on an Apple M1 Pro.
+- **ONNX Runtime:** the model runs on the ONNX Runtime library of the `onnxruntime` package. Its wheels cover:
+  - macOS on Apple silicon;
+  - Linux x86_64 and aarch64 with glibc;
+  - Windows.
+
+  On Python 3.10 and on Intel Macs, pip installs version 1.23. There is no wheel for musl (Alpine). Where there is none, give the path of your own build: `mahrem.Ner(model_dir, onnxruntime="/path/libonnxruntime.so")`.
 
 ## Find personal data
 

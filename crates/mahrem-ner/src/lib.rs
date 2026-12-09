@@ -152,6 +152,14 @@ impl Ner {
     ///
     /// Kütüphane ya da model dosyaları yüklenemezse.
     pub fn load(model_dir: &Path, onnxruntime: &Path) -> Result<Self, Error> {
+        // `ort`, yüklenemeyen bir kütüphaneden sonra süreç boyunca bozuk kalıyor
+        // (rc.13): yanlış yol `ort`'a hiç verilmez.
+        if !onnxruntime.is_file() {
+            return Err(Error::Runtime(format!(
+                "{} bulunamadı",
+                onnxruntime.display()
+            )));
+        }
         ort::init_from(onnxruntime)
             .map_err(|e| Error::Runtime(e.to_string()))?
             .commit();

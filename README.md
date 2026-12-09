@@ -151,7 +151,7 @@ mahrem-bench predict --gold gold.jsonl --out mahrem.predictions.jsonl
 mahrem-bench score --gold gold.jsonl --pred mahrem.predictions.jsonl --scope structural
 ```
 
-Since 0.2.0, a masking session restores the LLM's reply with the right suffixes and resolves placeholders the LLM translated or reformatted ([details](docs/masking.md)). Until the NER layer arrives, names, addresses and organizations are passed in as entities:
+Since 0.2.0, a masking session restores the LLM's reply with the right suffixes and resolves placeholders the LLM translated or reformatted ([details](docs/masking.md)). Without the NER model (below), names, addresses and organizations are passed in as entities:
 
 ```python
 s = mahrem.session()
@@ -168,6 +168,18 @@ It also finds secrets:
 - passwords and one-time codes after a context word such as *parolam* or *doğrulama kodu* ([details](docs/detection.md#secrets), [first measurement](reports/gold-v0-secrets/README.md)).
 
 And a policy: each label is masked, blocked, flagged or let through, with presets (`kvkk-varsayılan`, `kvkk-katı`, `log-temizleme`) and allow and deny lists. A policy can be written as a YAML file, read in Python with `Policy.load` and checked with `mahrem policy check`, which is built from source for now ([policy](docs/masking.md#policy), [policy file](docs/policy.md)). Instead of a placeholder, a value can get a partial mask (`*********46`) or a keyed hash (`<TCKN_h3f9a2c1b4e7d>`), neither of which is restored; `log-temizleme` uses the hash. Names and e-mail addresses can get realistic fake values (`Elif Özyurt`), which are restored in the reply, name parts and suffixes included ([operators](docs/masking.md#operators)).
+
+On `main`, for the next release: the fine-tuned NER model [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1).
+- **What it finds:** names, addresses, organizations, ages, dates and the special categories of KVKK Art. 6.
+- **Result:** together with the rules, 90.9% of documents are leak-free on the closed part of gold set v0 ([report](reports/finetune-gold-v0/README.md)).
+- **How it runs:** with ONNX Runtime, from Rust (`mahrem-ner`) or from Python, where the session runs it on every message:
+
+```python
+# pip install "mahrem[ner]"
+s = mahrem.session(ner=mahrem.Ner(mahrem.download_ner()))
+```
+
+`download_ner()` is the only call that goes online: it fetches a pinned commit and checks it with SHA-256 ([details](docs/detection.md#ner-model)).
 
 Checksum validators for Turkish identifiers and Turkish-aware case mapping, in Rust and Python:
 

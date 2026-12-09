@@ -59,6 +59,7 @@ gliner2 2.2.0'ın çıkarım yolu incelendiğinde, grafiğin dışında kalan bi
 - **Skor farkı:** en çok 5·10⁻⁴; ölçüm dosyası skoru üç haneye yuvarlıyor.
 - **Bölünen parça:** açık bölümde 512 token'ı aşan tek parça (`gold-v0-001012`, istemle 538 token) Rust'ta ikiye bölündü. Span'leri yine aynı, skorlarda fark en çok 1,9·10⁻².
 - **Sözcük bölücü:** açık bölüm, zor örnekler, eğitim ve doğrulama kümelerinin 7.498 parçasının hepsinde Python'la aynı.
+- **ONNX Runtime sürümü:** span'ler ONNX Runtime 1.23.2 ile de aynı. Python 3.10'da ve macOS Intel'de `onnxruntime` paketinin en yeni sürümü budur.
 
 ## Reddedilenler
 

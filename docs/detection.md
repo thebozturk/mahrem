@@ -186,7 +186,9 @@ let masked = session.mask_with(text, &spans)?;
   On an equal-length overlap, a structural detection wins, because its checksum is more reliable than the model.
 - **Results:** together with the recognizers, 90.9% of documents are leak-free on the closed part of gold set v0 and 94.8% on the open part ([fine-tuning report](../reports/finetune-gold-v0/README.md)). The Rust implementation gives the same spans as the measured pipeline ([report](../reports/ner-gold-v0/README.md)).
 - **Speed:** about 200 ms per document (p50) on an Apple M1 Pro, against under 1 ms for the recognizers.
-- **Python:** not available yet.
+- **Python:** `pip install "mahrem[ner]"`, then `mahrem.Ner(mahrem.download_ner())`. Pass it to `mahrem.session(ner=...)` and the session runs the model on every message ([package page](../crates/mahrem-py/README.md#names-addresses-and-special-categories)).
+  - `download_ner()` fetches commit `0e1001e` and checks each file's SHA-256.
+  - The ONNX Runtime library comes from the `onnxruntime` package. Spans are identical with versions 1.32 and 1.23; Python 3.10 and Intel Macs get 1.23. There is no musl wheel; pass your own build's path with `onnxruntime=`.
 
 ## Overlaps
 
