@@ -4,11 +4,14 @@ Bloklar okuyucunun yapacağı gibi sırayla, aynı ad alanında çalışır.
 - `print(...)` satırının hemen altındaki `# …` satırları beklenen çıktıdır.
 - `ifade  # değer` satırında değer bir Python sabitiyse ifadenin sonucu ona
   eşit olmalıdır.
+- NER modelini kullanan bloklar (`download_ner()`) yalnızca `MAHREM_NER_MODEL`
+  (modelin dizini) verilince, indirme yerine o dizinle çalışır.
 """
 
 import ast
 import contextlib
 import io
+import os
 import re
 from pathlib import Path
 
@@ -49,7 +52,12 @@ def test_readme_has_examples() -> None:
 
 def test_readme_examples_run_as_written() -> None:
     namespace: dict = {}
+    model = os.environ.get("MAHREM_NER_MODEL")
     for block in BLOCKS:
+        if "download_ner()" in block:
+            if model is None:
+                continue
+            block = block.replace("mahrem.download_ner()", repr(model))
         stdout = io.StringIO()
         with contextlib.redirect_stdout(stdout):
             exec(compile(block, str(README), "exec"), namespace)

@@ -1,9 +1,12 @@
 //! Mahrem'in Python bağlaması. Python API'si `mahrem` paketindedir; bu modül
 //! (`mahrem._mahrem`) yalnızca Rust çekirdeğini açar.
 
+use std::path::PathBuf;
 use std::sync::Mutex;
 
-use pyo3::exceptions::{PyException, PyRuntimeError, PyTypeError, PyValueError};
+use pyo3::exceptions::{
+    PyException, PyImportError, PyOSError, PyRuntimeError, PyTypeError, PyValueError,
+};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyString};
 
@@ -87,6 +90,115 @@ impl Entity {
             "Entity(label={:?}, start={}, end={}, text={:?}, score={:.2}, source={:?})",
             self.label, self.start, self.end, self.text, self.score, self.source
         )
+    }
+}
+
+/// İnce ayarlı NER modeli (`mahrem-ai/gliner2.5-mahrem-tr-v1`): adlar,
+/// adresler, kurumlar, yaş, tarih ve KVKK m.6 özel nitelikli kategoriler.
+/// Kütüphane ağa çıkmaz; modeli `mahrem.download_ner()` indirir.
+#[pyclass(frozen, module = "mahrem")]
+struct Ner {
+    inner: Mutex<mahrem_ner::Ner>,
+}
+
+/// `onnxruntime` paketindeki ONNX Runtime kütüphanesi. Paket içe aktarılmaz,
+/// yalnızca yeri bulunur.
+fn find_onnxruntime(py: Python<'_>) -> PyResult<PathBuf> {
+    let missing = || {
+        PyImportError::new_err(
+            "ONNX Runtime bulunamadı: pip install \"mahrem[ner]\" ya da onnxruntime=<kütüphanenin yolu>",
+        )
+    };
+    let spec = py
+        .import("importlib.util")?
+        .call_method1("find_spec", ("onnxruntime",))?;
+    if spec.is_none() {
+        return Err(missing());
+    }
+    let dirs: Vec<PathBuf> = spec.getattr("submodule_search_locations")?.extract()?;
+    let capi = dirs.first().ok_or_else(missing)?.join("capi");
+    let entries = std::fs::read_dir(&capi).map_err(|_| missing())?;
+    entries
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .find(|p| is_onnxruntime(p))
+        .ok_or_else(missing)
+}
+
+/// `libonnxruntime.1.32.0.dylib`, `libonnxruntime.so.1.32.0` ya da
+/// `onnxruntime.dll`; `libonnxruntime_providers_shared` değil.
+fn is_onnxruntime(path: &std::path::Path) -> bool {
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    name.eq_ignore_ascii_case("onnxruntime.dll")
+        || (name.starts_with("libonnxruntime.")
+            && (name.contains(".so") || path.extension().is_some_and(|e| e == "dylib")))
+}
+
+#[allow(clippy::needless_pass_by_value)] // `map_err`'e verilir.
+fn ner_error(e: mahrem_ner::Error) -> PyErr {
+    match e {
+        mahrem_ner::Error::Io { .. } => PyOSError::new_err(e.to_string()),
+        _ => PyRuntimeError::new_err(e.to_string()),
+    }
+}
+
+impl Ner {
+    fn run(&self, py: Python<'_>, text: &str) -> PyResult<Vec<mahrem_ner::Entity>> {
+        py.detach(|| {
+            self.inner
+                .lock()
+                .map_err(|_| PyRuntimeError::new_err("model kilidi bozuk"))?
+                .detect(text)
+                .map_err(ner_error)
+        })
+    }
+}
+
+#[pymethods]
+impl Ner {
+    /// Modeli yükler. `model_dir`: `download_ner()`'ın döndürdüğü dizin.
+    /// `onnxruntime`: ONNX Runtime kütüphanesinin yolu; verilmezse
+    /// `onnxruntime` paketininki kullanılır. Süreçte ilk yüklenen kütüphane
+    /// geçerli olur.
+    #[new]
+    #[pyo3(signature = (model_dir, onnxruntime = None))]
+    fn new(py: Python<'_>, model_dir: PathBuf, onnxruntime: Option<PathBuf>) -> PyResult<Self> {
+        let library = match onnxruntime {
+            Some(path) => path,
+            None => find_onnxruntime(py)?,
+        };
+        let ner = py
+            .detach(move || mahrem_ner::Ner::load(&model_dir, &library))
+            .map_err(ner_error)?;
+        Ok(Self {
+            inner: Mutex::new(ner),
+        })
+    }
+
+    /// Metindeki kişisel verileri bulur. Metin 600 karakterlik parçalarla
+    /// işlenir; skoru 0,3'ün altındakiler dönmez. Konumlar Python `str`
+    /// indeksleridir.
+    fn detect(&self, py: Python<'_>, text: &str) -> PyResult<Vec<Entity>> {
+        let chars: Vec<char> = text.chars().collect();
+        Ok(self
+            .run(py, text)?
+            .into_iter()
+            .map(|e| Entity {
+                label: e.label.id().to_owned(),
+                start: e.start,
+                end: e.end,
+                text: chars[e.start..e.end].iter().collect(),
+                score: e.score,
+                source: "ner".to_owned(),
+            })
+            .collect())
+    }
+
+    #[allow(clippy::unused_self)] // Python'un `__repr__` imzası.
+    fn __repr__(&self) -> &'static str {
+        "Ner(mahrem-ai/gliner2.5-mahrem-tr-v1)"
     }
 }
 
@@ -685,6 +797,7 @@ impl Unmasked {
 #[pyclass(frozen, module = "mahrem")]
 struct Session {
     inner: Mutex<mahrem_core::Session>,
+    ner: Option<Py<Ner>>,
 }
 
 impl Session {
@@ -737,14 +850,16 @@ impl Session {
     /// `hash_key`: `hash` operatörünün anahtarı, `bytes` ya da `str`, en az 16
     /// bayt. Verilmezse ve politika `hash` kullanıyorsa `MAHREM_HASH_KEY`
     /// okunur; o da yoksa `ValueError`. `seed`: `sahte` operatörünün tohumu;
-    /// verilmezse rastgele.
+    /// verilmezse rastgele. `ner`: bir `Ner`; verilirse `mask` modeli her
+    /// mesajda çalıştırır.
     #[new]
-    #[pyo3(signature = (*, policy = None, hash_key = None, seed = None))]
+    #[pyo3(signature = (*, policy = None, hash_key = None, seed = None, ner = None))]
     fn new(
         py: Python<'_>,
         policy: Option<&Bound<'_, PyAny>>,
         hash_key: Option<&Bound<'_, PyAny>>,
         seed: Option<u64>,
+        ner: Option<Py<Ner>>,
     ) -> PyResult<Self> {
         let policy = policy_arg(policy)?;
         let key = hash_key_arg(py, hash_key, &policy)?;
@@ -758,6 +873,7 @@ impl Session {
         let inner = mahrem_core::Session::with_options(options).map_err(value_error)?;
         Ok(Self {
             inner: Mutex::new(inner),
+            ner,
         })
     }
 
@@ -785,6 +901,14 @@ impl Session {
             let label: mahrem_core::Label = label.parse().map_err(value_error)?;
             let span = mahrem_core::Span::new(label, start, end);
             spans.push(score.map_or(span, |score| span.with_score(score)));
+        }
+        if let Some(ner) = &self.ner {
+            spans.extend(
+                ner.get()
+                    .run(py, text)?
+                    .into_iter()
+                    .map(mahrem_core::Span::from),
+            );
         }
         let result = self.lock()?.mask_with(text, &spans);
         match result {
@@ -844,14 +968,15 @@ impl Session {
 /// verilmezse ve gerekiyorsa `MAHREM_HASH_KEY` okunur. `seed`: `sahte`
 /// operatörünün tohumu; verilmezse rastgele.
 #[pyfunction]
-#[pyo3(signature = (*, policy = None, hash_key = None, seed = None))]
+#[pyo3(signature = (*, policy = None, hash_key = None, seed = None, ner = None))]
 fn session(
     py: Python<'_>,
     policy: Option<&Bound<'_, PyAny>>,
     hash_key: Option<&Bound<'_, PyAny>>,
     seed: Option<u64>,
+    ner: Option<Py<Ner>>,
 ) -> PyResult<Session> {
-    Session::new(py, policy, hash_key, seed)
+    Session::new(py, policy, hash_key, seed, ner)
 }
 
 /// `mask`'e verilen değer: `(start, end, label)` ya da skorlu
@@ -865,7 +990,7 @@ enum EntityArg {
 /// Metni tek seferlik bir oturumda maskeler. Geri yerleştirme gerekiyorsa
 /// [`session`] kullanılır.
 #[pyfunction]
-#[pyo3(signature = (text, entities = None, *, policy = None, hash_key = None, seed = None))]
+#[pyo3(signature = (text, entities = None, *, policy = None, hash_key = None, seed = None, ner = None))]
 fn mask(
     py: Python<'_>,
     text: &str,
@@ -873,8 +998,9 @@ fn mask(
     policy: Option<&Bound<'_, PyAny>>,
     hash_key: Option<&Bound<'_, PyAny>>,
     seed: Option<u64>,
+    ner: Option<Py<Ner>>,
 ) -> PyResult<Masked> {
-    Session::new(py, policy, hash_key, seed)?.mask(py, text, entities)
+    Session::new(py, policy, hash_key, seed, ner)?.mask(py, text, entities)
 }
 
 /// `mahrem._mahrem` modülü.
@@ -889,6 +1015,7 @@ fn _mahrem(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("BlockedError", m.py().get_type::<BlockedError>())?;
     m.add("PolicyFileError", m.py().get_type::<PolicyFileError>())?;
     m.add_class::<Entity>()?;
+    m.add_class::<Ner>()?;
     m.add_class::<Session>()?;
     m.add_class::<Masked>()?;
     m.add_class::<Replacement>()?;

@@ -10,6 +10,12 @@ Son güncelleme: 2026-12-09
 
 ## Son biten
 
+- NER Python paketinde ([paket sayfası](crates/mahrem-py/README.md#names-addresses-and-special-categories)):
+  - `mahrem.Ner(model_dir)`, `ner.detect(text)`; `session(ner=...)` ve `mask(..., ner=...)` modeli her mesajda çalıştırır.
+  - `mahrem.download_ner()`: commit `0e1001e`'den indirir, dört dosyanın SHA-256'sını denetler. Paket başka hiçbir yerde ağa çıkmaz.
+  - `mahrem[ner]` eki: `onnxruntime>=1.23`, `huggingface_hub`. ONNX Runtime kütüphanesi paketin `capi/` dizininden bulunur. 1.23.2 ile de span'ler aynı (Python 3.10 ve macOS Intel bunu alır). musl için tekerlek yok; kullanıcı yolu verir.
+  - `ort` yüklenemeyen bir kütüphaneden sonra süreç boyunca bozuk kalıyor (rc.13); `mahrem-ner` yolu önce denetler.
+  - Tekerlek 0,54 MB'tan 1,85 MB'a çıktı (macOS arm64). Paket sayfasındaki NER örneği, `MAHREM_NER_MODEL` verilince testte çalışır.
 - Model Mahrem'in içinde ([rapor](reports/ner-gold-v0/README.md), [kılavuz](docs/detection.md#ner-model)):
   - Oturum skorlu span alır (`Span::with_score`; Python'da `(start, end, label, score)`). Politikanın eşiği ve belirsizlik bandı uygulanır, bant engellemez; eşit uzunlukta çakışmada yapısal tespit kalır. `conformance/policy.jsonl`'a 5 vaka eklendi.
   - `mahrem-bench predict --ner <model> --onnxruntime <kütüphane>`.
@@ -143,7 +149,7 @@ Son güncelleme: 2026-12-09
 
 ## Sıradaki
 
-1. NER'i Python paketine bağlamak ([0037](docs/decisions/0037-ner-calisma-zamani-ve-model-edinme.md)): `mahrem.Ner`, `session(ner=...)`, `mahrem[ner]` eki (`onnxruntime`, `huggingface_hub`), sabit SHA'yla indirme, yedi hedefte tekerlek.
+1. Sürüm 0.3.0: NER ile birlikte. Önce release iş akışının deneme koşusu (TestPyPI): `tokenizers` ve `ort` yedi hedefte derlenmeli.
 2. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
 3. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): M1'de üretim ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)), karar formu, mühür ve tek ölçüm.
 

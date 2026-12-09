@@ -8,6 +8,7 @@ Bu belge crate sınırlarını ve bağımlılık yönünü anlatır. Ürünün n
 flowchart TD
     Py["mahrem-py<br/>PyO3 bağlaması"] --> Core["mahrem-core<br/>tanıyıcılar, doğrulayıcılar,<br/>harf dönüşümü, etiketler, konum dönüşümü,<br/>sahte değer üreticileri, oturum, ek uyumu,<br/>politika, operatörler"]
     Py --> Policy["mahrem-policy<br/>politika dosyası (YAML)"]
+    Py --> Ner
     Policy --> Core
     Cli["mahrem-cli<br/>mahrem (binary)"] --> Policy
     Cli --> Core
@@ -33,12 +34,12 @@ flowchart TD
 - `mahrem-cli` `mahrem` komutudur. Bugün yalnızca `mahrem policy check` var; PRD'deki öteki komutlar aynı ikiliye eklenecek.
 - Ek uyumu (`mahrem_core::suffix`) çekirdektedir. Geri yerleştirme ve veri üretimi aynı kuralları kullanır; modül eskiden `mahrem-datagen`'deydi. Gerekçe: [0020](decisions/0020-ek-cekimi.md).
 - Sahte değer üreticileri (`mahrem_core::fake`) de çekirdektedir: sentetik veri hattı ve ileride sahte veri operatörü aynı kodu kullanır. Gerekçe: [0010](decisions/0010-sahte-deger-ureticileri.md).
-- `mahrem-py` çekirdeği ve politika dosyası okuyucusunu dışarı açar; kendi mantığı yoktur.
+- `mahrem-py` çekirdeği, politika dosyası okuyucusunu ve NER'i dışarı açar; kendi mantığı yoktur. Modelin indirilmesi (`download_ner`, sabit commit ve SHA-256) paketin Python kısmındadır.
 - `mahrem-dataset` motor değil, veri aracıdır: altın set ve tahmin dosyalarının kayıt tipleri, doğrulayıcısı, dağılım raporu, açık/kapalı bölmesi ve kapalı bölüm özeti ([format](gold-set/README.md), [kompozisyon](gold-set/composition.md)). Geri yerleştirme setinin ([format](../datasets/restore-v0/README.md)) vakalarını çekirdeğin oturumuyla çalıştıran koşucu da buradadır. Bench ve veri üretimi bunu kullanacak. Gerekçe: [0004](decisions/0004-veri-seti-crate.md).
 - `mahrem-harness` toplu iş çalıştırıcıdır: deterministik plan, kaldığı yerden devam, köken kaydı. Hiçbir Mahrem crate'ine bağımlı değildir; LLM'i bilmez. Aşamayı yazan üst binary LLM'i çağırır. Gerekçe: [0008](decisions/0008-harness.md).
 - `mahrem-llm` OpenAI uyumlu istemcidir: yeniden deneme, eşzamanlılık sınırı, token sayacı. Hiçbir Mahrem crate'ine bağımlı değildir. Varsayılan olarak yalnızca yerel uca bağlanır: [0009](decisions/0009-llm-yerel-uc.md).
 - `mahrem-bench` metrikleri `mahrem-dataset`'in `eval` modülünden alır; kendisi ince bir binary'dir. Rapor yalnızca sayı içerir. Gerekçe: [0012](decisions/0012-benchmark-metrikleri.md), kılavuz: [benchmark.md](benchmark.md).
-- `mahrem-ner` ince ayarlı modeli ONNX Runtime ile CPU'da çalıştırır. Bağımlılıkları `ort` (`load-dynamic`: ONNX Runtime derlemede indirilmez, çalışırken yüklenir) ve C kütüphanesiz `tokenizers`'tır; çekirdek bağımlılıksız kalır. Ön işleme ve çözme gliner2 2.2.0'a birebir yazıldı; span'ler açık bölümde ve zor örneklerde ölçümdekiyle aynı. Bulduklarını oturuma skorlu span olarak verir (`Span::with_score`); politikanın eşiği ve bandı uygulanır. `mahrem-bench predict --ner` onu kullanır; Python paketine henüz bağlanmadı. Gerekçe: [0037](decisions/0037-ner-calisma-zamani-ve-model-edinme.md), kılavuz: [detection.md](detection.md#ner-model).
+- `mahrem-ner` ince ayarlı modeli ONNX Runtime ile CPU'da çalıştırır. Bağımlılıkları `ort` (`load-dynamic`: ONNX Runtime derlemede indirilmez, çalışırken yüklenir) ve C kütüphanesiz `tokenizers`'tır; çekirdek bağımlılıksız kalır. Ön işleme ve çözme gliner2 2.2.0'a birebir yazıldı; span'ler açık bölümde ve zor örneklerde ölçümdekiyle aynı. Bulduklarını oturuma skorlu span olarak verir (`Span::with_score`); politikanın eşiği ve bandı uygulanır. `mahrem-bench predict --ner` ve Python paketi (`mahrem.Ner`, `session(ner=...)`) onu kullanır. Python'da kütüphane `onnxruntime` paketinden bulunur; model `download_ner()` ile sabit commit'ten indirilir. Gerekçe: [0037](decisions/0037-ner-calisma-zamani-ve-model-edinme.md), kılavuz: [detection.md](detection.md#ner-model).
 - `mahrem-datagen` ilk üst binary'dir: harness'ın aşamasını yazar, LLM'i çağırır, değerleri çekirdeğin üreticileriyle yerleştirir, kayıtları `mahrem-dataset`'le doğrular ve böler. Kılavuz: [datagen.md](datagen.md).
 
 ## Değişmeyecek sınırlar

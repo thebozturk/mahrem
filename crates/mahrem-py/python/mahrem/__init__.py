@@ -1,5 +1,6 @@
 """Mahrem: Türkçe metindeki kişisel verileri LLM'e gitmeden maskeler."""
 
+from mahrem._download import download_ner
 from mahrem._mahrem import (
     DEFAULT_MIN_SCORE,
     DEFAULT_UNCERTAIN_FROM,
@@ -8,6 +9,7 @@ from mahrem._mahrem import (
     FakeMatch,
     Finding,
     Masked,
+    Ner,
     Policy,
     PolicyFileError,
     Replacement,
@@ -36,6 +38,7 @@ __all__ = [
     "FakeMatch",
     "Finding",
     "Masked",
+    "Ner",
     "Policy",
     "PolicyFileError",
     "Replacement",
@@ -45,6 +48,7 @@ __all__ = [
     "Unmasked",
     "__version__",
     "analyze",
+    "download_ner",
     "is_valid_card_number",
     "is_valid_iban_tr",
     "is_valid_tckn",

@@ -12,6 +12,11 @@ All notable changes are listed here. Versions follow [semantic versioning](https
   - below the band it is dropped.
 
   On an equal-length overlap, a structural detection wins over a scored span. Spans without a score are taken as certain, as before.
+- NER in Python: `mahrem.Ner(model_dir)` runs the fine-tuned model [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1) with ONNX Runtime.
+  - Pass it to `session(ner=...)` or `mask(..., ner=...)` and the session runs it on every message, as scored spans.
+  - `mahrem.download_ner()` downloads the model from a pinned commit and checks its SHA-256. Mahrem goes online only through this call.
+  - The optional extra `mahrem[ner]` installs `onnxruntime` and `huggingface_hub`. The ONNX Runtime library is taken from the `onnxruntime` package, or from `onnxruntime=<path>`.
+  - Together with the rules, 90.9% of documents are leak-free on the closed part of gold set v0 ([report](reports/finetune-gold-v0/README.md)).
 
 ## [0.2.0]
 

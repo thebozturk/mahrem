@@ -1098,6 +1098,7 @@ name = "mahrem-py"
 version = "0.2.0"
 dependencies = [
  "mahrem-core",
+ "mahrem-ner",
  "mahrem-policy",
  "pyo3",
 ]

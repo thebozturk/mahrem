@@ -166,6 +166,14 @@ class Unmasked:
     @property
     def unresolved(self) -> int: ...
 
+class Ner:
+    """İnce ayarlı NER modeli (`mahrem-ai/gliner2.5-mahrem-tr-v1`). Ağa çıkmaz."""
+
+    def __init__(
+        self, model_dir: str | os.PathLike[str], onnxruntime: str | os.PathLike[str] | None = None
+    ) -> None: ...
+    def detect(self, text: str) -> list[Entity]: ...
+
 class Session:
     """Bir sohbetin maskeleme oturumu. Eşleme yalnızca bellekte durur."""
 
@@ -175,6 +183,7 @@ class Session:
         policy: Policy | str | None = None,
         hash_key: bytes | str | None = None,
         seed: int | None = None,
+        ner: Ner | None = None,
     ) -> None: ...
     @property
     def policy(self) -> Policy: ...
@@ -190,6 +199,7 @@ def session(
     policy: Policy | str | None = None,
     hash_key: bytes | str | None = None,
     seed: int | None = None,
+    ner: Ner | None = None,
 ) -> Session: ...
 def mask(
     text: str,
@@ -198,6 +208,7 @@ def mask(
     policy: Policy | str | None = None,
     hash_key: bytes | str | None = None,
     seed: int | None = None,
+    ner: Ner | None = None,
 ) -> Masked: ...
 def analyze(text: str, min_score: float = 0.5) -> list[Entity]: ...
 def is_valid_tckn(s: str) -> bool: ...
