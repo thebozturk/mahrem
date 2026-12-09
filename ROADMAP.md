@@ -53,7 +53,7 @@ v0.1 bilerek dar tutulur. Bu kısım kesin çalışır ve tek başına işe yara
 
 Durum: **sürüyor**
 
-- [ ] Türkçe PII modelinin ince ayarı: GLiNER2.5 KVKK TR'den, Mahrem'in etiket kümesiyle ([karar 0018](docs/decisions/0018-model-karari-gliner2.5-ince-ayar.md))
+- [x] Türkçe PII modelinin ince ayarı: GLiNER2.5 KVKK TR'den, Mahrem'in etiket kümesiyle ([karar 0018](docs/decisions/0018-model-karari-gliner2.5-ince-ayar.md)). Kapalı bölümde sızıntısız belge %90,9 ([rapor](reports/finetune-gold-v0/README.md))
 - [ ] Etiketleme iş akışı: tanıyıcılar, NER ve sözlükler her belgede çalışır; yerel LLM yalnızca uyuşmazlıkta öneri yazar; kararı insan verir, ikinci etiketleyiciyle uyum ölçülür ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md))
 - [ ] Ad, adres, kurum ve çocuk verisi (Türkçe NER, ONNX)
 - [x] Kalıba dayalı tanıyıcılar: plaka, pasaport, IP, MAC, seri numarası ve IMEI ([0027](docs/decisions/0027-kaliba-dayali-taniyicilar.md), [ilk ölçüm](reports/gold-v0-patterns/README.md))
