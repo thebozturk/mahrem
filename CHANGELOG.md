@@ -2,6 +2,17 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/). Before 1.0, minor versions may change the API. Deprecations are announced in a release before the removal.
 
+## [Unreleased]
+
+### Added
+
+- Scored spans: `Span::with_score` (Rust) and `(start, end, label, score)` entities (Python). A span with a score, such as a model's detection, goes through the policy like a recognizer's detection:
+  - above its label's threshold it is masked;
+  - in the uncertainty band it is masked and flagged as uncertain, and it never blocks;
+  - below the band it is dropped.
+
+  On an equal-length overlap, a structural detection wins over a scored span. Spans without a score are taken as certain, as before.
+
 ## [0.2.0]
 
 Masking sessions: values are replaced with placeholders, partial masks, keyed hashes or fake names, and the LLM's reply is restored with the right Turkish suffixes. Restoration passes 535 of the 539 cases of restoration set v0 (99.3%), which meets Gate 2's restoration criterion; the set and the engine have the same author, so this is a development number ([report](reports/restore-v0/README.md)). A policy decides per label whether a value is masked, blocked, flagged or let through. Detection now covers licence plates, passport numbers, IP and MAC addresses, serial numbers and secrets. Names, addresses and organizations are not detected yet: until the NER layer arrives, they are passed in as spans.

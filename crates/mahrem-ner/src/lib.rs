@@ -42,6 +42,21 @@ pub struct Entity {
     pub score: f32,
 }
 
+/// Oturuma verilecek skorlu aralık: politikanın eşiği ve bandı uygulanır.
+///
+/// ```
+/// # fn f(ner: &mut mahrem_ner::Ner, session: &mut mahrem_core::Session) -> Result<(), Box<dyn std::error::Error>> {
+/// let text = "Elif Demir'in diyabet tedavisi sürüyor.";
+/// let spans: Vec<mahrem_core::Span> = ner.detect(text)?.into_iter().map(Into::into).collect();
+/// let masked = session.mask_with(text, &spans)?;
+/// # Ok(()) }
+/// ```
+impl From<Entity> for mahrem_core::Span {
+    fn from(e: Entity) -> Self {
+        Self::new(e.label, e.start, e.end).with_score(e.score)
+    }
+}
+
 /// Modelin yüklenmesinde ya da çalışmasında hata.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]

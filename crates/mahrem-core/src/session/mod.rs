@@ -121,6 +121,9 @@ impl SessionOptions {
 
 /// Dışarıdan verilen kişisel veri aralığı: bir NER modelinin ya da başka bir
 /// tespitçinin bulduğu değer. Konumlar code point cinsinden, bitiş hariçtir.
+///
+/// Skorsuz aralık kesin sayılır. Skorlu aralığa ([`Span::with_score`])
+/// politikanın eşiği ve belirsizlik bandı uygulanır.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Span {
@@ -130,13 +133,38 @@ pub struct Span {
     pub start: usize,
     /// Bitiş (hariç).
     pub end: usize,
+    /// Skorun `f32` bitleri; `Eq` korunsun diye bit olarak saklanır.
+    score: Option<u32>,
 }
 
 impl Span {
     /// Yeni aralık.
     #[must_use]
     pub const fn new(label: Label, start: usize, end: usize) -> Self {
-        Self { label, start, end }
+        Self {
+            label,
+            start,
+            end,
+            score: None,
+        }
+    }
+
+    /// Skorlu aralık: bir modelin olasılığıyla bulduğu değer.
+    ///
+    /// Tanıyıcıların bulduklarındaki gibi, skor etiketin eşiğini geçerse
+    /// değer maskelenir; belirsizlik bandındaysa maskelenir ve belirsiz
+    /// işaretlenir, engellemeyi tetiklemez; bandın da altındaysa atılır.
+    /// Eşit uzunlukta bir yapısal tespitle çakışırsa yapısal tespit kalır.
+    #[must_use]
+    pub const fn with_score(mut self, score: f32) -> Self {
+        self.score = Some(score.to_bits());
+        self
+    }
+
+    /// Skor; verilmediyse `None`.
+    #[must_use]
+    pub fn score(&self) -> Option<f32> {
+        self.score.map(f32::from_bits)
     }
 }
 
@@ -421,6 +449,8 @@ enum Origin {
     Known,
     /// Yapısal tanıyıcı.
     Detected,
+    /// Skorlu span: bir modelin bulduğu.
+    Model,
 }
 
 const APOSTROPHES: &[char] = &['\'', '’', '‘', 'ʼ', '`', '´'];
@@ -483,6 +513,8 @@ impl Session {
     /// Oturumun bildiği değerler (daha önce maskelenenler ve bu mesajda
     /// bulunanlar) metnin geri kalanında da aranır. Çakışmada en uzun aralık
     /// kalır. Aralık bir ek içeriyorsa (`Ahmet'in`) ek dışarıda bırakılır.
+    /// Skorlu aralıklara ([`Span::with_score`]) politikanın eşiği ve
+    /// belirsizlik bandı uygulanır.
     ///
     /// # Errors
     ///
@@ -499,17 +531,33 @@ impl Session {
                 return Err(InvalidSpan { span, len }.into());
             }
             let end = without_suffix(text, &idx, span.start, span.end);
-            if end > span.start {
-                extra.push(Candidate {
-                    start: span.start,
-                    end,
-                    label: span.label,
-                    score: 1.0,
-                    origin: Origin::Given,
-                    action: self.options.policy.rule(span.label).action(),
-                    uncertain: false,
-                });
+            if end <= span.start {
+                continue;
             }
+            let rule = self.options.policy.rule(span.label);
+            let (score, origin, action, uncertain) = match span.score() {
+                None => (1.0, Origin::Given, rule.action(), false),
+                Some(score) => {
+                    let Some(uncertain) = rule.judge(score) else {
+                        continue;
+                    };
+                    // Bant engellemeyi tetiklemez: belirsiz değer maskelenir.
+                    let action = match rule.action() {
+                        Action::Block if uncertain => Action::Mask,
+                        a => a,
+                    };
+                    (score, Origin::Model, action, uncertain)
+                }
+            };
+            extra.push(Candidate {
+                start: span.start,
+                end,
+                label: span.label,
+                score,
+                origin,
+                action,
+                uncertain,
+            });
         }
         self.mask_spans(text, extra).map_err(MaskError::from)
     }
@@ -951,7 +999,7 @@ impl Rendered {
 
 /// Çakışmayan adaylar. Önce en katı eylem kalır (engelle > maskele > uyar);
 /// sonra en uzun; eşit uzunlukta verilen span, sonra oturumun bildiği
-/// değer, sonra yapısal tespit; sonra en yüksek skor.
+/// değer, sonra yapısal tespit, sonra skorlu span; sonra en yüksek skor.
 fn resolve(mut found: Vec<Candidate>) -> Vec<Candidate> {
     found.sort_by(|a, b| {
         b.action
@@ -1242,6 +1290,56 @@ mod tests {
         assert!(m.replacements[0].escaped);
         assert_eq!(m.warnings.len(), 1);
         assert_eq!(s.unmask(&m.text).text, "Not: <TELEFON_1>");
+    }
+
+    #[test]
+    fn scored_spans_follow_the_threshold_and_the_band() {
+        let text = "Ali Veli geldi.";
+        let span = |score| Span::new(Label::Person, 0, 8).with_score(score);
+        let m = Session::new().mask_with(text, &[span(0.9)]).unwrap();
+        assert_eq!(m.text, "<KİŞİ_1> geldi.");
+        assert!(!m.replacements[0].uncertain);
+        // Varsayılan bant 0,3–0,5: maskelenir, belirsiz işaretlenir.
+        let m = Session::new().mask_with(text, &[span(0.35)]).unwrap();
+        assert_eq!(m.text, "<KİŞİ_1> geldi.");
+        assert!(m.replacements[0].uncertain);
+        // Bandın altı atılır.
+        let m = Session::new().mask_with(text, &[span(0.2)]).unwrap();
+        assert_eq!(m.text, text);
+        // Skorsuz aralık kesin sayılır.
+        let m = Session::new()
+            .mask_with(text, &[Span::new(Label::Person, 0, 8)])
+            .unwrap();
+        assert_eq!(m.text, "<KİŞİ_1> geldi.");
+        assert_eq!(span(0.35).score(), Some(0.35));
+        assert_eq!(Span::new(Label::Person, 0, 8).score(), None);
+    }
+
+    #[test]
+    fn a_scored_span_in_the_band_does_not_block() {
+        let mut s = Session::with_policy(policy(&[(Label::Health, Action::Block)])).unwrap();
+        let text = "Tanı: diyabet";
+        let health = |score| Span::new(Label::Health, 6, 13).with_score(score);
+        let m = s.mask_with(text, &[health(0.4)]).unwrap();
+        assert_eq!(m.text, "Tanı: <SAĞLIK_1>");
+        assert!(m.replacements[0].uncertain);
+        assert!(matches!(
+            s.mask_with(text, &[health(0.8)]),
+            Err(MaskError::Blocked(_))
+        ));
+    }
+
+    #[test]
+    fn structural_detection_wins_over_a_scored_span_of_equal_length() {
+        // Model aynı numarayı müşteri numarası sanıyor; checksum'lı TCKN kalır.
+        let text = "TCKN 10000000146";
+        let model = Span::new(Label::AccountId, 5, 16).with_score(0.99);
+        let m = Session::new().mask_with(text, &[model]).unwrap();
+        assert_eq!(m.text, "TCKN <TCKN_1>");
+        // Skorsuz (verilen) aralık ise yapısal tespitin önündedir.
+        let given = Span::new(Label::AccountId, 5, 16);
+        let m = Session::new().mask_with(text, &[given]).unwrap();
+        assert_eq!(m.replacements[0].label, Label::AccountId);
     }
 
     #[test]

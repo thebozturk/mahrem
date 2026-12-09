@@ -5,7 +5,7 @@
 - five by pattern: licence plates, passport numbers, IP addresses, MAC addresses and device serial numbers, IMEI included ([below](#pattern-recognizers));
 - secrets: API keys, JWTs, private keys, passwords, PINs, CVVs and one-time codes ([below](#secrets)).
 
-Names, addresses and the other categories come with the NER layer in v0.5.
+Names, addresses, organizations and the KVKK Art. 6 special categories come from the [NER model](#ner-model).
 
 ## Usage
 
@@ -163,6 +163,30 @@ These values have a known shape but no checksum. The rules follow the real forma
 - a four-digit number from 1900 to 2099 as a password, code or key, because it reads as a year ("şifremi 2024'te değiştirdim"). A PIN may be one;
 - `pk_live_` keys, which are public;
 - public key blocks.
+
+## NER model
+
+`mahrem-ner` runs the fine-tuned model [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1) with ONNX Runtime ([decision 0036](decisions/0036-ince-ayarli-modelin-yayini.md), [decision 0037](decisions/0037-ner-calisma-zamani-ve-model-edinme.md)). It looks for all 32 of Mahrem's labels. It adds what rules cannot find: names, addresses, organizations, ages, dates and the ten special categories of KVKK Art. 6.
+
+```rust
+let mut ner = mahrem_ner::Ner::load(model_dir, onnxruntime_library)?;
+let spans: Vec<mahrem_core::Span> = ner.detect(text)?.into_iter().map(Into::into).collect();
+let masked = session.mask_with(text, &spans)?;
+```
+
+- **No network:** the library never goes online.
+  - You give it the model's directory. Download it from Hugging Face at a pinned commit; it holds `query-names.toml`, `tokenizer.json` and `onnx/model.onnx`.
+  - You also give it the ONNX Runtime library, for example `libonnxruntime` from the Python `onnxruntime` package. Nothing is downloaded or linked at build time.
+- **How the text is processed:** like the measurement: chunks of up to 600 characters, threshold 0.3, code point offsets. A chunk longer than 512 tokens with the prompt is cut in two.
+- **Scored spans:** each detection becomes a scored span, so the session's policy applies to it:
+  - above the label's threshold it is masked;
+  - in the uncertainty band (by default 0.3–0.5) it is masked and flagged as uncertain, and it never blocks;
+  - below the band it is dropped.
+
+  On an equal-length overlap, a structural detection wins, because its checksum is more reliable than the model.
+- **Results:** together with the recognizers, 90.9% of documents are leak-free on the closed part of gold set v0 and 94.8% on the open part ([fine-tuning report](../reports/finetune-gold-v0/README.md)). The Rust implementation gives the same spans as the measured pipeline ([report](../reports/ner-gold-v0/README.md)).
+- **Speed:** about 200 ms per document (p50) on an Apple M1 Pro, against under 1 ms for the recognizers.
+- **Python:** not available yet.
 
 ## Overlaps
 

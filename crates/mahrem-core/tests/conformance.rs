@@ -288,7 +288,12 @@ fn run_policy_cases(file: &str, operators: bool) -> usize {
                 .map(|e| {
                     let label = e[2].as_str().unwrap().parse().unwrap();
                     let n = |i: usize| usize::try_from(e[i].as_u64().unwrap()).unwrap();
-                    Span::new(label, n(0), n(1))
+                    let span = Span::new(label, n(0), n(1));
+                    // Dördüncü öge skordur: skorlu span (NER).
+                    #[allow(clippy::cast_possible_truncation)]
+                    e.get(3)
+                        .and_then(Value::as_f64)
+                        .map_or(span, |s| span.with_score(s as f32))
                 })
                 .collect();
             match (s.mask_with(text, &spans), turn.get("blocked")) {

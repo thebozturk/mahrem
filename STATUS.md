@@ -10,6 +10,11 @@ Son güncelleme: 2026-12-09
 
 ## Son biten
 
+- Model Mahrem'in içinde ([rapor](reports/ner-gold-v0/README.md), [kılavuz](docs/detection.md#ner-model)):
+  - Oturum skorlu span alır (`Span::with_score`; Python'da `(start, end, label, score)`). Politikanın eşiği ve belirsizlik bandı uygulanır, bant engellemez; eşit uzunlukta çakışmada yapısal tespit kalır. `conformance/policy.jsonl`'a 5 vaka eklendi.
+  - `mahrem-bench predict --ner <model> --onnxruntime <kütüphane>`.
+  - Rust'la ölçüm Python'la birebir aynı: açık bölümde sızıntısız belge %94,8 (531/560), zor örneklerde %76,1; etiket tabloları da aynı. Kapalı bölüm yeniden ölçülmedi.
+  - Hız (M1 Pro): NER belge başına p50 199 ms, p95 442 ms; tanıyıcılar 2.000 karakterde 0,64 ms.
 - `mahrem-ner`'de ön işleme ve çözme ([karar 0037](docs/decisions/0037-ner-calisma-zamani-ve-model-edinme.md#sonuç-doğrulaması)):
   - `Ner::load(model_dir, onnxruntime)` ve `Ner::detect(text)`: 600 karakterlik parçalar, 0,3 eşik, code point konumları. 512 token'ı aşan parça ikiye bölünür.
   - Sözcük bölücü elle yazıldı; karakter sınıfları Python 3.12'nin Unicode verisinden üretilen tablolardır. 7.498 parçanın hepsinde Python'la aynı.
@@ -138,7 +143,7 @@ Son güncelleme: 2026-12-09
 
 ## Sıradaki
 
-1. İnce ayarlı modeli Mahrem'e almak ([0037](docs/decisions/0037-ner-calisma-zamani-ve-model-edinme.md)): oturuma ve Python paketine (`mahrem[ner]`) bağlama, `mahrem-bench --ner`, açık bölümde yeniden ölçüm ve hız, belgeler.
+1. NER'i Python paketine bağlamak ([0037](docs/decisions/0037-ner-calisma-zamani-ve-model-edinme.md)): `mahrem.Ner`, `session(ner=...)`, `mahrem[ner]` eki (`onnxruntime`, `huggingface_hub`), sabit SHA'yla indirme, yedi hedefte tekerlek.
 2. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
 3. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): M1'de üretim ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)), karar formu, mühür ve tek ölçüm.
 

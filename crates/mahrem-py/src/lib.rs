@@ -762,8 +762,11 @@ impl Session {
     }
 
     /// Metni maskeler. `entities`: yapısal tanıyıcıların bulmadığı değerler,
-    /// `(start, end, label)` olarak; konumlar Python `str` indeksleri, `label`
-    /// etiket kimliği (`PERSON`). Aralıktaki ek (`Ahmet'in`) dışarıda kalır.
+    /// `(start, end, label)` ya da `(start, end, label, score)` olarak;
+    /// konumlar Python `str` indeksleri, `label` etiket kimliği (`PERSON`).
+    /// Skorsuz değer kesin sayılır; skorlu değere (bir NER modelinin bulduğu)
+    /// politikanın eşiği ve belirsizlik bandı uygulanır. Aralıktaki ek
+    /// (`Ahmet'in`) dışarıda kalır.
     /// Oturumun daha önce maskelediği değerler aralık verilmeden de maskelenir.
     /// Politika mesajı engellerse `BlockedError`; oturum değişmez.
     #[pyo3(signature = (text, entities = None))]
@@ -771,12 +774,17 @@ impl Session {
         &self,
         py: Python<'_>,
         text: &str,
-        entities: Option<Vec<(usize, usize, String)>>,
+        entities: Option<Vec<EntityArg>>,
     ) -> PyResult<Masked> {
         let mut spans = Vec::new();
-        for (start, end, label) in entities.unwrap_or_default() {
+        for entity in entities.unwrap_or_default() {
+            let (start, end, label, score) = match entity {
+                EntityArg::Scored(s, e, l, score) => (s, e, l, Some(score)),
+                EntityArg::Plain(s, e, l) => (s, e, l, None),
+            };
             let label: mahrem_core::Label = label.parse().map_err(value_error)?;
-            spans.push(mahrem_core::Span::new(label, start, end));
+            let span = mahrem_core::Span::new(label, start, end);
+            spans.push(score.map_or(span, |score| span.with_score(score)));
         }
         let result = self.lock()?.mask_with(text, &spans);
         match result {
@@ -846,6 +854,14 @@ fn session(
     Session::new(py, policy, hash_key, seed)
 }
 
+/// `mask`'e verilen değer: `(start, end, label)` ya da skorlu
+/// `(start, end, label, score)`.
+#[derive(FromPyObject)]
+enum EntityArg {
+    Scored(usize, usize, String, f32),
+    Plain(usize, usize, String),
+}
+
 /// Metni tek seferlik bir oturumda maskeler. Geri yerleştirme gerekiyorsa
 /// [`session`] kullanılır.
 #[pyfunction]
@@ -853,7 +869,7 @@ fn session(
 fn mask(
     py: Python<'_>,
     text: &str,
-    entities: Option<Vec<(usize, usize, String)>>,
+    entities: Option<Vec<EntityArg>>,
     policy: Option<&Bound<'_, PyAny>>,
     hash_key: Option<&Bound<'_, PyAny>>,
     seed: Option<u64>,

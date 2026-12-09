@@ -986,6 +986,7 @@ version = "0.2.0"
 dependencies = [
  "mahrem-core",
  "mahrem-dataset",
+ "mahrem-ner",
  "serde_json",
  "sha2",
 ]

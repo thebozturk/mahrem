@@ -178,7 +178,11 @@ class Session:
     ) -> None: ...
     @property
     def policy(self) -> Policy: ...
-    def mask(self, text: str, entities: Sequence[tuple[int, int, str]] | None = None) -> Masked: ...
+    def mask(
+        self,
+        text: str,
+        entities: Sequence[tuple[int, int, str] | tuple[int, int, str, float]] | None = None,
+    ) -> Masked: ...
     def unmask(self, text: str) -> Unmasked: ...
 
 def session(
@@ -189,7 +193,7 @@ def session(
 ) -> Session: ...
 def mask(
     text: str,
-    entities: Sequence[tuple[int, int, str]] | None = None,
+    entities: Sequence[tuple[int, int, str] | tuple[int, int, str, float]] | None = None,
     *,
     policy: Policy | str | None = None,
     hash_key: bytes | str | None = None,
