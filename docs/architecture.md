@@ -18,11 +18,13 @@ flowchart TD
     Datagen --> Core
     Bench["mahrem-bench<br/>ölçüm (binary)"] --> Dataset
     Bench --> Core
+    Bench --> Ner["mahrem-ner<br/>NER (ONNX Runtime)"]
+    Ner --> Core
     Conf[("conformance/<br/>ortak vakalar")] -. "okur" .- CoreTest["mahrem-core testleri"]
     Conf -. "okur" .- PyTest["mahrem-py testleri"]
 ```
 
-- Kod `mahrem-core`, `mahrem-py`, `mahrem-policy`, `mahrem-cli`, `mahrem-dataset`, `mahrem-harness`, `mahrem-llm`, `mahrem-datagen` ve `mahrem-bench` içindedir. Diğer crate'ler yer tutucudur; `mahrem-ner` dışında bağımlılıkları yoktur.
+- Kod `mahrem-core`, `mahrem-py`, `mahrem-policy`, `mahrem-cli`, `mahrem-dataset`, `mahrem-harness`, `mahrem-llm`, `mahrem-datagen`, `mahrem-bench` ve `mahrem-ner` içindedir. Diğer crate'ler yer tutucudur ve hiçbir bağımlılıkları yoktur.
 - `mahrem-core`'un çalışma zamanı bağımlılıkları yalnızca RustCrypto'nun `hmac` ve `sha2` crate'leridir; anahtarlı hash operatörü için. Gerekçe: [0032](decisions/0032-operatorler.md). Etiket listesi (`Label`) burada durur, çünkü motorun çıktısı bu türlerle ifade edilir.
 - Yapısal, kalıba dayalı ve gizli bilgi tanıyıcıları (`mahrem_core::detect`, `analyze`) çekirdektedir; bağımlılıksız, elle yazılmış bir tarayıcıdır. Gerekçe: [0011](decisions/0011-yapisal-tarayici.md), [0027](decisions/0027-kaliba-dayali-taniyicilar.md), [0031](decisions/0031-gizli-bilgiler.md).
 - Oturum (`mahrem_core::session`, `Session`) çekirdektedir: maskeleme, yer tutucu numaralandırma, geri yerleştirme. Eşleme yalnızca bellekte durur; `mahrem-vault` gelince oraya taşınacak. Kılavuz: [masking.md](masking.md); gerekçeler: [0019](decisions/0019-etiket-bicimi-ve-numaralandirma.md), [0021](decisions/0021-bozuk-etiket-ve-kacis.md).
@@ -36,6 +38,7 @@ flowchart TD
 - `mahrem-harness` toplu iş çalıştırıcıdır: deterministik plan, kaldığı yerden devam, köken kaydı. Hiçbir Mahrem crate'ine bağımlı değildir; LLM'i bilmez. Aşamayı yazan üst binary LLM'i çağırır. Gerekçe: [0008](decisions/0008-harness.md).
 - `mahrem-llm` OpenAI uyumlu istemcidir: yeniden deneme, eşzamanlılık sınırı, token sayacı. Hiçbir Mahrem crate'ine bağımlı değildir. Varsayılan olarak yalnızca yerel uca bağlanır: [0009](decisions/0009-llm-yerel-uc.md).
 - `mahrem-bench` metrikleri `mahrem-dataset`'in `eval` modülünden alır; kendisi ince bir binary'dir. Rapor yalnızca sayı içerir. Gerekçe: [0012](decisions/0012-benchmark-metrikleri.md), kılavuz: [benchmark.md](benchmark.md).
+- `mahrem-ner` ince ayarlı modeli ONNX Runtime ile CPU'da çalıştırır. Bağımlılıkları `ort` (`load-dynamic`: ONNX Runtime derlemede indirilmez, çalışırken yüklenir) ve C kütüphanesiz `tokenizers`'tır; çekirdek bağımlılıksız kalır. Ön işleme ve çözme gliner2 2.2.0'a birebir yazıldı; span'ler açık bölümde ve zor örneklerde ölçümdekiyle aynı. Bulduklarını oturuma skorlu span olarak verir (`Span::with_score`); politikanın eşiği ve bandı uygulanır. `mahrem-bench predict --ner` onu kullanır; Python paketine henüz bağlanmadı. Gerekçe: [0037](decisions/0037-ner-calisma-zamani-ve-model-edinme.md), kılavuz: [detection.md](detection.md#ner-model).
 - `mahrem-datagen` ilk üst binary'dir: harness'ın aşamasını yazar, LLM'i çağırır, değerleri çekirdeğin üreticileriyle yerleştirir, kayıtları `mahrem-dataset`'le doğrular ve böler. Kılavuz: [datagen.md](datagen.md).
 
 ## Değişmeyecek sınırlar
@@ -50,7 +53,6 @@ Crate başlıklarında yazan niyetlerdir; kod gelince bu bölüm "Bugünkü duru
 
 - `mahrem-llm`'i ayrıca `mahrem-gateway` kullanacak.
 - `mahrem-tools`'u ajanlar ve MCP sunucusu kullanacak.
-- `mahrem-ner` modeli ONNX Runtime ile CPU'da çalıştıracak. Bağımlılıkları eklendi: `ort` (`load-dynamic`, ONNX Runtime çalışırken yüklenir) ve C kütüphanesiz `tokenizers`. Ön işleme (sözcük bölücü, istem, indeksler) ve çözme (eşik, çekimser kalma, örtüşme) gliner2 2.2.0'a birebir yazıldı; span'ler açık bölümde ve zor örneklerde ölçümdekiyle aynı. Oturuma henüz bağlanmadı. Gerekçe: [0037](decisions/0037-ner-calisma-zamani-ve-model-edinme.md).
 - `mahrem-vault` etiket ile gerçek değer eşlemesini şifreli saklayacak.
 
 Bir crate ilk kez doldurulurken sınırı ve bağımlılıkları burada güncellenir; gerekçesi [decisions/](decisions/README.md) altına yazılır.

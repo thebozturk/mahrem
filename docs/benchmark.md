@@ -13,6 +13,10 @@ mahrem-bench score --gold gold.jsonl --pred predictions.jsonl \
 # Produce predictions with Mahrem's own structural recognizers, and measure latency
 mahrem-bench predict --gold gold.jsonl --out mahrem.predictions.jsonl
 
+# The same, together with the NER model (its spans have no score)
+mahrem-bench predict --gold gold.jsonl --out mahrem.predictions.jsonl \
+  --ner <model directory> --onnxruntime <libonnxruntime>
+
 # Validate gold and prediction files
 mahrem-bench validate gold.jsonl [--pred predictions.jsonl]
 
@@ -25,7 +29,7 @@ mahrem-bench restore --set restore-v0.jsonl [--operator etiket|sahte] [--json re
 
 - **Several files:** `--gold` can be given more than once.
 - **Validation first:** Files are validated before scoring, and an invalid gold or prediction file is refused. A gold document without a prediction record counts as "nothing found" and is reported.
-- **Thresholds and latency:** `predict` writes every candidate with its score, so `score --min-score` can try different thresholds. Its latency figure (p95 on 2,000-character texts) is meaningful only for a release build: `cargo build --release -p mahrem-bench`.
+- **Thresholds and latency:** `predict` writes every candidate with its score, so `score --min-score` can try different thresholds. With `--ner`, the model's spans have already passed its own threshold (0.3) and are written without a score, so `--min-score` applies only to the recognizers; the model's latency per document is printed too. Its latency figure (p95 on 2,000-character texts) is meaningful only for a release build: `cargo build --release -p mahrem-bench`.
 
 ## Metrics
 
