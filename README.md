@@ -32,7 +32,7 @@ Restored     Elif'in alerjisi için Ayşe Demir'e dönüş yapılmalı.
 The LLM never sees the name, the child's name, the health condition or the phone number. The mapping between placeholders and real values stays in your infrastructure. Note the last line: the LLM wrote `<KİŞİ_2>'ın`, and a plain find-and-replace would have produced *Elif'ın*. Mahrem re-inflects the suffix for the real value and returns *Elif'in*.
 
 > [!WARNING]
-> **Mahrem is pre-alpha: v0.5, the model layer, is in progress.** The released packages (`pip install mahrem`, `cargo add mahrem-core`, 0.2.0) give you masking sessions with suffix-aware restoration, a policy per label, structural and pattern detection, secrets, checksum validators and Turkish case mapping. On their own they find only structured data and secrets: names, addresses and organizations have to be passed in until the NER layer arrives. The gateway is still to come. See [Status](#status) and the [roadmap](ROADMAP.md), and watch the repository to follow along.
+> **Mahrem is pre-alpha: v0.5, the model layer, is in progress.** The released packages (`pip install mahrem`, `cargo add mahrem-core`, 0.3.0) give you masking sessions with suffix-aware restoration, a policy per label, structural and pattern detection, secrets, checksum validators and Turkish case mapping. Names, addresses, organizations and the special categories of KVKK Art. 6 are found by an optional NER model (`pip install "mahrem[ner]"`), which is measured on synthetic text only. The gateway is still to come. See [Status](#status) and the [roadmap](ROADMAP.md), and watch the repository to follow along.
 
 ## Why Mahrem?
 
@@ -91,7 +91,7 @@ Placeholders that the LLM translates (`<PERSON_1>`), reformats (`[KİŞİ 1]`) o
 ## Planned usage
 
 > [!NOTE]
-> The session API below is released in 0.2.0 ([details](docs/masking.md)), but it finds names only once the NER layer lands in v0.5. Until then the name in this example stays unmasked unless you pass it in as an entity. The gateway is the target design for v1.0.
+> The session API below is released ([details](docs/masking.md)). It finds the name only with the optional NER model (`mahrem.session(ner=...)`, [details](docs/detection.md#ner-model)); without it, pass the name in as an entity. The gateway is the target design for v1.0.
 
 **Python library:** add masking to an existing flow in a few lines.
 
@@ -126,7 +126,7 @@ Mahrem moves forward by **measurement gates, not dates**: a phase starts only wh
 | --- | --- | --- |
 | Preparation *(done)* | Gold set, batch harness, evaluating existing models | Model decision *(met: fine-tuning, [candidates](reports/candidates-gold-v0/README.md))* |
 | v0.1 *(released, 0.1.0)* | Structural recognizers, Python package, benchmark CLI | Structural recall ≥ 99% *(met: 99.5%)* |
-| **v0.5** *(current, 0.2.0 released)* | Turkish NER (fine-tuned), labeling workflow, masking operators, suffix-aware restoration | Leak-free documents ≥ 80%, restoration ≥ 99% |
+| **v0.5** *(current, 0.3.0 released)* | Turkish NER (fine-tuned), labeling workflow, masking operators, suffix-aware restoration | Leak-free documents ≥ 80%, restoration ≥ 99% |
 | v1.0 | Gateway, LiteLLM adapter, vault access control, KVKK Art. 6 layer | Leak-free documents ≥ 90% (≥ 99% for high-risk data), real-data evaluation, legal review |
 
 The full plan, including candidates after v1.0, is in [ROADMAP.md](ROADMAP.md).
@@ -169,7 +169,7 @@ It also finds secrets:
 
 And a policy: each label is masked, blocked, flagged or let through, with presets (`kvkk-varsayılan`, `kvkk-katı`, `log-temizleme`) and allow and deny lists. A policy can be written as a YAML file, read in Python with `Policy.load` and checked with `mahrem policy check`, which is built from source for now ([policy](docs/masking.md#policy), [policy file](docs/policy.md)). Instead of a placeholder, a value can get a partial mask (`*********46`) or a keyed hash (`<TCKN_h3f9a2c1b4e7d>`), neither of which is restored; `log-temizleme` uses the hash. Names and e-mail addresses can get realistic fake values (`Elif Özyurt`), which are restored in the reply, name parts and suffixes included ([operators](docs/masking.md#operators)).
 
-On `main`, for the next release: the fine-tuned NER model [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1).
+Since 0.3.0, the fine-tuned NER model [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1).
 - **What it finds:** names, addresses, organizations, ages, dates and the special categories of KVKK Art. 6.
 - **Result:** together with the rules, 90.9% of documents are leak-free on the closed part of gold set v0 ([report](reports/finetune-gold-v0/README.md)).
 - **How it runs:** with ONNX Runtime, from Rust (`mahrem-ner`) or from Python, where the session runs it on every message:

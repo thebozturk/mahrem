@@ -113,7 +113,9 @@ jobs:
         shell: bash
         run: |
           python -m pip install --only-binary :all: --no-index --find-links dist mahrem
-          python -m pip install pytest
+          # onnxruntime: NER'in ONNX Runtime kütüphanesini bulup yüklemesi her
+          # işletim sisteminde denenir (3.10'da 1.23 kurulur).
+          python -m pip install pytest onnxruntime
           cd "$RUNNER_TEMP"
           python -c "import mahrem, sys; assert 'site-packages' in mahrem.__file__, mahrem.__file__; print(mahrem.__version__)"
           python -m pytest -q -p no:cacheprovider "$GITHUB_WORKSPACE/crates/mahrem-py/tests"

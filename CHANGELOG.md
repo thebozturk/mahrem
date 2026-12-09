@@ -2,7 +2,12 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/). Before 1.0, minor versions may change the API. Deprecations are announced in a release before the removal.
 
-## [Unreleased]
+## [0.3.0]
+
+The fine-tuned NER model. [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1) finds names, addresses, organizations, ages, dates and the ten special categories of KVKK Art. 6.
+- **Result:** together with the rules, 90.9% of documents are leak-free on the closed part of gold set v0, which meets Gate 2's leak-free criterion (≥ 80%). The text is synthetic; nothing was measured on real traffic ([report](reports/finetune-gold-v0/README.md)).
+- **How it runs:** from Rust and Python with ONNX Runtime, as scored spans that the session's policy weighs. In Python it comes with the optional extra `mahrem[ner]`.
+- **No network:** Mahrem goes online only when `download_ner()` is called.
 
 ### Added
 
