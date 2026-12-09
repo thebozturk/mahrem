@@ -11,7 +11,8 @@
 # ///
 """Aday modellerle altın set için tahmin dosyası yazar; `mahrem-bench score` okur.
 
-    uv run --script tools/candidates/predict.py <aday | checkpoint-dizini> <altın.jsonl> <tahmin.jsonl>
+    uv run --script tools/candidates/predict.py <aday | checkpoint-dizini> \
+        <altın.jsonl> <tahmin.jsonl>
     uv run --script tools/candidates/predict.py merge <a.jsonl> <b.jsonl> <çıktı.jsonl> [a-eşiği]
 
 Adaylar aşağıdaki `CANDIDATES` tablosundadır: model, sürüm ve etiket eşlemesi.
@@ -28,8 +29,9 @@ import json
 import os
 import sys
 import time
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 # Etiket eşlemesi: modelin etiketi -> Mahrem etiket kimliği.
 PRIVACY_FILTER = {

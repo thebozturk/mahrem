@@ -8,7 +8,8 @@
 # ///
 """GLiNER2.5 KVKK TR'nin ince ayarı (karar 0025): CPU'da tam ince ayar.
 
-    uv run --script tools/finetune/train.py <eğitim.jsonl> <sorgu-adları.toml> <çıktı-dizini> <tohum> [adım]
+    uv run --script tools/finetune/train.py <eğitim.jsonl> <sorgu-adları.toml> \
+        <çıktı-dizini> <tohum> [adım]
 
 Belgeler en çok 600 karakterlik parçalara bölünür; kesim bir span'in içine
 düşmez. Her parçaya bütün etiketlerin sorgu adı verilir, parçada olmayanlar
@@ -21,6 +22,7 @@ yalnızca sayılar yazılır.
 import json
 import sys
 import time
+
 import tomllib
 
 MODEL = "newmindai/gliner2.5-kvkk-tr-v2"
@@ -29,7 +31,10 @@ CHUNK = 600
 
 
 def chunks(text: str, spans: list[dict]) -> list[tuple[int, int]]:
-    """`tools/candidates/predict.py`'deki bölme; kesim bir span'in içine düşerse span'in başına çekilir."""
+    """`tools/candidates/predict.py`'deki bölme.
+
+    Kesim bir span'in içine düşerse span'in başına çekilir.
+    """
     out, start = [], 0
     while len(text) - start > CHUNK:
         window = text[start : start + CHUNK]
@@ -59,7 +64,7 @@ def examples(path: str, names: dict[str, str], stats: dict) -> list:
             entities = {name: [] for name in names.values()}
             for sp in spans:
                 s, e = sp["start"] - a, sp["end"] - a
-                if not (0 <= s and e <= len(part)):
+                if not (s >= 0 and e <= len(part)):
                     stats["parça dışında kalan span"] += sp["start"] < b and sp["end"] > a
                     continue
                 # Span'i kapsayan sözcüklere genişlet.
