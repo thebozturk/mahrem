@@ -99,7 +99,7 @@ One of the 754 open chunks is longer than 512 tokens together with the query nam
 
 ## Not done here
 
-- **Weights:** not published. That is a separate decision.
+- **Weights:** this report did not publish them. They were published afterwards as [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1) ([decision 0036](../../docs/decisions/0036-ince-ayarli-modelin-yayini.md)).
 - **Model inside Mahrem:** the model is not in Mahrem yet. The numbers above come from the Python scripts. Running it with ONNX Runtime inside Mahrem is a separate roadmap item.
 
 ## Files

@@ -196,7 +196,7 @@ The main metric is the **leak-free document rate**: the share of documents in wh
 - **Hard cases:** text without Turkish characters, names that are words, spaced and split numbers, numbers written out in words. Open: [`datasets/hard-cases`](datasets/README.md).
 - **Synthetic only:** the project never collects real personal data.
 
-Every release report shows results on both the open and the closed part. Latest: [fine-tuned GLiNER2.5 on gold set v0](reports/finetune-gold-v0/README.md), 90.9% leak-free documents on the closed part together with the core's recognizers. The model does not run inside Mahrem yet.
+Every release report shows results on both the open and the closed part. Latest: [fine-tuned GLiNER2.5 on gold set v0](reports/finetune-gold-v0/README.md), 90.9% leak-free documents on the closed part together with the core's recognizers. The model is published as [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1) with its [training data](datasets/train-v1/README.md); it does not run inside Mahrem yet.
 
 Restoration is measured on a separate [restoration set](datasets/restore-v0/README.md) of suffix and placeholder cases. [First report](reports/restore-v0/README.md): 99.3%, a development number because the set and the engine come from the same author. Gate 2's number will come from a single measurement on an independent set ([decision 0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)).
 
@@ -272,6 +272,7 @@ Contributions are welcome, especially Turkish edge cases: unusual spellings, amb
 - Dependencies must use permissive licenses (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0) and come from crates.io.
 - No `unsafe` Rust outside the PyO3 bindings.
 - Sign off your commits (`git commit -s`, [DCO](https://developercertificate.org/)).
+- The model is open too: its training data, scenarios, value lists and scripts are in this repository ([how to contribute](CONTRIBUTING.md#model-ve-eğitim-verisi)).
 
 To report a vulnerability, use [private vulnerability reporting](SECURITY.md) instead of a public issue.
 

@@ -6,13 +6,14 @@ Open Mahrem datasets. Everything in this folder is published under [CC BY 4.0](L
 | --- | --- | --- | --- |
 | Hard cases | [`hard-cases/hard-cases.jsonl`](hard-cases/hard-cases.jsonl) | 82 | At least one document per labeling guideline rule and per label; irregular spelling, ambiguous names, spelled and split numbers; documents with no personal data |
 | Gold set v0, open part | [`gold-v0/gold-v0.open.jsonl`](gold-v0/gold-v0.open.jsonl) | 681 | Texts written by a local LLM in eight text types, labels from the generator; 18% with no personal data. Provenance, digests and known issues in its [README](gold-v0/README.md) |
+| Training data v1 | [`train-v1/`](train-v1/README.md) | 5,478 + 626 | Synthetic training and validation data of the published model; written by another model family, kept apart from the gold set |
 | Restoration set v0 | [`restore-v0/restore-v0.jsonl`](restore-v0/restore-v0.jsonl) | 539 cases | Restoring real values into LLM replies: suffix harmony, translated, malformed and invented placeholders, escaping. Its own format, described in its [README](restore-v0/README.md) |
 
 The closed part of the gold set is never stored here; its digest is in each version's README.
 
 ## Format and labels
 
-The hard cases and the gold set follow the [gold set format](../docs/gold-set/README.md) and the [labeling guideline](../docs/gold-set/labeling-guideline.md) version given in each record's `meta.guideline_version`. CI validates these files together: no errors, no warnings, unique IDs across files. The restoration set has its own format; CI runs it through the Rust core and the Python package.
+The hard cases, the gold set and the training data follow the [gold set format](../docs/gold-set/README.md) and the [labeling guideline](../docs/gold-set/labeling-guideline.md) version given in each record's `meta.guideline_version`. CI validates these files together: no errors, no warnings, unique IDs across files. The restoration set has its own format; CI runs it through the Rust core and the Python package.
 
 ## Provenance
 
