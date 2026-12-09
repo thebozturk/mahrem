@@ -49,7 +49,16 @@ gliner2 2.2.0'ın çıkarım yolu incelendiğinde, grafiğin dışında kalan bi
 - **Tokenizer:** Rust'taki tokenizer, aralarında `i̇n`, `[E]` ve `kimlik numarası` da olan 11 ögede Python'la aynı kimlikleri verdi.
 - **ONNX Runtime:** Python paketinin ONNX Runtime kütüphanesi (1.32.0) Rust'tan yüklendi. Aynı girdilerde aday indeksleri ve geçerlilik maskesi birebir aynı çıktı. Logitlerde en büyük fark 2,2·10⁻⁴.
 - **Bağımlılık denetimi:** `cargo deny check`'te advisories, bans, licenses ve sources temiz. Beş paket iki sürümle bulunuyor.
-- **Betikler:** [`tools/finetune/ner_fixture.py`](../../tools/finetune/ner_fixture.py) ve `crates/mahrem-ner/tests/spike.rs`.
+- **Betikler:** `tools/finetune/ner_fixture.py` ve `crates/mahrem-ner/tests/spike.rs`, commit `7a84233`'te. Ön işleme ve çözme yazılınca yerlerini [`tools/finetune/ner_golden.py`](../../tools/finetune/ner_golden.py) ve `crates/mahrem-ner`'in testleri aldı.
+
+## Sonuç doğrulaması
+
+Ön işleme ve çözme yazıldıktan sonra Rust'ın span'leri, ölçümdeki `predict.py` çıktısıyla karşılaştırıldı:
+- **Açık bölüm:** 681 belgenin hepsinde aynı.
+- **Zor örnekler:** 82 belgenin hepsinde aynı.
+- **Skor farkı:** en çok 5·10⁻⁴; ölçüm dosyası skoru üç haneye yuvarlıyor.
+- **Bölünen parça:** açık bölümde 512 token'ı aşan tek parça (`gold-v0-001012`, istemle 538 token) Rust'ta ikiye bölündü. Span'leri yine aynı, skorlarda fark en çok 1,9·10⁻².
+- **Sözcük bölücü:** açık bölüm, zor örnekler, eğitim ve doğrulama kümelerinin 7.498 parçasının hepsinde Python'la aynı.
 
 ## Reddedilenler
 
