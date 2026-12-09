@@ -132,7 +132,7 @@ NEWMINDAI = {
     "genetik veri": "GENETIC",
 }
 # Karar 0024: Mahrem etiketi -> sorgu adı; burada ters çevrilir.
-with open(Path(__file__).parents[2] / "docs/training/query-names.toml", "rb") as f:
+with open(Path(__file__).resolve().parents[2] / "docs/training/query-names.toml", "rb") as f:
     QUERY_NAMES = {name: label for label, name in tomllib.load(f).items()}
 PRESIDIO = {
     "PERSON": "PERSON",

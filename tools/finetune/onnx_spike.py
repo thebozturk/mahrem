@@ -11,7 +11,11 @@
 # ///
 """Ön deneme (karar 0018, A adımı): GLiNER2.5 KVKK TR ONNX'e aktarılabiliyor mu?
 
-    uv run --script tools/finetune/onnx_spike.py <altın.jsonl> <çıktı-dizini> [n]
+    uv run --script tools/finetune/onnx_spike.py <altın.jsonl> <çıktı-dizini> [n] [model-dizini]
+
+Model dizini verilirse ince ayarlı model ölçümdeki gibi denenir (karar 0025):
+0024'ün sorgu adları, 0,3 eşik ve 600 karakterlik parçalar. Verilmezse başlangıç
+modeli ön denemedeki gibi: newmindai'nin etiket adları, 0,5 eşik, belgenin tamamı.
 
 Ön işleme (istem, sözcüklere bölme, indeksler) kütüphanede kalır; kodlayıcı ile
 boundary başlığı tek bir ONNX grafiğine aktarılır. Aynı girdide PyTorch ve
@@ -116,18 +120,25 @@ class Core(torch.nn.Module):
         return c.indices, c.pair_logits, c.valid_mask
 
 
-def main(gold: str, out_dir: str, n: int) -> None:
+def main(gold: str, out_dir: str, n: int, model_dir: str | None) -> None:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "candidates"))
     from gliner2 import AutoExtractor
     from gliner2.training.trainer import ExtractorCollator
-    from predict import NEWMINDAI  # etiketlerin Türkçe sorgu adları
+    from predict import NEWMINDAI, QUERY_NAMES, chunks
 
-    m = AutoExtractor.from_pretrained(MODEL, revision=REVISION)
+    if model_dir:
+        m = AutoExtractor.from_pretrained(model_dir)
+        names, threshold = QUERY_NAMES, 0.3
+    else:
+        m = AutoExtractor.from_pretrained(MODEL, revision=REVISION)
+        names, threshold = NEWMINDAI, 0.5
     m.eval()
     m.processor.change_mode(is_training=False)
-    schema = m.create_schema().entities(list(NEWMINDAI))
+    schema = m.create_schema().entities(list(names))
     with open(gold, encoding="utf-8") as f:
         texts = [json.loads(x)["text"] for x in f if x.strip()][:n]
+    if model_dir:
+        texts = [part for t in texts for _, part in chunks(t)]
     schema_dicts, _ = m._build_schema_dicts_and_metadata([schema] * len(texts))
     collate = ExtractorCollator(m.processor, is_training=False, architecture=m.architecture)
     batches = [collate([(t, s)]) for t, s in zip(texts, schema_dicts, strict=True)]
@@ -199,8 +210,8 @@ def main(gold: str, out_dir: str, n: int) -> None:
         t0 = time.perf_counter()
         got = sess.run(OUTPUTS, feed)
         onnx_times.append((time.perf_counter() - t0) * 1000)
-        want = decode(*(x.numpy() for x in r))
-        have = decode(*got)
+        want = decode(*(x.numpy() for x in r), threshold)
+        have = decode(*got, threshold)
         same_spans += int(want.keys() == have.keys())
         for key in want.keys() & have.keys():
             max_diff = max(max_diff, abs(want[key] - have[key]))
@@ -212,6 +223,11 @@ def main(gold: str, out_dir: str, n: int) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (3, 4):
+    if len(sys.argv) not in (3, 4, 5):
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) == 4 else 50)
+    main(
+        sys.argv[1],
+        sys.argv[2],
+        int(sys.argv[3]) if len(sys.argv) >= 4 else 50,
+        sys.argv[4] if len(sys.argv) == 5 else None,
+    )
