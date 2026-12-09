@@ -40,7 +40,7 @@ INPUTS = [
     "query_marker_indices",
     "query_marker_mask",
 ]
-OUTPUTS = ["indices", "pair_logits", "valid_mask"]
+OUTPUTS = ["indices", "pair_logits", "valid_mask", "null_logits"]
 WORDS_MIN = 31
 
 
@@ -94,7 +94,11 @@ def shift_right_with_eos(text_states, text_lengths, eos_state):
 
 
 class Core(torch.nn.Module):
-    """Kodlayıcı + sözcük/sorgu seçimi + boundary başlığı; aday tensörlerini döner."""
+    """Kodlayıcı + sözcük/sorgu seçimi + boundary başlığı.
+
+    Aday tensörlerini ve çekimser kalma logit'ini (`null_logits`, sorgu başına)
+    döner; gliner2 olasılığı 0,5'i aşan sorgunun bütün adaylarını atar.
+    """
 
     def __init__(self, m):
         super().__init__()
@@ -117,7 +121,7 @@ class Core(torch.nn.Module):
             return_candidates=True,
         )
         c = out.candidates
-        return c.indices, c.pair_logits, c.valid_mask
+        return c.indices, c.pair_logits, c.valid_mask, out.null_logits
 
 
 def main(gold: str, out_dir: str, n: int, model_dir: str | None) -> None:
@@ -204,20 +208,24 @@ def main(gold: str, out_dir: str, n: int, model_dir: str | None) -> None:
     import onnxruntime as ort
 
     sess = ort.InferenceSession(path, providers=["CPUExecutionProvider"])
-    same_spans, max_diff, onnx_times = 0, 0.0, []
+    same_spans, same_null, max_diff, null_diff, onnx_times = 0, 0, 0.0, 0.0, []
     for a, r in zip(args, ref, strict=True):
         feed = {k: v.numpy() for k, v in zip(INPUTS, pad_words(a), strict=True)}
         t0 = time.perf_counter()
         got = sess.run(OUTPUTS, feed)
         onnx_times.append((time.perf_counter() - t0) * 1000)
-        want = decode(*(x.numpy() for x in r), threshold)
-        have = decode(*got, threshold)
+        want = decode(*(x.numpy() for x in r[:3]), threshold)
+        have = decode(*got[:3], threshold)
+        p_want, p_have = 1 / (1 + np.exp(-r[3].numpy())), 1 / (1 + np.exp(-got[3]))
+        same_null += int(((p_want > 0.5) == (p_have > 0.5)).all())
+        null_diff = max(null_diff, float(np.abs(p_want - p_have).max()))
         same_spans += int(want.keys() == have.keys())
         for key in want.keys() & have.keys():
             max_diff = max(max_diff, abs(want[key] - have[key]))
     print(
         f"{len(args)} metin: eşiği geçen span'ler aynı {same_spans}/{len(args)}, "
         f"olasılıkta en büyük fark {max_diff:.2e}; "
+        f"çekimser kalma kararı aynı {same_null}/{len(args)}, olasılıkta fark {null_diff:.2e}; "
         f"belge başına PyTorch {torch_ms:.0f} ms, ONNX Runtime {np.median(onnx_times):.0f} ms"
     )
 

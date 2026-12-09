@@ -22,7 +22,7 @@ flowchart TD
     Conf -. "okur" .- PyTest["mahrem-py testleri"]
 ```
 
-- Kod `mahrem-core`, `mahrem-py`, `mahrem-policy`, `mahrem-cli`, `mahrem-dataset`, `mahrem-harness`, `mahrem-llm`, `mahrem-datagen` ve `mahrem-bench` içindedir. Diğer crate'ler yer tutucudur ve hiçbir bağımlılıkları yoktur.
+- Kod `mahrem-core`, `mahrem-py`, `mahrem-policy`, `mahrem-cli`, `mahrem-dataset`, `mahrem-harness`, `mahrem-llm`, `mahrem-datagen` ve `mahrem-bench` içindedir. Diğer crate'ler yer tutucudur; `mahrem-ner` dışında bağımlılıkları yoktur.
 - `mahrem-core`'un çalışma zamanı bağımlılıkları yalnızca RustCrypto'nun `hmac` ve `sha2` crate'leridir; anahtarlı hash operatörü için. Gerekçe: [0032](decisions/0032-operatorler.md). Etiket listesi (`Label`) burada durur, çünkü motorun çıktısı bu türlerle ifade edilir.
 - Yapısal, kalıba dayalı ve gizli bilgi tanıyıcıları (`mahrem_core::detect`, `analyze`) çekirdektedir; bağımlılıksız, elle yazılmış bir tarayıcıdır. Gerekçe: [0011](decisions/0011-yapisal-tarayici.md), [0027](decisions/0027-kaliba-dayali-taniyicilar.md), [0031](decisions/0031-gizli-bilgiler.md).
 - Oturum (`mahrem_core::session`, `Session`) çekirdektedir: maskeleme, yer tutucu numaralandırma, geri yerleştirme. Eşleme yalnızca bellekte durur; `mahrem-vault` gelince oraya taşınacak. Kılavuz: [masking.md](masking.md); gerekçeler: [0019](decisions/0019-etiket-bicimi-ve-numaralandirma.md), [0021](decisions/0021-bozuk-etiket-ve-kacis.md).
@@ -50,7 +50,7 @@ Crate başlıklarında yazan niyetlerdir; kod gelince bu bölüm "Bugünkü duru
 
 - `mahrem-llm`'i ayrıca `mahrem-gateway` kullanacak.
 - `mahrem-tools`'u ajanlar ve MCP sunucusu kullanacak.
-- `mahrem-ner` modeli ONNX Runtime ile CPU'da çalıştıracak.
+- `mahrem-ner` modeli ONNX Runtime ile CPU'da çalıştıracak. Bağımlılıkları eklendi: `ort` (`load-dynamic`, ONNX Runtime çalışırken yüklenir) ve C kütüphanesiz `tokenizers`. Bugün yalnızca bir deneme testi var. Gerekçe: [0037](decisions/0037-ner-calisma-zamani-ve-model-edinme.md).
 - `mahrem-vault` etiket ile gerçek değer eşlemesini şifreli saklayacak.
 
 Bir crate ilk kez doldurulurken sınırı ve bağımlılıkları burada güncellenir; gerekçesi [decisions/](decisions/README.md) altına yazılır.

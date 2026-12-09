@@ -10,6 +10,11 @@ Son güncelleme: 2026-12-09
 
 ## Son biten
 
+- NER'in çalışma zamanı ([karar 0037](docs/decisions/0037-ner-calisma-zamani-ve-model-edinme.md)):
+  - `mahrem-ner`'e `ort` 2.0.0-rc.13 (`load-dynamic`) ve C kütüphanesiz `tokenizers` eklendi; `cargo deny` temiz.
+  - Deneme: Rust tokenizer'ı Python'la aynı kimlikleri, Rust'tan çalışan ONNX Runtime PyTorch'la aynı adayları verdi (logit farkı en çok 2,2·10⁻⁴).
+  - gliner2'nin çekimser kalma kapısı grafiğin dışındaydı; ONNX `null_logits` çıktısıyla yeniden aktarıldı ve doğrulandı (açıkta 753/753, zorda 82/82).
+  - Kütüphane ağa çıkmaz; Python'da `mahrem[ner]` modeli sabit SHA'yla, açık bir çağrıyla indirecek.
 - İnce ayarlı modelin yayını ([karar 0036](docs/decisions/0036-ince-ayarli-modelin-yayini.md)):
   - Ölçülen model Hugging Face'te [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1) olarak yayınlandı (commit `bde5b68`): PyTorch, ONNX, sorgu adları ve model kartı; Apache-2.0. Depodaki dosyaların özetleri yereldekilerle aynı.
   - Eğitim verisi [`datasets/train-v1/`](datasets/train-v1/README.md) altında, CC BY 4.0; CI altın set biçiminde doğruluyor.
@@ -127,7 +132,9 @@ Son güncelleme: 2026-12-09
 
 ## Sıradaki
 
-1. İnce ayarlı modeli Mahrem'e almak: `mahrem-ner`'de ONNX Runtime ile çıkarım, 600 karakterlik parçalar, 512 token'ı aşan parçanın bölünmesi. Model Hugging Face commit SHA'sıyla sabitlenir ([0036](docs/decisions/0036-ince-ayarli-modelin-yayini.md)).
+1. İnce ayarlı modeli Mahrem'e almak ([0037](docs/decisions/0037-ner-calisma-zamani-ve-model-edinme.md)):
+   - `mahrem-ner`: sözcük bölücü, istem, tokenizer, indeksler, çekimser kalma ve örtüşme çözümü; Python'la eşitlik testleri.
+   - Bağlama: oturum, `mahrem[ner]`, `mahrem-bench --ner`; açık bölümde yeniden ölçüm ve hız.
 2. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
 3. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): M1'de üretim ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)), karar formu, mühür ve tek ölçüm.
 

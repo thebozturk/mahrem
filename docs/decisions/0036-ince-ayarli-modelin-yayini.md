@@ -16,6 +16,7 @@ Mahrem açık kaynaktır. Modeli ve onu üreten veriyi başkaları kullanabilmel
 - **İçerik:**
   - **PyTorch:** ağırlıklar (`model.safetensors`), ayar ve tokenizer dosyaları; gliner2'nin `from_pretrained`'ıyla açılır.
   - **ONNX (`onnx/`):** kodlayıcı ve sınır başlığı tek grafikte; ön işleme gliner2'de kalır. Yayınlanan dosya, 0025'teki doğrulamadan geçen dosyanın kendisidir. Açık bölüm ve zor örnekler için yapılan iki dışa aktarma yalnızca iki düğümün hata ayıklama üst verisinde ayrışır.
+    - [0037](0037-ner-calisma-zamani-ve-model-edinme.md)'den sonra grafik çekimser kalma çıktısıyla (`null_logits`) yeniden aktarıldı, aynı kümelerde yeniden doğrulandı ve yeni bir commit'le yüklendi.
   - **`query-names.toml`:** etiketlerin sorgu adları ([0024](0024-gliner-sorgu-adlari.md)). Model bu adlarla eğitildi; başka adlarla ölçülmedi.
   - **Model kartı:** kullanım, sonuçlar ve sınırları, eğitim, yeniden üretme, lisans.
 - **Lisans:** Apache-2.0.
