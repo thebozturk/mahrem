@@ -88,7 +88,8 @@ Ret gerekçeleri:
 | Hangi checkpoint | 2. tohum, 2000. adım; seçim [0025](../decisions/0025-ince-ayar-secim-protokolu.md)'e göre |
 | Ölçüm | [rapor](../../reports/finetune-gold-v0/README.md): kapalı bölümde sızıntısız belge %90,9 |
 | İçerik | PyTorch (`model.safetensors`), ONNX (`onnx/`), [`query-names.toml`](query-names.toml), model kartı |
-| Hugging Face commit | `bde5b6855b788efe526bdfe96f56b3de2d20e6c8` |
+| Hugging Face commit | `0e1001e60e9bfd9e3fc9b4676028e463d2a19809`; ilk yükleme `bde5b68`, ONNX'te `null_logits` yoktu ([0037](../decisions/0037-ner-calisma-zamani-ve-model-edinme.md)) |
 | `model.safetensors` (SHA-256) | `7530399196c38c5b90b3ea10ac3201a921e69986ea21f135a63d6f122e919bb8` |
-| `onnx/model.onnx` (SHA-256) | `a2cab2f5b8eaa8c0bf5d7bfdf1b77678ad278e61aa71e752c3bb254445f67bfd` |
-| `onnx/model.onnx.data` (SHA-256) | `34a63c9dd3049f61564ecbeff416d66917917754874c5b860f7e9d5e7b0ad305` |
+| `onnx/model.onnx` (SHA-256) | `8f1369402cf6f6362e9420dab9222bccda54e6f4e28247571586714d6dcebfc5` |
+| `onnx/model.onnx.data` (SHA-256) | `0ccb3d730518e055259ba81e391d16a85c83e18352de83a42f0c95bbadd40f5a` |
+| `tokenizer.json` (SHA-256) | `b107e2e5998e7429491aaae7807d8b0815ff3e06fcb5ba95bc6a35c9b93185c5` |

@@ -13,7 +13,7 @@ Son güncelleme: 2026-12-09
 - NER'in çalışma zamanı ([karar 0037](docs/decisions/0037-ner-calisma-zamani-ve-model-edinme.md)):
   - `mahrem-ner`'e `ort` 2.0.0-rc.13 (`load-dynamic`) ve C kütüphanesiz `tokenizers` eklendi; `cargo deny` temiz.
   - Deneme: Rust tokenizer'ı Python'la aynı kimlikleri, Rust'tan çalışan ONNX Runtime PyTorch'la aynı adayları verdi (logit farkı en çok 2,2·10⁻⁴).
-  - gliner2'nin çekimser kalma kapısı grafiğin dışındaydı; ONNX `null_logits` çıktısıyla yeniden aktarıldı ve doğrulandı (açıkta 753/753, zorda 82/82).
+  - gliner2'nin çekimser kalma kapısı grafiğin dışındaydı; ONNX `null_logits` çıktısıyla yeniden aktarıldı ve doğrulandı (açıkta 753/753, zorda 82/82). Hugging Face'te commit `0e1001e`; PyTorch ağırlıkları değişmedi.
   - Kütüphane ağa çıkmaz; Python'da `mahrem[ner]` modeli sabit SHA'yla, açık bir çağrıyla indirecek.
 - İnce ayarlı modelin yayını ([karar 0036](docs/decisions/0036-ince-ayarli-modelin-yayini.md)):
   - Ölçülen model Hugging Face'te [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1) olarak yayınlandı (commit `bde5b68`): PyTorch, ONNX, sorgu adları ve model kartı; Apache-2.0. Depodaki dosyaların özetleri yereldekilerle aynı.
