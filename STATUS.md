@@ -2,14 +2,21 @@
 
 Bu dosya "nerede kaldık" sorusunun cevabıdır. Kısa kalır ve her iş bitiminde üzerine yazılır; geçmiş `git log`'dadır, büyük plan [ROADMAP.md](ROADMAP.md)'dedir.
 
-Son güncelleme: 2026-12-08
+Son güncelleme: 2026-12-09
 
 ## Aşama
 
-**v0.5** (model katmanı). Çıkış kapısı: Kapı 2, sızıntısız belge en az %80 ve geri yerleştirme en az %99. Geri yerleştirme geliştirme setinde %99,3; Kapı 2'nin sayısı bağımsız setteki tek ölçümden gelecek ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)). Sızıntısız belge oranı ince ayarlı modeli bekliyor.
+**v0.5** (model katmanı). Çıkış kapısı: Kapı 2, sızıntısız belge en az %80 ve geri yerleştirme en az %99. Geri yerleştirme geliştirme setinde %99,3; Kapı 2'nin sayısı bağımsız setteki tek ölçümden gelecek ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)). Sızıntısız belge ölçütü ince ayarlı modelle kapalı bölümde sağlandı: %90,9 ([rapor](reports/finetune-gold-v0/README.md)). Model henüz Mahrem'in içinde çalışmıyor.
 
 ## Son biten
 
+- İnce ayar ([karar 0025](docs/decisions/0025-ince-ayar-secim-protokolu.md), [rapor](reports/finetune-gold-v0/README.md)):
+  - GLiNER2.5 KVKK TR eğitim verisi v1 ile CPU'da tam ince ayardan geçti. Üç tohum, 3 epoch; tohum başına 183 dk.
+  - Seçim açık bölümde yapıldı: 2. tohumun 2000. adımı, eşik 0,3. Açıkta sızıntısız belge %59,5'ten %94,8'e çıktı; bu sayı seçim yüzünden iyimser.
+  - Kapalı bölüm bir kez ölçüldü (v0'da 4. ölçüm): **sızıntısız belge %90,9 (431/474)**, yüksek risk %91,1, yanlış alarm %3,1. Kapı 2'nin sızıntı ölçütü sağlandı. Ölçüm Mahrem'in sentetik metninde; gerçek trafik ölçülmedi.
+  - Özel nitelikli kategorilerin korunması kapalıda %91,3. En zayıf etiketler ceza kaydı (%73,5) ve üyelik (%76,7). Zor örneklerde artış küçük: %71,8'den %76,1'e.
+  - ONNX'te eşiği geçen span'ler PyTorch'la aynı: açıkta 753/753 parça, zor örneklerde 82/82. 512 token'ı aşan bir parça karşılaştırmaya girmedi.
+  - Ağırlıklar yayımlanmadı; bu ayrı bir karar.
 - Eğitim verisi v1 üretildi ([üretim notu](docs/training/README.md#üretim-train-v1), [rapor](docs/training/train-v1.report.md)):
   - Qwen3.5 9B 8-bit ile 7.965 örnek: 6.104 kabul, ret %23,4. Hedef 6.000 olduğu için 8.800'lük plan 6.100 kabulde durduruldu.
   - Altın setin iki bölümü ve zor örneklerle karşılaştırıldı: birebir ve yakın kopya 0.
@@ -115,7 +122,7 @@ Son güncelleme: 2026-12-08
 
 ## Sıradaki
 
-1. İnce ayar ([0025](docs/decisions/0025-ince-ayar-secim-protokolu.md)): CPU'da üç tohumla eğitim, açık bölümde seçim, ONNX doğrulaması, kapalı bölümde tek ölçüm. Eğitim verisi hazır.
+1. İnce ayarlı modeli Mahrem'e almak: `mahrem-ner`'de ONNX Runtime ile çıkarım, 600 karakterlik parçalar, 512 token'ı aşan parçanın bölünmesi. Ağırlıkların yayımlanması ayrı bir karar.
 2. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
 3. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): M1'de üretim ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)), karar formu, mühür ve tek ölçüm.
 
