@@ -29,8 +29,11 @@ Komutlar:
       Tahminleri ölçer. Rapor metin ya da değer içermez.
 
   predict --gold <altın.jsonl>... --out <tahmin.jsonl>
+          [--ner <model-dizini> --onnxruntime <kütüphane>]
       Mahrem'in yapısal tanıyıcılarıyla tahmin dosyası üretir ve gecikmeyi
-      (2.000 karakterde p95) ölçer.
+      (2.000 karakterde p95) ölçer. `--ner`: ince ayarlı modelin 0,3 eşiği
+      geçen span'leri skorsuz eklenir; modelin belge başına gecikmesi de
+      yazılır.
 
   validate <altın.jsonl>... [--pred <tahmin.jsonl>]
       Altın set ve tahmin dosyalarını doğrular.
@@ -201,14 +204,22 @@ fn percentile(sorted: &[f64], p: f64) -> f64 {
 }
 
 fn predict(args: &Args) -> Result<(), String> {
-    args.check_known(&["gold", "out"])?;
+    args.check_known(&["gold", "out", "ner", "onnxruntime"])?;
     let (_, files) = load_gold(&args.all("gold"))?;
     let out_path = args.need("out")?;
+    let mut ner = match args.one("ner") {
+        Some(dir) => Some(
+            mahrem_ner::Ner::load(Path::new(&dir), Path::new(&args.need("onnxruntime")?))
+                .map_err(|e| format!("{dir}: {e}"))?,
+        ),
+        None => None,
+    };
+    let mut ner_timings = Vec::new();
     let mut out = String::new();
     let mut n = 0;
     let mut timings = Vec::new();
     for rec in files.iter().flat_map(|(_, r)| r) {
-        let spans: Vec<PredictedSpan> = mahrem_core::analyze_with(&rec.text, 0.0)
+        let mut spans: Vec<PredictedSpan> = mahrem_core::analyze_with(&rec.text, 0.0)
             .iter()
             .map(|e| PredictedSpan {
                 start: e.start,
@@ -218,6 +229,22 @@ fn predict(args: &Args) -> Result<(), String> {
                 score: Some((f64::from(e.score) * 1000.0).round() / 1000.0),
             })
             .collect();
+        if let Some(ner) = ner.as_mut() {
+            let start = Instant::now();
+            let found = ner
+                .detect(&rec.text)
+                .map_err(|e| format!("{}: {e}", rec.id))?;
+            ner_timings.push(start.elapsed().as_secs_f64() * 1000.0);
+            // Modelin eşiği uygulandı. Skorsuz yazılır: `score --min-score`
+            // yalnızca çekirdeğin tahminlerine uygulanır (karar 0025).
+            spans.extend(found.iter().map(|e| PredictedSpan {
+                start: e.start,
+                end: e.end,
+                label: e.label,
+                text: None,
+                score: None,
+            }));
+        }
         let line = serde_json::to_string(&PredictionRecord {
             id: rec.id.clone(),
             spans,
@@ -251,6 +278,15 @@ fn predict(args: &Args) -> Result<(), String> {
             ""
         }
     );
+    if !ner_timings.is_empty() {
+        ner_timings.sort_by(f64::total_cmp);
+        println!(
+            "NER, belge başına: p50 {:.0} ms, p95 {:.0} ms, en çok {:.0} ms",
+            percentile(&ner_timings, 0.5),
+            percentile(&ner_timings, 0.95),
+            ner_timings.last().copied().unwrap_or(0.0),
+        );
+    }
     Ok(())
 }
 
