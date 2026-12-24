@@ -2,7 +2,7 @@
 
 Bu dosya "nerede kaldık" sorusunun cevabıdır. Kısa kalır ve her iş bitiminde üzerine yazılır; geçmiş `git log`'dadır, büyük plan [ROADMAP.md](ROADMAP.md)'dedir.
 
-Son güncelleme: 2026-12-09
+Son güncelleme: 2026-12-24
 
 ## Aşama
 
@@ -10,7 +10,9 @@ Son güncelleme: 2026-12-09
 
 ## Son biten
 
-- Sürüm 0.3.0 hazırlandı: workspace sürümü ve CHANGELOG. Release iş akışının test adımı artık `onnxruntime`'ı da kuruyor; NER'in kütüphane bulma ve yükleme testi 4 işletim sisteminde ve Python 3.10 ile 3.14'te çalışacak.
+- v0.3.0 yayımlandı: [`mahrem`](https://pypi.org/project/mahrem/0.3.0/) PyPI'de (`mahrem[ner]` ekiyle), [`mahrem-core`](https://crates.io/crates/mahrem-core/0.3.0) crates.io'da, [GitHub Release](https://github.com/thebozturk/mahrem/releases/tag/v0.3.0). NER modeli artık pakette.
+  - Tekerlekler yedi hedefte derlendi (musl ve Windows dahil). Kurulu tekerlek 4 işletim sisteminde, Python 3.10 (onnxruntime 1.23.2) ve 3.14 (1.32.0) ile test edildi; NER'in kütüphane bulma ve yükleme testi hepsinde geçti.
+  - GitHub'ın macOS kapasitesi yüzünden macOS işleri iki kez iptal oldu, yeniden başlatılınca geçti.
 - NER Python paketinde ([paket sayfası](crates/mahrem-py/README.md#names-addresses-and-special-categories)):
   - `mahrem.Ner(model_dir)`, `ner.detect(text)`; `session(ner=...)` ve `mask(..., ner=...)` modeli her mesajda çalıştırır.
   - `mahrem.download_ner()`: commit `0e1001e`'den indirir, dört dosyanın SHA-256'sını denetler. Paket başka hiçbir yerde ağa çıkmaz.
@@ -150,9 +152,8 @@ Son güncelleme: 2026-12-09
 
 ## Sıradaki
 
-1. Sürüm 0.3.0'ın yayını: release iş akışının deneme koşusu (TestPyPI; `tokenizers` ve `ort` yedi hedefte derlenmeli), sonra proje sahibi `v0.3.0` etiketini atar ve yayın adımlarını onaylar ([0013](docs/decisions/0013-yayin-akisi.md)).
-2. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
-3. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): M1'de üretim ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)), karar formu, mühür ve tek ölçüm.
+1. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
+2. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): M1'de üretim ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)), karar formu, mühür ve tek ölçüm.
 
 ## Yarım kalan iş
 
