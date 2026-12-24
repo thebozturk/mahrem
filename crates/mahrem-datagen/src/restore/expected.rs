@@ -168,7 +168,9 @@ struct Answer {
 }
 
 /// Yazarın çıktısını okur: düşünme bloğu ve kod bloğu atılır, ilk `{` ile
-/// son `}` arası JSON diye okunur.
+/// son `}` arası JSON diye okunur. Metne kopyalanmış istem işaretleri
+/// (`YANIT BAŞI`, `YANIT SONU` satırları) atılır: pilotta Qwen3.5 her
+/// çıktıya ekledi, Gemma eklemedi.
 ///
 /// # Errors
 ///
@@ -182,7 +184,9 @@ pub fn parse_answer(raw: &str) -> std::result::Result<(String, usize), String> {
         return Err("gecersiz-json".into());
     }
     let a: Answer = serde_json::from_str(&s[start..=end]).map_err(|_| "gecersiz-json")?;
-    Ok((a.text, a.unresolved))
+    let text = a.text.strip_prefix("YANIT BAŞI\n").unwrap_or(&a.text);
+    let text = text.strip_suffix("\nYANIT SONU").unwrap_or(text);
+    Ok((text.to_owned(), a.unresolved))
 }
 
 /// Beklenen metni yazan aşama. `i`. örnek, yanıt çalıştırmasının `i`.
@@ -279,6 +283,8 @@ mod tests {
             r#"{"text": "Ayşe'ye yazdık.", "unresolved": 0}"#,
             "<think>tablo</think>\n```json\n{\"text\": \"Ayşe'ye yazdık.\", \"unresolved\": 0}\n```",
             "Çıktı: {\"unresolved\": 0, \"text\": \"Ayşe'ye yazdık.\", \"not\": \"x\"}",
+            // İstemin işaretleri metne kopyalanmış.
+            r#"{"text": "YANIT BAŞI\nAyşe'ye yazdık.\nYANIT SONU", "unresolved": 0}"#,
         ] {
             assert_eq!(
                 parse_answer(raw),
