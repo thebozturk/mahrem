@@ -216,7 +216,7 @@ mahrem-datagen restore expected yazar-b.toml --out runs/restore-blind-v0/yazar-b
 ```
 
 - **Yazarın gördüğü:** Yanıt ve yer tutucu tablosu. Tablodaki değer, yer tutucunun belgede ilk göründüğü yazımdır. Kurallar [maskeleme kılavuzunun](masking.md) geri yerleştirme kurallarıdır, istemde Türkçe yazılır: [`prompts/restore/expected-system.txt`](../crates/mahrem-datagen/prompts/restore/expected-system.txt).
-- **Çıktı:** `{"text": …, "unresolved": …}`.
+- **Çıktı:** `{"text": …, "unresolved": …}`. Yazar istemin işaretlerini (`YANIT BAŞI`, `YANIT SONU` satırları) metne kopyalamışsa bunlar atılır.
   - Okunamayan çıktı `gecersiz-json` gerekçesiyle reddedilir; o vaka formda tek yazarlı görünür.
   - Reddedilmiş bir yanıtın örneği `yanit-yok` diye reddedilir.
 - **Ön koşul:** Yanıt çalıştırması bitmemişse komut başlamaz.
