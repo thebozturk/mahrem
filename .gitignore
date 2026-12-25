@@ -17,6 +17,10 @@ dist/
 .idea/
 .vscode/
 
+# Claude Code ve Cowork: yerel ayarlar ve çıktılar
+.claude/
+Claude outputs/
+
 # İç belgeler: GitHub'a gönderilmez
 /internal/
 
