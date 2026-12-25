@@ -2,11 +2,11 @@
 
 Bu dosya "nerede kaldık" sorusunun cevabıdır. Kısa kalır ve her iş bitiminde üzerine yazılır; geçmiş `git log`'dadır, büyük plan [ROADMAP.md](ROADMAP.md)'dedir.
 
-Son güncelleme: 2026-12-24
+Son güncelleme: 2026-12-25
 
 ## Aşama
 
-**v0.5** (model katmanı). Çıkış kapısı: Kapı 2, sızıntısız belge en az %80 ve geri yerleştirme en az %99. Geri yerleştirme geliştirme setinde %99,3; Kapı 2'nin sayısı bağımsız setteki tek ölçümden gelecek ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)). Sızıntısız belge ölçütü ince ayarlı modelle kapalı bölümde sağlandı: %90,9 ([rapor](reports/finetune-gold-v0/README.md)). Model henüz Mahrem'in içinde çalışmıyor.
+**v0.5** (model katmanı). Çıkış kapısı: Kapı 2, sızıntısız belge en az %80 ve geri yerleştirme en az %99. Geri yerleştirme geliştirme setinde %99,3; Kapı 2'nin sayısı bağımsız setteki tek ölçümden gelecek ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)). Sızıntısız belge ölçütü ince ayarlı modelle kapalı bölümde sağlandı: %90,9 ([rapor](reports/finetune-gold-v0/README.md)). Model Mahrem'in içinde çalışıyor ve 0.3.0'dan beri Python paketinde (`mahrem[ner]`).
 
 ## Son biten
 
