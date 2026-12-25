@@ -6,6 +6,7 @@ use std::process::ExitCode;
 use mahrem_datagen::assemble::{BuildOptions, build};
 use mahrem_datagen::inputs::Inputs;
 use mahrem_datagen::job::Job;
+use mahrem_datagen::label::merge as label_merge;
 use mahrem_datagen::restore::build as restore_build;
 use mahrem_datagen::restore::expected::{ExpectedJob, ExpectedStage, load_replies};
 use mahrem_datagen::restore::merge::{MergeOptions, VIEW_FILE, merge};
@@ -51,6 +52,13 @@ Bağımsız geri yerleştirme seti (karar 0035):
 
   restore build --form <dizin> --out <dizin>
       4. Kararları uygular; seti, SHA-256'sını ve üretim raporunu yazar.
+
+Etiketleme iş akışı (karar 0034):
+  label merge --gold <aday.jsonl>... [--source <ad>=<tahmin.jsonl>]...
+              [--lexicon <degerler.toml>]... --out <dizin>
+      Adayın span'lerini tanıyıcılarla, belgedeki tekrarlarla, sözlüklerle
+      ve verilen tahmin dosyalarıyla (NER) karşılaştırır; hangi belgeyi
+      insanın okuyacağını yazar. Her aday dosyası bir bölümdür.
 ";
 
 struct Args {
@@ -129,6 +137,7 @@ fn main() -> ExitCode {
         "fill" => cmd_fill(&args),
         "blind" => cmd_blind(&args),
         "restore" => cmd_restore(&args),
+        "label" => cmd_label(&args),
         "-h" | "--help" | "help" => {
             print!("{USAGE}");
             return ExitCode::SUCCESS;
@@ -303,6 +312,49 @@ fn restore_build_cmd(args: &Args) -> Result<(), String> {
         },
         s.report.display()
     );
+    Ok(())
+}
+
+fn cmd_label(args: &Args) -> Result<(), String> {
+    let sub = args.positional.first().ok_or("label alt komut ister")?;
+    match sub.as_str() {
+        "merge" => label_merge_cmd(args),
+        other => Err(format!("bilinmeyen label alt komutu: {other}")),
+    }
+}
+
+fn label_merge_cmd(args: &Args) -> Result<(), String> {
+    args.check_known(&["gold", "source", "lexicon", "out"])?;
+    let sources = args
+        .all("source")
+        .into_iter()
+        .map(|s| {
+            s.split_once('=')
+                .map(|(name, path)| (name.to_owned(), PathBuf::from(path)))
+                .ok_or(format!("--source <ad>=<dosya> biçiminde olmalı: {s}"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let opts = label_merge::MergeOptions {
+        gold: args.all("gold").into_iter().map(PathBuf::from).collect(),
+        sources,
+        lexicons: args.all("lexicon").into_iter().map(PathBuf::from).collect(),
+        out: PathBuf::from(args.need("out")?),
+    };
+    let c = label_merge::merge(&opts).map_err(err)?;
+    println!(
+        "{} belge: uyuşan {}, uyuşmazlık {}, elle yazılmış {}",
+        c.documents, c.agreed, c.disagreed, c.handwritten
+    );
+    for (kind, n) in &c.by_kind {
+        println!("  {kind}: {n}");
+    }
+    for (source, n) in &c.by_source {
+        println!(
+            "  kaynak {source}: {n} uyuşmazlık; yalnızca bu kaynak yüzünden okunan {} belge",
+            c.only_source.get(source).copied().unwrap_or(0)
+        );
+    }
+    println!("sonuç: {}", opts.out.join(label_merge::DOCS_FILE).display());
     Ok(())
 }
 
