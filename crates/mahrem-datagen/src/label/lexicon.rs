@@ -246,7 +246,11 @@ fn opens_sentence(chars: &[char], start: usize) -> bool {
                     .map_or(0, |p| p + 1);
                 let word: String = chars[from..i].iter().copied().map(fold).collect();
                 let initial = i - from == 1 && chars[from].is_uppercase();
-                return !(initial || TITLES.contains(&word.as_str()));
+                // "gör" fiil olarak cümle bitirir ("Bunu gör."); unvan olarak
+                // büyük harfle yazılır ("Arş. Gör.", "Öğr. Gör.").
+                let title = TITLES.contains(&word.as_str())
+                    || (word == "gör" && chars[from].is_uppercase());
+                return !(initial || title);
             }
             '\n' | '\r' | '!' | '?' | '…' => return true,
             _ => return false,
@@ -375,6 +379,9 @@ mod tests {
         assert_eq!(hits(&l, "Randevuyu Dr. Uzun verdi.").len(), 1);
         assert_eq!(hits(&l, "İlgili kişi Sn. Uzun, A. Uzun değil.").len(), 2);
         assert!(hits(&l, "Bugün bitti. Uzun sürdü.").is_empty());
+        assert_eq!(hits(&l, "Dün Arş. Gör. Uzun aradı.").len(), 1);
+        assert_eq!(hits(&l, "Dün Öğr. Gör. Uzun aradı.").len(), 1);
+        assert!(hits(&l, "Bunu gör. Uzun sürer.").is_empty());
     }
 
     #[test]
