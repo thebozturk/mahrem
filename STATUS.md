@@ -10,6 +10,12 @@ Son güncelleme: 2026-12-25
 
 ## Son biten
 
+- Etiketleme iş akışının ilk adımı: kaynakların birleştirilmesi ([karar 0038](docs/decisions/0038-etiketleme-kaynaklarin-birlestirilmesi.md), [kılavuz](docs/labeling.md)):
+  - `mahrem-datagen label merge`: adayın span'leri tanıyıcılarla, belgedeki tekrarlarla, sözlüklerle ve verilen tahmin dosyalarıyla (NER) karşılaştırılır. Uyuşmazlık türleri: `eksik`, `bant`, `sinir`, `etiket`, `yapisik`.
+  - Adaydaki span'i bir kaynağın bulamaması uyuşmazlık değildir. Elle yazılmış belgelerin hepsi okunur.
+  - v0'ın açık bölümünde, NER'siz pilot: 681 belgenin 31'i (%4,6) uyuşmazlık. Modelin yer tutucusuz yazdığı IP, MAC ve seri numaraları (16 belge, 26 değer) ve `gold-v0-001299` yakalanıyor; bir test bunu denetler.
+  - `etiket` uyuşmazlıklarının 16'sı da tanıyıcının bilinen yanlışı (hesap numarasını telefon sanması). Sözlük ve tekrar v0'da gerçek bir eksik bulmadı.
+  - NER kaynağıyla pilot yapılmadı: bu makinede model yok.
 - v0.3.0 yayımlandı: [`mahrem`](https://pypi.org/project/mahrem/0.3.0/) PyPI'de (`mahrem[ner]` ekiyle), [`mahrem-core`](https://crates.io/crates/mahrem-core/0.3.0) crates.io'da, [GitHub Release](https://github.com/thebozturk/mahrem/releases/tag/v0.3.0). NER modeli artık pakette.
   - Tekerlekler yedi hedefte derlendi (musl ve Windows dahil). Kurulu tekerlek 4 işletim sisteminde, Python 3.10 (onnxruntime 1.23.2) ve 3.14 (1.32.0) ile test edildi; NER'in kütüphane bulma ve yükleme testi hepsinde geçti.
   - GitHub'ın macOS kapasitesi yüzünden macOS işleri iki kez iptal oldu, yeniden başlatılınca geçti.
@@ -152,7 +158,7 @@ Son güncelleme: 2026-12-25
 
 ## Sıradaki
 
-1. Etiketleme iş akışı ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md)): tanıyıcılar, NER ve sözlükler çalışır; uyuşmazlıkta yerel LLM öneri yazar, kararı insan verir; araç Argilla.
+1. Etiketleme iş akışının kalan adımları ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md), [kılavuz](docs/labeling.md)): uyuşmazlıkta yerel LLM önerisi (`label suggest`); Argilla'ya aktarım, geri alım, %10 örneklem ve %2 kuralı; ikinci etiketleyici uyumu. Önce M1'de NER kaynağıyla pilot.
 2. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): M1'de üretim ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)), karar formu, mühür ve tek ölçüm.
 
 ## Yarım kalan iş

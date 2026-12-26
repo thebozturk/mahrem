@@ -371,10 +371,14 @@ fn guideline_warnings(label: Label, text: &str) -> Vec<IssueKind> {
 
 /// `Ahmet'in`, `Ankara’da` gibi kesme işaretli ekle mi bitiyor?
 fn has_trailing_suffix(text: &str) -> bool {
-    text.rfind(['\'', '’']).is_some_and(|pos| {
-        let rest = &text[pos + 1..];
-        pos > 0 && !rest.is_empty() && rest.chars().all(char::is_alphabetic)
-    })
+    text.char_indices()
+        .rev()
+        .find(|(_, c)| matches!(c, '\'' | '’'))
+        .is_some_and(|(pos, quote)| {
+            // `’` üç bayttır; ek ondan sonra başlar.
+            let rest = &text[pos + quote.len_utf8()..];
+            pos > 0 && !rest.is_empty() && rest.chars().all(char::is_alphabetic)
+        })
 }
 
 /// Yapısal değerleri ayraçlarından arındırıp çekirdekteki doğrulayıcıdan
@@ -745,6 +749,9 @@ mod tests {
     #[test]
     fn suffix_and_honorific_warnings() {
         let line = record("Ahmet'in", json!([span(0, 8, "PERSON", "Ahmet'in")]));
+        assert_eq!(kinds(&line), vec![IssueKind::SuffixInside]);
+        // `’` üç bayttır; ek ondan sonra başlar.
+        let line = record("Ahmet’in", json!([span(0, 8, "PERSON", "Ahmet’in")]));
         assert_eq!(kinds(&line), vec![IssueKind::SuffixInside]);
         let line = record("Ayşe Hanım", json!([span(0, 10, "PERSON", "Ayşe Hanım")]));
         assert_eq!(

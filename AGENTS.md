@@ -20,6 +20,7 @@ Her bilgi tek bir dosyada durur. Aynı şeyi ikinci bir dosyaya yazma, bağlant�
 | Altın set nasıl bir dağılımda, nasıl bölünür? | [docs/gold-set/composition.md](docs/gold-set/composition.md) |
 | Neyi, hangi sınırlarla etiketliyoruz? | [docs/gold-set/labeling-guideline.md](docs/gold-set/labeling-guideline.md) |
 | Sentetik veri nasıl üretilir? | [docs/datagen.md](docs/datagen.md) |
+| Etiketler nasıl onaylanır (etiketleme iş akışı)? | [docs/labeling.md](docs/labeling.md) |
 | İnce ayarın eğitim verisi ve sorgu adları | [docs/training/](docs/training/README.md) |
 | Yapısal tespit neyi, nasıl bulur? | [docs/detection.md](docs/detection.md) |
 | Maskeleme ve geri yerleştirme nasıl çalışır? | [docs/masking.md](docs/masking.md) |
@@ -41,7 +42,7 @@ Her bilgi tek bir dosyada durur. Aynı şeyi ikinci bir dosyaya yazma, bağlant�
 | `crates/mahrem-vault` | Etiket ile gerçek değer eşlemesinin şifreli saklanması |
 | `crates/mahrem-llm` | OpenAI uyumlu istemci; gateway ve veri üretimi ortak kullanır. Varsayılan olarak yalnızca yerel uç |
 | `crates/mahrem-harness` | Kaldığı yerden devam eden toplu iş çalıştırıcı |
-| `crates/mahrem-datagen` | Sentetik veri üretimi (binary); kılavuz: [docs/datagen.md](docs/datagen.md) |
+| `crates/mahrem-datagen` | Sentetik veri üretimi ve etiketleme iş akışı (binary); kılavuzlar: [docs/datagen.md](docs/datagen.md), [docs/labeling.md](docs/labeling.md) |
 | `crates/mahrem-tools` | Ajanların ve MCP sunucusunun ortak araç tanımları |
 | `crates/mahrem-gateway` | LLM gateway (binary) |
 | `crates/mahrem-bench` | Benchmark CLI (binary); kılavuz: [docs/benchmark.md](docs/benchmark.md) |

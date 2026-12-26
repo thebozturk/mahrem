@@ -11,6 +11,7 @@
 //! altın set doğrulayıcısından geçer.
 //! [`assemble`] çalıştırmaları birleştirir, tekilleştirir ve böler.
 //! [`restore`] bağımsız geri yerleştirme setini üretir (karar 0035).
+//! [`label`] etiketleme iş akışıdır (karar 0034).
 //!
 //! Çalıştırma kılavuzu: `docs/datagen.md`.
 
@@ -25,6 +26,7 @@ pub mod handwritten;
 pub mod hard;
 pub mod inputs;
 pub mod job;
+pub mod label;
 pub mod prompt;
 pub mod restore;
 pub mod spec;
