@@ -77,8 +77,11 @@ pub struct ChatRequest {
     /// Çekirdek örnekleme eşiği.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub top_p: Option<f64>,
-    /// Örnekleme tohumu.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Örnekleme tohumu. İsteğe en çok [`MAX_SEED`] yazılır: üst bit atılır.
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "serialize_seed"
+    )]
     pub seed: Option<u64>,
     /// Üretilecek en çok token.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -88,6 +91,19 @@ pub struct ChatRequest {
     pub response_format: Option<ResponseFormat>,
     /// Akış kapalı; istemci akışı desteklemez.
     stream: bool,
+}
+
+/// İsteğe yazılan en büyük tohum: 2⁶³ − 1. Kimi sunucular (vLLM) tohumu
+/// işaretli 64 bit sayı olarak okur ve daha büyüğünü 400 ile reddeder.
+pub const MAX_SEED: u64 = u64::MAX >> 1;
+
+// serde `serialize_with` imzası referans ister.
+#[allow(clippy::ref_option)]
+fn serialize_seed<S: serde::Serializer>(seed: &Option<u64>, s: S) -> Result<S::Ok, S::Error> {
+    match seed {
+        Some(seed) => s.serialize_u64(seed & MAX_SEED),
+        None => s.serialize_none(),
+    }
 }
 
 impl ChatRequest {
@@ -119,7 +135,8 @@ impl ChatRequest {
         self
     }
 
-    /// Tohumu ayarlar.
+    /// Tohumu ayarlar. [`MAX_SEED`]'den büyük tohumun üst biti isteğe
+    /// yazılırken atılır; küçük tohum olduğu gibi gider.
     #[must_use]
     pub fn seed(mut self, seed: u64) -> Self {
         self.seed = Some(seed);
@@ -206,6 +223,23 @@ impl RawResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn seed_fits_a_signed_64_bit_integer() {
+        let sent = |seed: u64| {
+            let req = ChatRequest::new("m", Vec::new()).seed(seed);
+            serde_json::to_value(&req).unwrap()["seed"]
+                .as_u64()
+                .unwrap()
+        };
+        assert_eq!(sent(0), 0);
+        assert_eq!(sent(3), 3);
+        assert_eq!(sent(MAX_SEED), 9_223_372_036_854_775_807);
+        assert_eq!(sent(MAX_SEED + 1), 0);
+        // vLLM'in reddettiği tohum: üst bit atılır, gerisi aynı kalır.
+        assert_eq!(sent(12_555_988_030_400_410_512), 3_332_615_993_545_634_704);
+        assert_eq!(sent(u64::MAX), MAX_SEED);
+    }
 
     #[test]
     fn request_serializes_only_set_fields() {
