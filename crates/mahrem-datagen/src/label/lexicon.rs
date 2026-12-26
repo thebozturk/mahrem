@@ -18,8 +18,9 @@
 //!   bulunmaz, çünkü orada her sözcük büyük harfle başlar ("Uzun bir
 //!   süre…", "Sen de gel"). Unvan kısaltmasının noktası cümle bitirmez
 //!   (`Dr. Ayşe`). Çok sözcüklü değerde bu iki koşul aranmaz.
-//! - Tamamı büyük harfle yazılmış sözcük de ad listesinde aranır (`AYŞE`);
-//!   hem ad hem sözcük olanlar (`DENİZ`) orada aranmaz.
+//! - Tamamı büyük harfle yazılmış sözcük de ad listesinde aranır (`AYŞE`).
+//!   Çekirdeğin "hem ad hem sözcük" listesindekiler (`DENİZ`) orada aranmaz;
+//!   liste kısadır, `UZUN` ve `KARA` gibi soyadları yine bulunur.
 //! - Özel nitelikli, tek sözcüklü ve en az [`MIN_STEM`] harfli değer en çok
 //!   [`MAX_SUFFIX`] harflik ekle de bulunur (`astımı`, `ASTIMI`); ek aralığın
 //!   dışında kalır. Kısa değerde ek aranmaz: `Laz`, `lazım`'ı bulurdu.
@@ -47,8 +48,8 @@ const MIN_STEM: usize = 5;
 const MAX_GAP: usize = 3;
 /// Noktası cümle bitirmeyen unvan kısaltmaları, küçük harfle.
 const TITLES: &[&str] = &[
-    "dr", "av", "sn", "prof", "doç", "op", "uzm", "öğr", "yrd", "arş", "gör", "müh", "mim", "ecz",
-    "hz", "alb", "yzb", "bnb", "tğm", "dt", "vet",
+    "dr", "av", "sn", "bn", "by", "prof", "doç", "op", "uzm", "öğr", "yrd", "arş", "müh", "mim",
+    "ecz", "hz", "alb", "yzb", "bnb", "tğm", "dt", "vet",
 ];
 
 /// Sözlükte aranan etiket mi? Ad, adres, kurum ve özel nitelikli veri.

@@ -218,7 +218,7 @@ fn compare(rec: &GoldRecord, part: &str, sources: &[DocSource<'_>]) -> Doc {
         }
     };
     for (i, c) in rec.spans.iter().enumerate() {
-        if attached(&chars, c) {
+        if attached(&chars, c, &rec.spans) {
             push(
                 Kind::Attached,
                 &SourceSpan::new(c.label, c.start, c.end),
@@ -280,24 +280,28 @@ fn compare(rec: &GoldRecord, part: &str, sources: &[DocSource<'_>]) -> Doc {
 ///
 /// - Rakamla biten span'den hemen sonra, ya da rakamla başlayan span'den
 ///   hemen önce rakam geliyorsa numara span'in dışında sürüyordur. Arada
-///   tek bir `-`, `.` ya da `/` olsa da öyledir (`1234567-5001`).
+///   tek bir `-`, `.` ya da `/` olsa da öyledir (`1234567-5001`); ayracın
+///   öte yanındaki rakam başka bir aday span'indeyse değildir
+///   (`01.02.2025-05.02.2025`).
 /// - E-postanın ardından harf ya da rakam, ya da `.`, `-`, `_` ve harf ya da
 ///   rakam geliyorsa adres sürüyordur (`…@example.com.com`).
 ///
 /// Ek kesme işaretiyle yazılır (`…@example.com'a`); ona dokunulmaz.
-fn attached(chars: &[char], c: &GoldSpan) -> bool {
+fn attached(chars: &[char], c: &GoldSpan, spans: &[GoldSpan]) -> bool {
     if c.end <= c.start || c.end > chars.len() {
         return false;
     }
     let digit = |i: usize| chars.get(i).is_some_and(char::is_ascii_digit);
     let alnum = |i: usize| chars.get(i).is_some_and(|ch| is_word(*ch));
     let joint = |i: usize| matches!(chars.get(i), Some('-' | '.' | '/'));
-    if digit(c.end - 1) && (digit(c.end) || (joint(c.end) && digit(c.end + 1))) {
+    // Ayracın öte yanında, etiketsiz bir rakam.
+    let loose = |i: usize| digit(i) && !spans.iter().any(|s| s.start <= i && i < s.end);
+    if digit(c.end - 1) && (digit(c.end) || (joint(c.end) && loose(c.end + 1))) {
         return true;
     }
     if digit(c.start)
         && ((c.start > 0 && digit(c.start - 1))
-            || (c.start > 1 && joint(c.start - 1) && digit(c.start - 2)))
+            || (c.start > 1 && joint(c.start - 1) && loose(c.start - 2)))
     {
         return true;
     }
@@ -836,7 +840,7 @@ mod tests {
     #[test]
     fn attached_text() {
         let t = "Yaz: ali@example.com.com ya da ali@example.comʼa; no 123456 ve 1234567. \
-                 Hesap 7654321-5001, tarih 01.02.2020.";
+                 Hesap 7654321-5001, tarih 01.02.2020-05.02.2021.";
         let r = rec(
             t,
             &[
@@ -846,6 +850,7 @@ mod tests {
                 (Label::AccountId, "123456"),
                 (Label::AccountId, "7654321"),
                 (Label::Date, "01.02.2020"),
+                (Label::Date, "05.02.2021"),
             ],
             Source::Llm,
         );
