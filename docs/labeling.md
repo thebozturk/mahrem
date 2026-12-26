@@ -24,6 +24,8 @@ mahrem-datagen label merge --gold data/gold-v1/gold-v1.open.jsonl \
 | NER ve öteki modeller | `--source`'taki ad | [Tahmin dosyası](gold-set/README.md); `mahrem-bench predict --ner` ya da `tools/candidates/predict.py` yazar |
 
 - **Tahmin dosyası** adaydaki her belgeyi içermelidir. Eksik belge "bulgu yok" sayılmaz, komut durur.
+- **Doğrulama:** Aday ve tahmin dosyaları altın setin doğrulayıcısından geçer; hata varsa komut durur. İki aday dosyasının adı aynı olamaz.
+- **`mahrem-bench predict` çıktısı** tanıyıcıların adaylarını da içerir. Tanıyıcının aynı skorla verdiği span o dosyanın kaynağına sayılmaz; `--ner` ile yazılan model span'leri skorsuzdur ve sayılır.
 - **Sözlük dosyası** veri üretiminin [değer listesi](datagen.md#eğitim-verisi-girdileri) biçimindedir.
 
 ### Uyuşmazlık türleri
@@ -31,22 +33,25 @@ mahrem-datagen label merge --gold data/gold-v1/gold-v1.open.jsonl \
 | Tür | Ne demek |
 | --- | --- |
 | `eksik` | Bir kaynak, adayda hiçbir span'e değmeyen bir değer buldu |
-| `bant` | Aynısı, ama kaynağın skoru eşiğin (0,5) altında |
-| `sinir` | Kaynak ile aday aynı etikette, sınırları farklı |
+| `bant` | Aynısı, ama tanıyıcının skoru eşiğin (0,5) altında |
+| `sinir` | Kaynak ile aday aynı etikette, sınırları farklı; tekrar ve sözlükte: aday, bilinen değerin yalnızca bir parçasını etiketlemiş |
 | `etiket` | Kaynak ile aday aynı yerde farklı etiket veriyor |
-| `yapisik` | Adaydaki numara ya da e-posta span'in dışında sürüyor (`…@example.com.com`) |
+| `yapisik` | Adaydaki numara ya da e-posta span'in dışında sürüyor: bitişik rakam, `-`, `.` ya da `/` ve rakam (`1234567-5001`), e-postada harf (`…@example.com.com`) |
 
 - **Uyuşmazlık sayılmayan:** Adaydaki bir span'i bir kaynağın bulamaması. Değeri üretici yerleştirdi; orada olduğu kesindir.
-- **Zayıf kaynaklar:** Tekrar ve sözlük yalnızca `eksik` yazar. Bir aday span'ine değen bulguları atılır ("Atatürk Caddesi"ndeki ad gibi).
-- **Düşük skor:** Skoru eşiğin altında kalıp bir aday span'ine değen bulgu atılır.
+- **Zayıf kaynaklar:** Tekrar ve sözlük adayda olmayan değeri `eksik` diye yazar. Bir aday span'ine değen bulguları atılır ("Atatürk Caddesi"ndeki ad gibi). Tek istisna: bulgu aynı etiketli aday span'ini içine alıyor ve ondan uzunsa `sinir` olur (`Ayşe Kaya`'da yalnızca `Kaya` etiketli).
+- **Düşük skor:** Belirsizlik bandı yalnızca tanıyıcılarındır. Skoru eşiğin altında kalıp bir aday span'ine değen tanıyıcı bulgusu atılır. Tahmin dosyasındaki span modelin kendi eşiğini geçmiştir; skoruna bakılmaz.
+- **Tekrarın sınırları:** Yaş, 3 karakterden kısa metin ve 5 harf ve rakamdan kısa numara aranmaz. Tanıyıcı aynı aralığı başka etiketle bulursa bulgu tanıyıcının adıyla çıkar.
 - **Elle yazılmış belge:** Adayı yoktur; uyuşmazlığı olmasa da okunur (`elle-yazilmis`).
 
 ### Sözlüğün kuralları
 
 - Ad, adres, kurum ve özel nitelikli veri aranır. Numaraları tanıyıcılar bulur.
-- Arama Türkçe küçük harfle ve sözcük sınırında yapılır.
-- Ad, adres ve kurum metinde büyük harfle başlamalıdır. Tek sözcüklü olanı cümlenin ya da satırın başında bulunmaz ("Uzun bir süre…").
+- Arama Türkçe küçük harfle ve sözcük sınırında yapılır. Değerin sözcükleri arasında en çok 3 noktalama ya da boşluk olabilir (`No: 75 Kat: 8`).
+- Tek sözcüklü ad, adres ve kurum metinde büyük harfle başlamalıdır ve cümlenin ya da satırın başında bulunmaz ("Uzun bir süre…"). Unvan kısaltmasının noktası cümle bitirmez (`Dr. Ayşe`). Çok sözcüklü değerde bu iki koşul aranmaz.
+- Tamamı büyük harfle yazılmış sözcük de ad listesinde aranır (`AYŞE`); hem ad hem sözcük olanlar (`DENİZ`) orada aranmaz.
 - Özel nitelikli, tek sözcüklü ve en az 5 harfli değer en çok 6 harflik ekle de bulunur (`astımı`). Kısa değerde ek aranmaz: `Laz`, `lazım`'ı bulurdu.
+- **Bulunmayanlar:** küçük harfle yazılmış tek sözcüklü ad (`ayşe`), cümle başındaki tek sözcüklü ad ve 3 harften kısa değer.
 
 ### Çıktılar
 
@@ -59,5 +64,6 @@ Komut, v0'ın açık bölümünde yalnızca gömülü kaynaklarla (NER'siz) çal
 
 - 681 belgenin 31'i (%4,6) uyuşmazlık: `eksik` 27, `etiket` 16, `sinir` 2, `yapisik` 2.
 - **Bilinen eksikler yakalandı:** Modelin yer tutucusuz yazdığı IP, MAC ve seri numaraları 16 belgede 26 değer olarak çıktı. `gold-v0-001299`'daki `…@example.com.com` hem `yapisik` hem `sinir` olarak çıktı. Bir test bunu denetler.
+- **Sözlük kendi değerlerini buluyor:** Açık bölümde etiketlenmiş her ad, adres, kurum ve özel nitelikli değer, başka bir belgeye aynen yazılınca bulunuyor (yukarıdaki "bulunmayanlar" dışında). Bir test bunu da denetler.
 - **`etiket` uyuşmazlıklarının 16'sı da tanıyıcının bilinen yanlışı:** 5 ile başlayan hesap numarası telefon, checksum'ı tutan numara VKN ya da kart sanılıyor. Adayın etiketi doğru.
 - **Sözlük ve tekrar v0'da bir şey bulmadı:** Üretim, yer tutucu dışındaki adı zaten reddediyor ve v0 her geçişi etiketliyor. Sözlüğün ilk hali 26 belgeyi boşuna okutuyordu (`lazım`, cümle başındaki `Uzun`, `Sen`); yukarıdaki iki kural bunun üzerine eklendi. Kalan tek bulgu bir `dernek` sözcüğü.

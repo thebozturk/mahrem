@@ -5,13 +5,20 @@
 //! söyleyebilir:
 //!
 //! - span adaydakiyle birebir aynı: uyuşma;
-//! - adayda hiçbir span'e değmiyor: `eksik`, skoru eşiğin altındaysa `bant`;
+//! - adayda hiçbir span'e değmiyor: `eksik`;
 //! - aynı etiketli bir aday span'ine değiyor ama sınırı farklı: `sinir`;
 //! - yalnızca başka etiketli aday span'lerine değiyor: `etiket`.
 //!
-//! Zayıf kaynaklar (tekrar ve sözlük) yalnızca `eksik` yazar; bir aday
-//! span'ine değen bulguları atılır ("Atatürk Caddesi"ndeki ad gibi).
-//! Skoru eşiğin altında kalıp bir aday span'ine değen bulgu da atılır.
+//! Zayıf kaynaklar (tekrar ve sözlük) adayda olmayan değeri `eksik` diye
+//! yazar. Bir aday span'ine değen bulguları atılır ("Atatürk Caddesi"ndeki
+//! ad gibi); tek istisna, aynı etiketli aday span'ini içine alan daha uzun
+//! bulgudur (`sinir`): aday, bilinen değerin bir parçasını etiketlemiş.
+//!
+//! Belirsizlik bandı yalnızca tanıyıcılarındır: skoru eşiğin altındaki
+//! tanıyıcı bulgusu adaya değmiyorsa `bant` olur, değiyorsa atılır. Tahmin
+//! dosyasındaki span modelin kendi eşiğini geçmiştir; skoruna bakılmaz.
+//! `mahrem-bench predict` dosyasına tanıyıcıların adaylarını da yazar;
+//! tanıyıcının aynı skorla verdiği span o dosyanın kaynağına sayılmaz.
 //!
 //! Elle yazılmış belgenin adayı yoktur; uyuşmazlığı olmasa da okunur.
 
@@ -21,13 +28,16 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use mahrem_core::{DEFAULT_MIN_SCORE, Label, analyze_with};
-use mahrem_dataset::{Domain, GoldRecord, GoldSpan, PredictionRecord, Source};
+use mahrem_dataset::validate::Severity;
+use mahrem_dataset::{Domain, GoldRecord, GoldSet, GoldSpan, PredictionRecord, Source};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::lexicon::Lexicon;
-use super::{CANDIDATE, Kind, LEXICON, RECOGNIZERS, REPEATS, SourceSpan, repeat};
-use crate::assemble::load_jsonl;
+use super::{
+    CANDIDATE, Kind, LEXICON, RECOGNIZERS, REPEATS, SourceSpan, contains, is_word, repeat,
+    weak_keeps,
+};
 use crate::error::io;
 use crate::inputs::Inputs;
 use crate::{Error, Result};
@@ -164,10 +174,12 @@ impl Counts {
     }
 }
 
-/// Bir belgenin kaynakları: ad, span'ler ve kaynağın zayıf olup olmadığı.
+/// Bir belgenin kaynakları: ad, span'ler, kaynağın zayıf olup olmadığı ve
+/// skorlarına belirsizlik bandının uygulanıp uygulanmadığı.
 struct DocSource<'a> {
     name: &'a str,
     weak: bool,
+    band: bool,
     spans: Vec<SourceSpan>,
 }
 
@@ -217,7 +229,7 @@ fn compare(rec: &GoldRecord, part: &str, sources: &[DocSource<'_>]) -> Doc {
     }
     for src in sources {
         for s in &src.spans {
-            let low = s.score.is_some_and(|x| x < f64::from(DEFAULT_MIN_SCORE));
+            let low = src.band && s.score.is_some_and(|x| x < f64::from(DEFAULT_MIN_SCORE));
             let touched: Vec<usize> = (0..rec.spans.len())
                 .filter(|&i| overlaps(s, &rec.spans[i]))
                 .collect();
@@ -226,7 +238,13 @@ fn compare(rec: &GoldRecord, part: &str, sources: &[DocSource<'_>]) -> Doc {
                 push(kind, s, src.name, None);
                 continue;
             }
-            if src.weak || low {
+            if low {
+                continue;
+            }
+            if src.weak {
+                if let Some(&i) = touched.iter().find(|&&i| contains(s, &rec.spans[i])) {
+                    push(Kind::Boundary, s, src.name, Some(i));
+                }
                 continue;
             }
             let same = |i: &usize| rec.spans[*i].label == s.label;
@@ -261,7 +279,8 @@ fn compare(rec: &GoldRecord, part: &str, sources: &[DocSource<'_>]) -> Doc {
 /// Span'e metin yapışmış mı?
 ///
 /// - Rakamla biten span'den hemen sonra, ya da rakamla başlayan span'den
-///   hemen önce rakam geliyorsa numara span'in dışında sürüyordur.
+///   hemen önce rakam geliyorsa numara span'in dışında sürüyordur. Arada
+///   tek bir `-`, `.` ya da `/` olsa da öyledir (`1234567-5001`).
 /// - E-postanın ardından harf ya da rakam, ya da `.`, `-`, `_` ve harf ya da
 ///   rakam geliyorsa adres sürüyordur (`…@example.com.com`).
 ///
@@ -271,11 +290,15 @@ fn attached(chars: &[char], c: &GoldSpan) -> bool {
         return false;
     }
     let digit = |i: usize| chars.get(i).is_some_and(char::is_ascii_digit);
-    let alnum = |i: usize| chars.get(i).is_some_and(|ch| ch.is_alphanumeric());
-    if digit(c.end - 1) && digit(c.end) {
+    let alnum = |i: usize| chars.get(i).is_some_and(|ch| is_word(*ch));
+    let joint = |i: usize| matches!(chars.get(i), Some('-' | '.' | '/'));
+    if digit(c.end - 1) && (digit(c.end) || (joint(c.end) && digit(c.end + 1))) {
         return true;
     }
-    if digit(c.start) && c.start > 0 && digit(c.start - 1) {
+    if digit(c.start)
+        && ((c.start > 0 && digit(c.start - 1))
+            || (c.start > 1 && joint(c.start - 1) && digit(c.start - 2)))
+    {
         return true;
     }
     if c.label == Label::Email {
@@ -310,10 +333,14 @@ fn part_name(path: &Path) -> String {
 fn load_predictions(
     name: &str,
     path: &Path,
+    gold: &GoldSet,
     lengths: &HashMap<&str, usize>,
 ) -> Result<(HashMap<String, Vec<SourceSpan>>, String)> {
     let bytes = fs::read(path).map_err(io(path))?;
-    let text = String::from_utf8_lossy(&bytes);
+    let text = std::str::from_utf8(&bytes)
+        .map_err(|e| Error::Invalid(format!("{}: {e}", path.display())))?;
+    // Altın setin doğrulayıcısı: aralık, skor ve `text` alanı.
+    stop_on_errors(&gold.check_predictions(&path.display().to_string(), text))?;
     let mut by_id = HashMap::new();
     for (i, line) in text.lines().enumerate() {
         if line.trim().is_empty() {
@@ -357,6 +384,66 @@ fn load_predictions(
     Ok((by_id, sha256(&bytes)))
 }
 
+/// Doğrulayıcı hata bulduysa durur; iletiye ilk birkaç hata girer.
+fn stop_on_errors(issues: &[mahrem_dataset::Issue]) -> Result<()> {
+    let errors: Vec<String> = issues
+        .iter()
+        .filter(|i| i.severity() == Severity::Error)
+        .map(ToString::to_string)
+        .collect();
+    if errors.is_empty() {
+        return Ok(());
+    }
+    let shown = errors
+        .iter()
+        .take(5)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join("\n");
+    Err(Error::Invalid(if errors.len() > 5 {
+        format!("{shown}\n… {} hata daha", errors.len() - 5)
+    } else {
+        shown
+    }))
+}
+
+/// Aday dosyalarını okur ve doğrular: her dosya bir bölümdür.
+fn load_parts(paths: &[PathBuf]) -> Result<(Vec<Part>, GoldSet)> {
+    let mut parts: Vec<Part> = Vec::new();
+    let mut gold = GoldSet::new();
+    for path in paths {
+        let bytes = fs::read(path).map_err(io(path))?;
+        let text = std::str::from_utf8(&bytes)
+            .map_err(|e| Error::Invalid(format!("{}: {e}", path.display())))?;
+        let name = part_name(path);
+        if parts.iter().any(|p| p.name == name) {
+            return Err(Error::Invalid(format!(
+                "{name} bölümü iki kez; aday dosyalarının adı farklı olmalı"
+            )));
+        }
+        gold.add_jsonl(&path.display().to_string(), text);
+        stop_on_errors(gold.issues())?;
+        let records = text
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .map(|l| serde_json::from_str(l).map_err(|e| Error::Invalid(e.to_string())))
+            .collect::<Result<Vec<GoldRecord>>>()?;
+        parts.push(Part {
+            name,
+            sha256: sha256(&bytes),
+            records,
+        });
+    }
+    Ok((parts, gold))
+}
+
+/// Bir bölüm: aday dosyasının adı, özeti ve kayıtları.
+struct Part {
+    name: String,
+    sha256: String,
+    records: Vec<GoldRecord>,
+}
+
 /// Tahmin dosyalarının adları: ayrılmış adlar ve tekrarlar reddedilir.
 fn check_names(sources: &[(String, PathBuf)]) -> Result<()> {
     for (i, (name, _)) in sources.iter().enumerate() {
@@ -378,37 +465,60 @@ fn doc_sources<'a>(
     lexicon: &Lexicon,
     external: &'a [(&'a str, HashMap<String, Vec<SourceSpan>>)],
 ) -> Result<Vec<DocSource<'a>>> {
+    let recognized = |floor: f32| -> Vec<SourceSpan> {
+        analyze_with(&rec.text, floor)
+            .into_iter()
+            .map(|e| SourceSpan {
+                label: e.label,
+                start: e.start,
+                end: e.end,
+                score: Some(f64::from(e.score)),
+            })
+            .collect()
+    };
     let mut sources = vec![
         DocSource {
             name: RECOGNIZERS,
             weak: false,
-            spans: analyze_with(&rec.text, BAND_FLOOR)
-                .into_iter()
-                .map(|e| SourceSpan {
-                    label: e.label,
-                    start: e.start,
-                    end: e.end,
-                    score: Some(f64::from(e.score)),
-                })
-                .collect(),
+            band: true,
+            spans: recognized(BAND_FLOOR),
         },
         DocSource {
             name: REPEATS,
             weak: true,
+            band: false,
             spans: repeat::find(rec)?,
         },
         DocSource {
             name: LEXICON,
             weak: true,
-            spans: lexicon.find(&rec.text),
+            band: false,
+            spans: lexicon.find(&rec.text, |s| weak_keeps(s, &rec.spans)),
         },
     ];
-    for (name, by_id) in external {
-        sources.push(DocSource {
-            name,
-            weak: false,
-            spans: by_id.get(&rec.id).cloned().unwrap_or_default(),
-        });
+    if !external.is_empty() {
+        // `mahrem-bench predict` tanıyıcıların her adayını skoruyla yazar.
+        // Aynı aralık, etiket ve skor tanıyıcının kopyasıdır; dosyanın
+        // kaynağına sayılmaz.
+        let copies = recognized(0.0);
+        let copy = |s: &SourceSpan| {
+            copies.iter().any(|r| {
+                r.start == s.start
+                    && r.end == s.end
+                    && r.label == s.label
+                    && matches!((r.score, s.score), (Some(a), Some(b)) if (a - b).abs() < 1e-4)
+            })
+        };
+        for (name, by_id) in external {
+            let mut spans = by_id.get(&rec.id).cloned().unwrap_or_default();
+            spans.retain(|s| !copy(s));
+            sources.push(DocSource {
+                name,
+                weak: false,
+                band: false,
+                spans,
+            });
+        }
     }
     Ok(sources)
 }
@@ -425,21 +535,16 @@ pub fn merge(opts: &MergeOptions) -> Result<Counts> {
         return Err(Error::Invalid("en az bir aday dosyası gerekli".into()));
     }
     check_names(&opts.sources)?;
-    let mut parts: Vec<(String, String, Vec<GoldRecord>)> = Vec::new();
-    for path in &opts.gold {
-        let digest = sha256(&fs::read(path).map_err(io(path))?);
-        parts.push((part_name(path), digest, load_jsonl(path)?));
-    }
-    let mut lengths: HashMap<&str, usize> = HashMap::new();
-    for rec in parts.iter().flat_map(|p| &p.2) {
-        if lengths.insert(&rec.id, rec.text.chars().count()).is_some() {
-            return Err(Error::Invalid(format!("{} iki kez", rec.id)));
-        }
-    }
+    let (parts, gold) = load_parts(&opts.gold)?;
+    let lengths: HashMap<&str, usize> = parts
+        .iter()
+        .flat_map(|p| &p.records)
+        .map(|rec| (rec.id.as_str(), rec.text.chars().count()))
+        .collect();
 
     let mut lexicon = Lexicon::new();
-    for (_, _, records) in &parts {
-        lexicon.add_records(records);
+    for part in &parts {
+        lexicon.add_records(&part.records);
     }
     let mut lexicon_files = Vec::new();
     for path in &opts.lexicons {
@@ -453,7 +558,7 @@ pub fn merge(opts: &MergeOptions) -> Result<Counts> {
     let mut external = Vec::new();
     let mut source_files = Vec::new();
     for (name, path) in &opts.sources {
-        let (by_id, digest) = load_predictions(name, path, &lengths)?;
+        let (by_id, digest) = load_predictions(name, path, &gold, &lengths)?;
         external.push((name.as_str(), by_id));
         source_files.push(serde_json::json!({
             "name": name,
@@ -466,7 +571,12 @@ pub fn merge(opts: &MergeOptions) -> Result<Counts> {
     let mut total = Counts::default();
     let mut by_part: BTreeMap<String, Counts> = BTreeMap::new();
     let mut by_domain: BTreeMap<Domain, Counts> = BTreeMap::new();
-    for (part, _, records) in &parts {
+    for Part {
+        name: part,
+        records,
+        ..
+    } in &parts
+    {
         for rec in records {
             let sources = doc_sources(rec, &lexicon, &external)?;
             let doc = compare(rec, part, &sources);
@@ -485,10 +595,10 @@ pub fn merge(opts: &MergeOptions) -> Result<Counts> {
     let summary = serde_json::json!({
         "datagen_version": env!("CARGO_PKG_VERSION"),
         "step": "label-merge",
-        "gold": parts.iter().map(|(name, digest, records)| serde_json::json!({
-            "part": name,
-            "sha256": digest,
-            "records": records.len(),
+        "gold": parts.iter().map(|p| serde_json::json!({
+            "part": p.name,
+            "sha256": p.sha256,
+            "records": p.records.len(),
         })).collect::<Vec<_>>(),
         "sources": source_files,
         "lexicon": { "values": lexicon.len(), "files": lexicon_files },
@@ -556,6 +666,7 @@ mod tests {
         DocSource {
             name,
             weak: false,
+            band: name == RECOGNIZERS,
             spans: spans
                 .iter()
                 .map(|(label, value, score)| {
@@ -654,6 +765,37 @@ mod tests {
     }
 
     #[test]
+    fn a_model_score_below_the_recognizer_threshold_still_counts() {
+        let r = rec(TEXT, &[(Label::Person, "Ayşe Demir")], Source::Llm);
+        let s = strong(
+            "ner",
+            TEXT,
+            &[(Label::Organization, "Ayşe Demir", Some(0.45))],
+        );
+        assert_eq!(
+            kinds(&compare(&r, "p", &[s])),
+            [(Kind::Label, "Ayşe Demir")]
+        );
+    }
+
+    #[test]
+    fn weak_source_reports_a_partly_labeled_value() {
+        let r = rec(TEXT, &[(Label::Person, "Demir")], Source::Llm);
+        let mut s = strong(
+            "sozluk",
+            TEXT,
+            &[
+                (Label::Person, "Ayşe Demir", None),
+                (Label::Organization, "Demir", None),
+            ],
+        );
+        s.weak = true;
+        let doc = compare(&r, "p", &[s]);
+        assert_eq!(kinds(&doc), [(Kind::Boundary, "Ayşe Demir")]);
+        assert_eq!(doc.disagreements[0].candidate, Some(0));
+    }
+
+    #[test]
     fn weak_source_only_reports_missing() {
         let r = rec(TEXT, &[(Label::Person, "Ayşe Demir")], Source::Llm);
         let mut s = strong(
@@ -693,7 +835,8 @@ mod tests {
 
     #[test]
     fn attached_text() {
-        let t = "Yaz: ali@example.com.com ya da ali@example.com'a; no 123456 ve 1234567.";
+        let t = "Yaz: ali@example.com.com ya da ali@example.comʼa; no 123456 ve 1234567. \
+                 Hesap 7654321-5001, tarih 01.02.2020.";
         let r = rec(
             t,
             &[
@@ -701,6 +844,8 @@ mod tests {
                 (Label::Email, "ali@example.com"),
                 (Label::AccountId, "123456"),
                 (Label::AccountId, "123456"),
+                (Label::AccountId, "7654321"),
+                (Label::Date, "01.02.2020"),
             ],
             Source::Llm,
         );
@@ -715,6 +860,7 @@ mod tests {
             [
                 (Kind::Attached, Some(0), vec![CANDIDATE.to_owned()]),
                 (Kind::Attached, Some(3), vec![CANDIDATE.to_owned()]),
+                (Kind::Attached, Some(4), vec![CANDIDATE.to_owned()]),
             ]
         );
     }

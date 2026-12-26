@@ -11,7 +11,8 @@ Tarih: 2026-12-25
 
 - **Aday yer tutuculardır; öteki kaynaklar adayı sınar.** Uyuşmazlık beş türdür: adayda olmayan değer (`eksik`, skoru düşükse `bant`), farklı sınır, farklı etiket ve span'e yapışık metin ([kılavuz](../labeling.md)).
 - **Adaydaki span'i bir kaynağın bulamaması uyuşmazlık değildir.** Sayılsaydı belgelerin en az onda biri yalnızca NER'in kaçırdıkları yüzünden okunurdu.
-- **Tekrar ve sözlük zayıf kaynaktır:** yalnızca adayda olmayan değer önerir.
+- **Tekrar ve sözlük zayıf kaynaktır:** adayda olmayan değeri önerir. Bir aday span'ine değen bulgusu atılır; aynı etiketli aday span'ini içine alan daha uzun bulgu sınır uyuşmazlığıdır.
+- **Belirsizlik bandı yalnızca tanıyıcılarındır.** Tahmin dosyasındaki span modelin kendi eşiğini geçmiştir; tanıyıcının eşiği ona uygulanmaz.
 - **Kaynaklar tahmin dosyasıdır.** NER iş akışına bağlanmaz; `mahrem-bench predict` ya da başka bir aracın çıktısı adıyla verilir. Tanıyıcılar, tekrar ve sözlük süreç içinde çalışır.
 - **Elle yazılmış belgenin adayı yoktur; hepsi okunur.**
 - **Araç `mahrem-datagen label` altındadır.** Harness, LLM istemcisi ve karar formu deseni oradadır.

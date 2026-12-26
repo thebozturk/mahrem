@@ -13,23 +13,28 @@
 //! Arama Türkçe küçük harfle ve sözcük sınırında yapılır. Numaralar aranmaz,
 //! onları tanıyıcılar bulur.
 //!
-//! - Ad, adres ve kurum metinde büyük harfle başlamalıdır: `Deniz` bulunur,
-//!   `deniz` bulunmaz. Tek sözcüklü olanı cümlenin ya da satırın başında da
+//! - Tek sözcüklü ad, adres ve kurum metinde büyük harfle başlamalıdır:
+//!   `Deniz` bulunur, `deniz` bulunmaz. Cümlenin ya da satırın başında da
 //!   bulunmaz, çünkü orada her sözcük büyük harfle başlar ("Uzun bir
-//!   süre…", "Sen de gel").
+//!   süre…", "Sen de gel"). Unvan kısaltmasının noktası cümle bitirmez
+//!   (`Dr. Ayşe`). Çok sözcüklü değerde bu iki koşul aranmaz.
+//! - Tamamı büyük harfle yazılmış sözcük de ad listesinde aranır (`AYŞE`);
+//!   hem ad hem sözcük olanlar (`DENİZ`) orada aranmaz.
 //! - Özel nitelikli, tek sözcüklü ve en az [`MIN_STEM`] harfli değer en çok
-//!   [`MAX_SUFFIX`] harflik ekle de bulunur (`astımı`); ek aralığın dışında
-//!   kalır. Kısa değerde ek aranmaz: `Laz`, `lazım`'ı bulurdu.
+//!   [`MAX_SUFFIX`] harflik ekle de bulunur (`astımı`, `ASTIMI`); ek aralığın
+//!   dışında kalır. Kısa değerde ek aranmaz: `Laz`, `lazım`'ı bulurdu.
+//! - Değerin sözcükleri arasında en çok [`MAX_GAP`] noktalama ya da boşluk
+//!   olabilir (`No: 75 Kat: 8`).
 //!
 //! Sözlük zayıf bir kaynaktır: yalnızca adayda olmayan değer önerir.
 
 use std::collections::{BTreeSet, HashMap};
 
 use mahrem_core::Label;
-use mahrem_core::fake::is_listed_name;
+use mahrem_core::fake::{is_ambiguous_name, is_listed_name};
 use mahrem_dataset::GoldRecord;
 
-use super::SourceSpan;
+use super::{SourceSpan, is_word};
 use crate::inputs::Values;
 
 /// Aranan en kısa değer (karakter).
@@ -38,6 +43,13 @@ const MIN_CHARS: usize = 3;
 const MAX_SUFFIX: usize = 6;
 /// Ekli biçimi aranan en kısa değer (harf).
 const MIN_STEM: usize = 5;
+/// Değerin iki sözcüğü arasında olabilecek en çok karakter: `No: 75`, `Ceyhan / Adana`.
+const MAX_GAP: usize = 3;
+/// Noktası cümle bitirmeyen unvan kısaltmaları, küçük harfle.
+const TITLES: &[&str] = &[
+    "dr", "av", "sn", "prof", "doç", "op", "uzm", "öğr", "yrd", "arş", "gör", "müh", "mim", "ecz",
+    "hz", "alb", "yzb", "bnb", "tğm", "dt", "vet",
+];
 
 /// Sözlükte aranan etiket mi? Ad, adres, kurum ve özel nitelikli veri.
 #[must_use]
@@ -100,7 +112,7 @@ impl Lexicon {
             return;
         }
         let words: Vec<String> = value
-            .split(|c: char| !c.is_alphanumeric())
+            .split(|c: char| !is_word(c))
             .filter(|w| !w.is_empty())
             .map(|w| w.chars().map(fold).collect())
             .collect();
@@ -152,10 +164,12 @@ impl Lexicon {
         }
     }
 
-    /// Metindeki sözlük değerlerini bulur. Sonuç başlangıca göre sıralıdır ve
-    /// çakışma içermez; çakışanlardan en uzunu kalır.
+    /// Metindeki sözlük değerlerini bulur. `keep` bir bulgunun sayılıp
+    /// sayılmayacağını söyler ve çakışmalar çözülmeden önce sorulur: atılan
+    /// uzun bir bulgu, kalan kısa bir bulguyu gizlemez. Sonuç başlangıca göre
+    /// sıralıdır ve çakışma içermez; çakışanlardan en uzunu kalır.
     #[must_use]
-    pub fn find(&self, text: &str) -> Vec<SourceSpan> {
+    pub fn find(&self, text: &str, keep: impl Fn(&SourceSpan) -> bool) -> Vec<SourceSpan> {
         let chars: Vec<char> = text.chars().collect();
         let words = split_words(&chars);
         let mut found: Vec<SourceSpan> = Vec::new();
@@ -163,12 +177,21 @@ impl Lexicon {
             let word: String = chars[start..end].iter().copied().map(fold).collect();
             let upper = chars[start].is_uppercase();
             let opens = opens_sentence(&chars, start);
-            if upper && !opens && is_listed_name(&chars[start..end].iter().collect::<String>()) {
+            // Tamamı büyük harfli sözcük: "AYŞE" listede "Ayşe" diye aranır.
+            let shout = end - start > 1 && !chars[start..end].iter().any(|c| c.is_lowercase());
+            let name: String = if shout {
+                std::iter::once(chars[start])
+                    .chain(chars[start + 1..end].iter().copied().map(fold))
+                    .collect()
+            } else {
+                chars[start..end].iter().collect()
+            };
+            if upper && !opens && is_listed_name(&name) && !(shout && is_ambiguous_name(&name)) {
                 found.push(SourceSpan::new(Label::Person, start, end));
             }
             if let Some(entries) = self.by_first.get(&word) {
                 for e in entries {
-                    if capitalized(e.label) && (!upper || (opens && e.words.len() == 1)) {
+                    if e.words.len() == 1 && capitalized(e.label) && (!upper || opens) {
                         continue;
                     }
                     if let Some(end) = match_rest(&chars, &words, i, e) {
@@ -180,7 +203,10 @@ impl Lexicon {
             let len = end - start;
             for cut in 1..=MAX_SUFFIX.min(len.saturating_sub(MIN_STEM)) {
                 let stem_end = end - cut;
-                if !chars[stem_end..end].iter().all(|c| c.is_lowercase()) {
+                let suffix = &chars[stem_end..end];
+                let lower = suffix.iter().all(|c| c.is_lowercase());
+                let upper_suffix = shout && suffix.iter().all(|c| c.is_uppercase());
+                if !(lower || upper_suffix) {
                     break;
                 }
                 let stem: String = chars[start..stem_end].iter().copied().map(fold).collect();
@@ -199,18 +225,29 @@ impl Lexicon {
                 }
             }
         }
+        found.retain(|s| keep(s));
         longest_first(found)
     }
 }
 
 /// Sözcük cümlenin ya da satırın başında mı? Önündeki boşluklar ve tırnaklar
 /// geçilir; metnin başına, satır sonuna ya da `.`, `!`, `?`, `…` işaretine
-/// varılırsa evet.
+/// varılırsa evet. Unvan kısaltmasının (`Dr.`) ve tek harfin (`A.`) noktası
+/// cümle bitirmez.
 fn opens_sentence(chars: &[char], start: usize) -> bool {
-    for &c in chars[..start].iter().rev() {
+    for (i, &c) in chars[..start].iter().enumerate().rev() {
         match c {
             ' ' | '\t' | '"' | '\'' | '“' | '‘' | '(' | '-' | '–' | '*' => {}
-            '\n' | '\r' | '.' | '!' | '?' | '…' => return true,
+            '.' => {
+                let from = chars[..i]
+                    .iter()
+                    .rposition(|c| !is_word(*c))
+                    .map_or(0, |p| p + 1);
+                let word: String = chars[from..i].iter().copied().map(fold).collect();
+                let initial = i - from == 1 && chars[from].is_uppercase();
+                return !(initial || TITLES.contains(&word.as_str()));
+            }
+            '\n' | '\r' | '!' | '?' | '…' => return true,
             _ => return false,
         }
     }
@@ -222,9 +259,9 @@ fn split_words(chars: &[char]) -> Vec<(usize, usize)> {
     let mut words = Vec::new();
     let mut i = 0;
     while i < chars.len() {
-        if chars[i].is_alphanumeric() {
+        if is_word(chars[i]) {
             let start = i;
-            while i < chars.len() && chars[i].is_alphanumeric() {
+            while i < chars.len() && is_word(chars[i]) {
                 i += 1;
             }
             words.push((start, i));
@@ -236,14 +273,14 @@ fn split_words(chars: &[char]) -> Vec<(usize, usize)> {
 }
 
 /// Değerin ilk sözcüğü `words[i]` ile eşleşti; kalan sözcükler de sırayla
-/// eşleşiyorsa değerin bitişini döner. Sözcükler arasında yalnızca boşluk,
-/// nokta, virgül ya da tire olabilir.
+/// eşleşiyorsa değerin bitişini döner. Sözcükler arasında en çok [`MAX_GAP`]
+/// karakter olabilir; ne olduğuna bakılmaz, çünkü değerin kendi yazımında
+/// iki nokta, eğik çizgi ya da satır sonu olabilir.
 fn match_rest(chars: &[char], words: &[(usize, usize)], i: usize, e: &Entry) -> Option<usize> {
     let mut end = words[i].1;
     for (k, want) in e.words.iter().enumerate().skip(1) {
         let &(s, t) = words.get(i + k)?;
-        let gap = &chars[end..s];
-        if gap.len() > 3 || !gap.iter().all(|c| matches!(c, ' ' | '.' | ',' | '-' | '/')) {
+        if s - end > MAX_GAP {
             return None;
         }
         if !chars[s..t].iter().copied().map(fold).eq(want.chars()) {
@@ -286,7 +323,7 @@ mod tests {
 
     fn hits(l: &Lexicon, text: &str) -> Vec<(Label, String)> {
         let chars: Vec<char> = text.chars().collect();
-        l.find(text)
+        l.find(text, |_| true)
             .into_iter()
             .map(|s| (s.label, chars[s.start..s.end].iter().collect()))
             .collect()
@@ -311,9 +348,11 @@ mod tests {
 
     #[test]
     fn names_need_a_capital_letter() {
-        let l = lex(&[(Label::Person, "Zerrin Akkoyun")]);
-        assert_eq!(hits(&l, "Bunu Zerrin Akkoyun'a ilettim.").len(), 1);
-        assert!(hits(&l, "bunu zerrin akkoyun'a ilettim.").is_empty());
+        let l = lex(&[(Label::Person, "Zerrin"), (Label::Person, "Zerrin Akkoyun")]);
+        assert_eq!(hits(&l, "Bunu Zerrin'e ilettim.").len(), 1);
+        assert!(hits(&l, "bunu zerrin'e ilettim.").is_empty());
+        // Çok sözcüklü değer küçük harfle de bulunur.
+        assert_eq!(hits(&l, "bunu zerrin akkoyun'a ilettim.").len(), 1);
     }
 
     #[test]
@@ -327,6 +366,72 @@ mod tests {
                 (Label::Person, "Zerrin Akkoyun".to_owned()),
             ]
         );
+    }
+
+    #[test]
+    fn a_title_does_not_end_the_sentence() {
+        let l = lex(&[(Label::Person, "Uzun")]);
+        assert_eq!(hits(&l, "Randevuyu Dr. Uzun verdi.").len(), 1);
+        assert_eq!(hits(&l, "İlgili kişi Sn. Uzun, A. Uzun değil.").len(), 2);
+        assert!(hits(&l, "Bugün bitti. Uzun sürdü.").is_empty());
+    }
+
+    #[test]
+    fn multi_word_values_match_whatever_separates_their_words() {
+        let l = lex(&[
+            (Label::Address, "Selimiye Sok. No: 75 Kat: 8 Ceyhan / Adana"),
+            (Label::Person, "zerrin akkoyun"),
+        ]);
+        assert_eq!(
+            hits(
+                &l,
+                "Adres: Selimiye Sok. No: 75 Kat: 8 Ceyhan / Adana, zerrin akkoyun adına."
+            ),
+            [
+                (
+                    Label::Address,
+                    "Selimiye Sok. No: 75 Kat: 8 Ceyhan / Adana".to_owned()
+                ),
+                (Label::Person, "zerrin akkoyun".to_owned()),
+            ]
+        );
+        assert_eq!(
+            hits(&l, "selimiye sok.\nno: 75 kat: 8 ceyhan / adana").len(),
+            1
+        );
+    }
+
+    #[test]
+    fn all_caps_text() {
+        let l = lex(&[(Label::Health, "astım")]);
+        assert_eq!(
+            hits(
+                &l,
+                "DÜN AYŞE YILMAZ GELDİ. HASTANIN ASTIMI VAR, DENİZ KENARINA GİTTİ."
+            ),
+            [
+                (Label::Person, "AYŞE".to_owned()),
+                (Label::Person, "YILMAZ".to_owned()),
+                (Label::Health, "ASTIM".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn modifier_apostrophe_splits_words() {
+        let l = lex(&[(Label::Person, "Zerrin")]);
+        assert_eq!(
+            hits(&l, "Bunu dün Zerrinʼe ilettim."),
+            [(Label::Person, "Zerrin".to_owned())]
+        );
+    }
+
+    #[test]
+    fn a_dropped_long_hit_does_not_hide_a_short_one() {
+        let l = lex(&[(Label::Person, "Zerrin Akkoyun"), (Label::Person, "Zerrin")]);
+        let text = "Bugün Zerrin Akkoyun geldi.";
+        let short = l.find(text, |s| s.end - s.start < 10);
+        assert_eq!((short.len(), short[0].end - short[0].start), (1, 6));
     }
 
     #[test]

@@ -7,6 +7,11 @@
 //! span'ine değmeyen her parça bir tekrardır. Numaralar yazımdan bağımsız
 //! bulunur (`0555 000 00 00` ve `05550000000`).
 //!
+//! Sınırlar çekirdeğin aramasınındır: yaş, 3 karakterden kısa metin ve 5
+//! harf ve rakamdan kısa numara aranmaz. Tanıyıcı aynı aralığı başka bir
+//! etiketle bulursa parça tanıyıcının etiketini alır ve tekrar sayılmaz;
+//! belge yine tanıyıcı yüzünden okunur.
+//!
 //! [karar 0026]: https://github.com/thebozturk/mahrem/blob/main/docs/decisions/0026-oturum-bildigi-degerleri-arar.md
 
 use std::collections::HashMap;
@@ -14,7 +19,7 @@ use std::collections::HashMap;
 use mahrem_core::{Session, Span};
 use mahrem_dataset::GoldRecord;
 
-use super::SourceSpan;
+use super::{SourceSpan, weak_keeps};
 use crate::{Error, Result};
 
 /// Belgedeki tekrarları bulur.
@@ -34,29 +39,27 @@ pub fn find(rec: &GoldRecord) -> Result<Vec<SourceSpan>> {
     let masked = Session::new()
         .mask_with(&rec.text, &spans)
         .map_err(|e| Error::Invalid(format!("{}: {e}", rec.id)))?;
-    let touches = |start: usize, end: usize| {
+    let is_candidate = |r: &mahrem_core::Replacement| {
         rec.spans
             .iter()
-            .position(|s| start < s.end && s.start < end)
+            .any(|s| s.start == r.start && s.end == r.end && s.label == r.label)
     };
-    // Yer tutucu → adaydaki etiket.
+    // Aday span'lerinin aldığı yer tutucular → etiket.
     let mut known = HashMap::new();
-    for r in &masked.replacements {
-        if let Some(i) = touches(r.start, r.end)
-            && !r.escaped
-            && r.label == rec.spans[i].label
-        {
+    for r in masked.replacements.iter().filter(|r| !r.escaped) {
+        if is_candidate(r) {
             known.insert(r.placeholder.as_str(), r.label);
         }
     }
     Ok(masked
         .replacements
         .iter()
-        .filter(|r| !r.escaped && touches(r.start, r.end).is_none())
+        .filter(|r| !r.escaped && !is_candidate(r))
         .filter_map(|r| {
             known
                 .get(r.placeholder.as_str())
                 .map(|&label| SourceSpan::new(label, r.start, r.end))
         })
+        .filter(|s| weak_keeps(s, &rec.spans))
         .collect())
 }
