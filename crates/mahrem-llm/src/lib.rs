@@ -28,4 +28,4 @@ mod types;
 
 pub use client::{Client, ClientConfig};
 pub use error::LlmError;
-pub use types::{ChatRequest, ChatResponse, Message, ResponseFormat, Role, Usage};
+pub use types::{ChatRequest, ChatResponse, MAX_SEED, Message, ResponseFormat, Role, Usage};
