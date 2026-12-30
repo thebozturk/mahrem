@@ -70,7 +70,7 @@ use crate::fake::Gender;
 use crate::offset::CodePointIndex;
 use crate::operator::{HashKey, Operator, partial};
 use crate::policy::{Action, Policy, PolicyError};
-use crate::suffix::reinflect;
+use crate::suffix::{reclitic, reinflect};
 
 use fakes::Fakes;
 pub(crate) use known::searchable;
@@ -912,7 +912,6 @@ impl Session {
                     continue;
                 }
                 out.push_str(&text[pos..start]);
-                pos = end;
                 let written = &text[start..end];
                 // Kaçış yazıldığı gibi geri gelir; ad, yanıttaki yazıma uyar.
                 let (value, reading) = if real.label == Label::Person && !real.literal {
@@ -924,11 +923,7 @@ impl Session {
                     (real.written.clone(), real.written.clone())
                 };
                 out.push_str(&value);
-                if let Some((apostrophe, suffix, suffix_end)) = suffix_after(text, end, false) {
-                    out.push(apostrophe.unwrap_or('\''));
-                    out.push_str(&reinflect(&reading, suffix));
-                    pos = suffix_end;
-                }
+                pos = push_tail(&mut out, text, end, false, &reading, real.label);
                 fake_matches.push(FakeMatch {
                     written: written.to_owned(),
                     label: real.label,
@@ -950,12 +945,7 @@ impl Session {
                 Some(e) if e.literal => out.push_str(&e.value),
                 Some(e) => {
                     out.push_str(&e.value);
-                    if let Some((apostrophe, suffix, end)) = suffix_after(text, f.end, f.bracketed)
-                    {
-                        out.push(apostrophe.unwrap_or('\''));
-                        out.push_str(&reinflect(&e.value, suffix));
-                        pos = end;
-                    }
+                    pos = push_tail(&mut out, text, f.end, f.bracketed, &e.value, f.label);
                 }
                 None => out.push_str(&text[f.start..f.end]),
             }
@@ -1043,6 +1033,81 @@ fn suffix_after(text: &str, end: usize, bracketed: bool) -> Option<(Option<char>
         &rest[from..from + letters],
         end + from + letters,
     ))
+}
+
+/// Geri yerleştirilen değerin ardından gelen eki ve bağlacı, `value`'nun
+/// okunuşuna göre çekimleyip `out`'a yazar. `end` değerin yanıttaki bitişi;
+/// dönen, yanıtta tüketilen yerin sonu.
+fn push_tail(
+    out: &mut String,
+    text: &str,
+    end: usize,
+    bracketed: bool,
+    value: &str,
+    label: Label,
+) -> usize {
+    let mut pos = end;
+    let mut written = String::new();
+    if let Some((apostrophe, suffix, suffix_end)) = suffix_after(text, end, bracketed) {
+        out.push(apostrophe.unwrap_or('\''));
+        written = reinflect(value, suffix);
+        out.push_str(&written);
+        pos = suffix_end;
+    }
+    let name = label == Label::Person && written.is_empty();
+    if let Some((clitic, clitic_end)) = clitic_after(text, pos, name) {
+        out.push(' ');
+        out.push_str(&reclitic(value, &written, clitic));
+        pos = clitic_end;
+    }
+    pos
+}
+
+/// `at`'ten sonra tek boşlukla ayrı yazılmış bağlaç (`de`/`da`) ya da soru
+/// eki (`mı`/`mi`/`mu`/`mü`) ve bitişi. Başka bir sözcük tüketilmez: orada
+/// bir yer tutucu ya da sahte değer başlayabilir.
+///
+/// `de`/`da` bir soyadı öbeğinin parçası olabilir; şu iki durumda
+/// dokunulmaz: ardından `la`, `las`, `los`, `le` geliyorsa (`de la Cruz`) ve
+/// `name` ise, yani değer eksiz yazılmış bir kişi adıysa, ardından büyük
+/// harfli sözcük geliyorsa (`de Souza`).
+fn clitic_after(text: &str, at: usize, name: bool) -> Option<(&str, usize)> {
+    let rest = text[at..].strip_prefix(' ')?;
+    let len = rest
+        .char_indices()
+        .find(|(_, c)| !c.is_alphabetic())
+        .map_or(rest.len(), |(i, _)| i);
+    let word = &rest[..len];
+    let lower = crate::case::to_lowercase_tr(word);
+    let conjunction = matches!(lower.as_str(), "de" | "da");
+    if !conjunction && !matches!(lower.as_str(), "mı" | "mi" | "mu" | "mü") {
+        return None;
+    }
+    let after = &rest[len..];
+    // Sözcük daha uzun bir şeyin başıysa bağlaç değildir: `de-facto`,
+    // `de/da`, `de.vries@example.com`, `mi@example.com`.
+    let mut following = after.chars();
+    let joined = match following.next() {
+        Some('.') => following.next().is_some_and(char::is_alphanumeric),
+        Some(c) => {
+            c.is_alphanumeric()
+                || matches!(c, '_' | '-' | '/' | '@' | '=' | '+' | '\u{300}'..='\u{36f}')
+                || APOSTROPHES.contains(&c)
+        }
+        None => false,
+    };
+    if joined {
+        return None;
+    }
+    if conjunction && let Some(next) = after.strip_prefix(' ') {
+        let next: String = next.chars().take_while(|c| c.is_alphabetic()).collect();
+        if matches!(next.to_lowercase().as_str(), "la" | "las" | "los" | "le")
+            || (name && next.starts_with(char::is_uppercase))
+        {
+            return None;
+        }
+    }
+    Some((word, at + 1 + len))
 }
 
 /// Aralığın sonundaki eki ayırır: `Ahmet'in` → `Ahmet`. Yeni bitiş.
@@ -1531,6 +1596,65 @@ mod tests {
             person(FAKE_TEXT, "Mike Johnson"),
         ];
         s.mask_with(FAKE_TEXT, &spans).unwrap()
+    }
+
+    #[test]
+    fn a_two_letter_word_after_a_value_is_not_swallowed() {
+        // `IP 1` parantezsiz bir yer tutucudur; değerden sonra gelince de çözülür.
+        let mut s = Session::new();
+        let text = "Akın 10.20.30.41 adresinden bağlandı.";
+        let m = s.mask_with(text, &[person(text, "Akın")]).unwrap();
+        assert_eq!(m.text, "<KİŞİ_1> <IP_1> adresinden bağlandı.");
+        let u = s.unmask("<KİŞİ_1> IP 1 adresinden, <KİŞİ_1>'e IP 1 verildi.");
+        assert_eq!(
+            u.text,
+            "Akın 10.20.30.41 adresinden, Akın'a 10.20.30.41 verildi."
+        );
+        assert_eq!(u.tags.len(), 4);
+        // Sahte e-posta iki harfle başlayabilir (`oz.…`); addan sonra da geri gelir.
+        let text = "Akın ayse.demir@example.com adresini kullanıyor.";
+        for seed in 0..3000 {
+            let mut s = fake_session(seed);
+            let m = s.mask_with(text, &[person(text, "Akın")]).unwrap();
+            assert_eq!(s.unmask(&m.text).text, text, "tohum {seed}");
+        }
+    }
+
+    #[test]
+    fn clitic_guards() {
+        let mut s = Session::new();
+        let text = "Akın aradı.";
+        let _ = s.mask_with(text, &[person(text, "Akın")]).unwrap();
+        for (reply, expected) in [
+            ("<KİŞİ_1> mi Ayşe mi?", "Akın mı Ayşe mi?"),
+            ("<KİŞİ_1> de la Cruz aradı", "Akın de la Cruz aradı"),
+            ("<KİŞİ_1>'in de la Cruz", "Akın'ın de la Cruz"),
+            ("<KİŞİ_1> de Souza", "Akın de Souza"),
+            ("<KİŞİ_1> de/da", "Akın de/da"),
+            ("<KİŞİ_1>'in De La Cruz", "Akın'ın De La Cruz"),
+            ("<KİŞİ_1> de.vries@example.com", "Akın de.vries@example.com"),
+            ("<KİŞİ_1> de.wikipedia.org", "Akın de.wikipedia.org"),
+            ("<KİŞİ_1> mi@example.com", "Akın mi@example.com"),
+            ("<KİŞİ_1> mi.com", "Akın mi.com"),
+            ("<KİŞİ_1> de=1", "Akın de=1"),
+            ("<KİŞİ_1> de...", "Akın da..."),
+            ("<KİŞİ_1> de. Sonra", "Akın da. Sonra"),
+            ("<KİŞİ_1> mi\u{307}", "Akın mi\u{307}"),
+            ("<KİŞİ_1> ve <KİŞİ_1> ya da", "Akın ve Akın ya da"),
+            ("<KİŞİ_1> de", "Akın da"),
+            ("<KİŞİ_1> de.", "Akın da."),
+        ] {
+            assert_eq!(s.unmask(reply).text, expected, "{reply}");
+        }
+    }
+
+    #[test]
+    fn clitic_after_a_fake_follows_the_real_value() {
+        let mut s = fake_session(7);
+        let _ = fake_turn(&mut s);
+        // LLM bağlacı sahte ada göre yazar; gerçek ada göre düzelir.
+        let u = s.unmask("Sibel Karakaya da gelecek. Sibel Karakaya'ya da yazdık.");
+        assert_eq!(u.text, "Ayşe Demir de gelecek. Ayşe Demir'e de yazdık.");
     }
 
     #[test]

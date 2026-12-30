@@ -73,6 +73,50 @@ pub fn reinflect(value: &str, suffix: &str) -> String {
     if upper { to_uppercase_tr(&out) } else { out }
 }
 
+/// Değerden sonra ayrı yazılan bağlacı (`de`/`da`) ya da soru ekini
+/// (`mı`/`mi`/`mu`/`mü`) yazılan son sese göre uyuma sokar. Yalnızca ünlü
+/// değişir; başka bir sözcük olduğu gibi döner.
+///
+/// `suffix` değere yazılan ektir (yoksa boş): ünlüsü varsa uyumu o belirler,
+/// yoksa değerin okunuşu. Sözcük okunuşlardan birine zaten uyuyorsa
+/// değişmez.
+#[must_use]
+pub fn reclitic(value: &str, suffix: &str, clitic: &str) -> String {
+    let lower: Vec<char> = to_lowercase_tr(clitic).chars().collect();
+    let written: Vec<char> = clitic.chars().collect();
+    let [lead, vowel] = lower[..] else {
+        return clitic.to_owned();
+    };
+    let known = matches!(
+        (lead, vowel),
+        ('d', 'a' | 'e') | ('m', 'ı' | 'i' | 'u' | 'ü')
+    );
+    if !known || written.len() != 2 {
+        return clitic.to_owned();
+    }
+    let last_vowel = |s: &str| s.chars().rev().find(|&c| is_vowel(c));
+    let vowels: Vec<char> = match last_vowel(&to_lowercase_tr(suffix)) {
+        Some(v) => vec![v],
+        None => readings(value)
+            .iter()
+            .filter_map(|r| last_vowel(&r.tail))
+            .collect(),
+    };
+    let Some(&first) = vowels.first() else {
+        return clitic.to_owned();
+    };
+    if vowels.iter().any(|&v| harmonize(vowel, v) == vowel) {
+        return clitic.to_owned();
+    }
+    let out = harmonize(vowel, first).to_string();
+    let out = if written[1].is_uppercase() {
+        to_uppercase_tr(&out)
+    } else {
+        out
+    };
+    format!("{}{out}", written[0])
+}
+
 /// Değerin bir okunuşu.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Reading {
@@ -586,6 +630,43 @@ mod tests {
         assert_eq!(reinflect("Doruk Gıda A.Ş.", "ne"), "ne");
         assert_eq!(reinflect("Kaya Lojistik Ltd. Şti.", "ye"), "ye");
         assert_eq!(reinflect("HIV", "e"), "e");
+    }
+
+    #[test]
+    fn clitics_follow_the_last_sound() {
+        for (value, suffix, clitic, expected) in [
+            ("Akın", "ın", "de", "da"),
+            ("Cihan Kurnaz", "", "de", "da"),
+            ("Ayşe", "", "da", "de"),
+            ("Ayşe", "", "de", "de"),
+            ("0555 000 00 40", "", "de", "da"),
+            ("Mike", "", "de", "da"),
+            ("Mike", "ın", "de", "da"),
+            ("Kemal", "", "da", "de"),
+            ("Ahmet", "teki", "da", "de"),
+            ("Akın", "", "DE", "DA"),
+            ("Akın", "", "De", "Da"),
+            ("Umut", "", "mi", "mu"),
+            ("Gül", "", "mı", "mü"),
+            ("Ayşe", "", "mu", "mi"),
+            ("Akın", "", "MI", "MI"),
+            ("Ayşe", "", "MI", "Mİ"),
+            // Bağlaç değil: olduğu gibi.
+            ("Akın", "", "ve", "ve"),
+            ("Akın", "", "te", "te"),
+            ("Akın", "", "den", "den"),
+            ("Akın", "", "", ""),
+            // Okunuşu çıkmayan değer.
+            ("…", "", "de", "de"),
+            // Okunuşlardan birine uyan kalır.
+            ("Kaya A.Ş.", "", "de", "de"),
+        ] {
+            assert_eq!(
+                reclitic(value, suffix, clitic),
+                expected,
+                "{value} {suffix} {clitic}"
+            );
+        }
     }
 
     #[test]

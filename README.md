@@ -261,7 +261,7 @@ The v0.1 rows are implemented, and from v0.5 the secrets, licence plates, passpo
 | `crates/mahrem-gateway` | LLM gateway | Placeholder |
 | `crates/mahrem-bench` | Benchmark CLI: scores any tool's output against a gold set and runs the restoration set ([guide](docs/benchmark.md)) | Working |
 | `crates/mahrem-cli` | The `mahrem` command | `mahrem policy check` |
-| `conformance/` | Test cases shared by Rust and Python | 168 cases |
+| `conformance/` | Test cases shared by Rust and Python | 179 cases |
 | `datasets/` | Open datasets (CC BY 4.0) | Hard cases: 82 documents; gold set v0, open part: 681; restoration set v0: 539 cases |
 | `reports/` | Published measurement reports | Structural recognizers on gold set v0: baseline and after the fixes; pattern and secret recognizers; candidate models; restoration on restoration set v0 |
 | `tools/` | Measurement and fine-tuning scripts, outside the packages | Candidate model adapter; ONNX and training speed checks |

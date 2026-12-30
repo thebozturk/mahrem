@@ -19,7 +19,7 @@ The set was committed in `d1f71d4`; the run was made at the merge commit that br
 | Run | Passed | Rate |
 | --- | --- | --- |
 | First run | 287/300 | **95.7%** |
-| After fixes | no fixes were made | 95.7% |
+| After fixes | 289/300 | 96.3% |
 
 | Task | Cases | Passed | Rate |
 | --- | --- | --- | --- |
@@ -53,7 +53,11 @@ The restored text equals the expected text in 297 of 300 cases (99.0%).
 
 What the set counts is bracketed text the LLM wrote on its own, with no number: template fields (`<İmza>`, `<Ad Soyad>`, `<ADINIZ>`, `[izin nedeni]`), timestamps in angle brackets (`<2024-07-15 10:20:05>`) and `<…>`. By the rules in [docs/masking.md](../../docs/masking.md#placeholders-the-llm-changes) these are not placeholders: a placeholder has a label and a number. The writers counted them anyway; eight of the ten cases were ones where both writers agreed, so no rule or reader looked at them.
 
-This is a disagreement between the set and the documented behaviour, not a wrong restoration. It is not corrected here: the first number stands. One of the ten deserves a second look on the engine's side: `<TARİH>` in `0196` may be a placeholder that lost its number, which the engine leaves in the text without reporting it.
+This is a disagreement between the set and the documented behaviour, not a wrong restoration. It is not corrected: the first number stands. None of the ten is a placeholder that lost its number; `<TARİH>` in `0196`, for example, is a signature field in a reply whose session has no date.
+
+## After fixes
+
+The clitic after a value is now harmonized ([decision 0039](../../docs/decisions/0039-baglac-ve-soru-eki-uyumu.md)); `0068` and `0231` pass. `0144` is a known limit. The ten count differences are left as they are. The raw output above is the first run's.
 
 ## What this says
 
