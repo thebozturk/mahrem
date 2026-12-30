@@ -1,0 +1,2524 @@
+{
+  "agreement": {
+    "agreed": 230,
+    "disagreed": 44,
+    "no_writer": 0,
+    "sampled": 26,
+    "single_writer": 0
+  },
+  "case_sources": [
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0001",
+      "kind": "uyusan",
+      "source": "gold-v0-000954",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0002",
+      "kind": "uyusan",
+      "source": "gold-v0-001115",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0003",
+      "kind": "uyusan",
+      "source": "gold-v0-000656",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0004",
+      "kind": "uyusan",
+      "source": "gold-v0-001394",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "a",
+      "domain": "document",
+      "id": "restore-blind-v0-0005",
+      "kind": "orneklem",
+      "source": "gold-v0-001289",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0006",
+      "kind": "uyusan",
+      "source": "gold-v0-000345",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0007",
+      "kind": "uyusan",
+      "source": "gold-v0-000566",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0008",
+      "kind": "uyusan",
+      "source": "gold-v0-000091",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0009",
+      "kind": "uyusan",
+      "source": "gold-v0-000576",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "b",
+      "domain": "email",
+      "id": "restore-blind-v0-0010",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000749",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": "b",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0011",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001286",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0012",
+      "kind": "uyusan",
+      "source": "gold-v0-001243",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0013",
+      "kind": "uyusan",
+      "source": "gold-v0-000787",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0014",
+      "kind": "uyusan",
+      "source": "gold-v0-001082",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0015",
+      "kind": "uyusan",
+      "source": "gold-v0-001056",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0016",
+      "kind": "uyusan",
+      "source": "gold-v0-001300",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "other",
+      "id": "restore-blind-v0-0017",
+      "kind": "uyusan",
+      "source": "gold-v0-000603",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0018",
+      "kind": "uyusan",
+      "source": "gold-v0-000494",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": "b",
+      "domain": "form",
+      "id": "restore-blind-v0-0019",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000147",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0020",
+      "kind": "uyusan",
+      "source": "gold-v0-000177",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0021",
+      "kind": "uyusan",
+      "source": "gold-v0-000045",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "b",
+      "domain": "chat",
+      "id": "restore-blind-v0-0022",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001356",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0023",
+      "kind": "uyusan",
+      "source": "gold-v0-000985",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0024",
+      "kind": "uyusan",
+      "source": "gold-v0-000098",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0025",
+      "kind": "uyusan",
+      "source": "gold-v0-000256",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "a",
+      "domain": "log",
+      "id": "restore-blind-v0-0026",
+      "kind": "orneklem",
+      "source": "gold-v0-000619",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": "a",
+      "domain": "chat",
+      "id": "restore-blind-v0-0027",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000361",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "b",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0028",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000178",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0029",
+      "kind": "uyusan",
+      "source": "gold-v0-000047",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "kendi",
+      "domain": "social_media",
+      "id": "restore-blind-v0-0030",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001085",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0031",
+      "kind": "uyusan",
+      "source": "gold-v0-000244",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0032",
+      "kind": "uyusan",
+      "source": "gold-v0-001224",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "b",
+      "domain": "document",
+      "id": "restore-blind-v0-0033",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001170",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0034",
+      "kind": "uyusan",
+      "source": "gold-v0-001011",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0035",
+      "kind": "uyusan",
+      "source": "gold-v0-000607",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "a",
+      "domain": "email",
+      "id": "restore-blind-v0-0036",
+      "kind": "orneklem",
+      "source": "gold-v0-001059",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0037",
+      "kind": "uyusan",
+      "source": "gold-v0-000308",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0038",
+      "kind": "uyusan",
+      "source": "gold-v0-001057",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0039",
+      "kind": "uyusan",
+      "source": "gold-v0-000923",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0040",
+      "kind": "uyusan",
+      "source": "gold-v0-000640",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0041",
+      "kind": "uyusan",
+      "source": "gold-v0-000368",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "a",
+      "domain": "document",
+      "id": "restore-blind-v0-0042",
+      "kind": "orneklem",
+      "source": "gold-v0-000972",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0043",
+      "kind": "uyusan",
+      "source": "gold-v0-000097",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0044",
+      "kind": "uyusan",
+      "source": "gold-v0-001275",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0045",
+      "kind": "uyusan",
+      "source": "gold-v0-000641",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "b",
+      "domain": "form",
+      "id": "restore-blind-v0-0046",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000820",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0047",
+      "kind": "uyusan",
+      "source": "gold-v0-000503",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "other",
+      "id": "restore-blind-v0-0048",
+      "kind": "uyusan",
+      "source": "gold-v0-000400",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0049",
+      "kind": "uyusan",
+      "source": "gold-v0-000159",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0050",
+      "kind": "uyusan",
+      "source": "gold-v0-000008",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0051",
+      "kind": "uyusan",
+      "source": "gold-v0-000701",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "a",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0052",
+      "kind": "orneklem",
+      "source": "gold-v0-001029",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0053",
+      "kind": "uyusan",
+      "source": "gold-v0-001266",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0054",
+      "kind": "uyusan",
+      "source": "gold-v0-000065",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0055",
+      "kind": "uyusan",
+      "source": "gold-v0-000684",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0056",
+      "kind": "uyusan",
+      "source": "gold-v0-000990",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0057",
+      "kind": "uyusan",
+      "source": "gold-v0-000433",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0058",
+      "kind": "uyusan",
+      "source": "gold-v0-000634",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "a",
+      "domain": "chat",
+      "id": "restore-blind-v0-0059",
+      "kind": "orneklem",
+      "source": "gold-v0-000375",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0060",
+      "kind": "uyusan",
+      "source": "gold-v0-000610",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0061",
+      "kind": "uyusan",
+      "source": "gold-v0-000130",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0062",
+      "kind": "uyusan",
+      "source": "gold-v0-000760",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0063",
+      "kind": "uyusan",
+      "source": "gold-v0-000142",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0064",
+      "kind": "uyusan",
+      "source": "gold-v0-001140",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0065",
+      "kind": "uyusan",
+      "source": "gold-v0-000163",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0066",
+      "kind": "uyusan",
+      "source": "gold-v0-000932",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0067",
+      "kind": "uyusan",
+      "source": "gold-v0-001271",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0068",
+      "kind": "uyusan",
+      "source": "gold-v0-001100",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0069",
+      "kind": "uyusan",
+      "source": "gold-v0-001078",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0070",
+      "kind": "uyusan",
+      "source": "gold-v0-001355",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0071",
+      "kind": "uyusan",
+      "source": "gold-v0-000627",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "a",
+      "domain": "email",
+      "id": "restore-blind-v0-0072",
+      "kind": "orneklem",
+      "source": "gold-v0-001338",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0073",
+      "kind": "uyusan",
+      "source": "gold-v0-000401",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0074",
+      "kind": "uyusan",
+      "source": "gold-v0-000592",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0075",
+      "kind": "uyusan",
+      "source": "gold-v0-000616",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0076",
+      "kind": "uyusan",
+      "source": "gold-v0-000811",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": "a",
+      "domain": "social_media",
+      "id": "restore-blind-v0-0077",
+      "kind": "orneklem",
+      "source": "gold-v0-001098",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0078",
+      "kind": "uyusan",
+      "source": "gold-v0-000027",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0079",
+      "kind": "uyusan",
+      "source": "gold-v0-000924",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0080",
+      "kind": "uyusan",
+      "source": "gold-v0-001263",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "other",
+      "id": "restore-blind-v0-0081",
+      "kind": "uyusan",
+      "source": "gold-v0-000149",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "b",
+      "domain": "document",
+      "id": "restore-blind-v0-0082",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000529",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0083",
+      "kind": "uyusan",
+      "source": "gold-v0-001040",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0084",
+      "kind": "uyusan",
+      "source": "gold-v0-000150",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0085",
+      "kind": "uyusan",
+      "source": "gold-v0-000585",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0086",
+      "kind": "uyusan",
+      "source": "gold-v0-000220",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0087",
+      "kind": "uyusan",
+      "source": "gold-v0-001139",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": "b",
+      "domain": "form",
+      "id": "restore-blind-v0-0088",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001208",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0089",
+      "kind": "uyusan",
+      "source": "gold-v0-000049",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0090",
+      "kind": "uyusan",
+      "source": "gold-v0-000176",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0091",
+      "kind": "uyusan",
+      "source": "gold-v0-000090",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "b",
+      "domain": "document",
+      "id": "restore-blind-v0-0092",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001363",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0093",
+      "kind": "uyusan",
+      "source": "gold-v0-001331",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": "b",
+      "domain": "email",
+      "id": "restore-blind-v0-0094",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000203",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0095",
+      "kind": "uyusan",
+      "source": "gold-v0-001299",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0096",
+      "kind": "uyusan",
+      "source": "gold-v0-000604",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0097",
+      "kind": "uyusan",
+      "source": "gold-v0-000499",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0098",
+      "kind": "uyusan",
+      "source": "gold-v0-000185",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "kendi",
+      "domain": "email",
+      "id": "restore-blind-v0-0099",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001113",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0100",
+      "kind": "uyusan",
+      "source": "gold-v0-000615",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0101",
+      "kind": "uyusan",
+      "source": "gold-v0-000441",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0102",
+      "kind": "uyusan",
+      "source": "gold-v0-001126",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0103",
+      "kind": "uyusan",
+      "source": "gold-v0-000706",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "b",
+      "domain": "log",
+      "id": "restore-blind-v0-0104",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001012",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": "b",
+      "domain": "email",
+      "id": "restore-blind-v0-0105",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001302",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0106",
+      "kind": "uyusan",
+      "source": "gold-v0-000502",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0107",
+      "kind": "uyusan",
+      "source": "gold-v0-000553",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": "b",
+      "domain": "chat",
+      "id": "restore-blind-v0-0108",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001384",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0109",
+      "kind": "uyusan",
+      "source": "gold-v0-000980",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": "b",
+      "domain": "email",
+      "id": "restore-blind-v0-0110",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000705",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0111",
+      "kind": "uyusan",
+      "source": "gold-v0-000410",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0112",
+      "kind": "uyusan",
+      "source": "gold-v0-000950",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "other",
+      "id": "restore-blind-v0-0113",
+      "kind": "uyusan",
+      "source": "gold-v0-000026",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0114",
+      "kind": "uyusan",
+      "source": "gold-v0-000358",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0115",
+      "kind": "uyusan",
+      "source": "gold-v0-001183",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "a",
+      "domain": "log",
+      "id": "restore-blind-v0-0116",
+      "kind": "orneklem",
+      "source": "gold-v0-001071",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0117",
+      "kind": "uyusan",
+      "source": "gold-v0-001092",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0118",
+      "kind": "uyusan",
+      "source": "gold-v0-000527",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "a",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0119",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001146",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0120",
+      "kind": "uyusan",
+      "source": "gold-v0-000196",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0121",
+      "kind": "uyusan",
+      "source": "gold-v0-000197",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0122",
+      "kind": "uyusan",
+      "source": "gold-v0-001236",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0123",
+      "kind": "uyusan",
+      "source": "gold-v0-000478",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0124",
+      "kind": "uyusan",
+      "source": "gold-v0-000883",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0125",
+      "kind": "uyusan",
+      "source": "gold-v0-000179",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0126",
+      "kind": "uyusan",
+      "source": "gold-v0-001368",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0127",
+      "kind": "uyusan",
+      "source": "gold-v0-000578",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "b",
+      "domain": "form",
+      "id": "restore-blind-v0-0128",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000383",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "a",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0129",
+      "kind": "orneklem",
+      "source": "gold-v0-000054",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0130",
+      "kind": "uyusan",
+      "source": "gold-v0-001096",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0131",
+      "kind": "uyusan",
+      "source": "gold-v0-000472",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0132",
+      "kind": "uyusan",
+      "source": "gold-v0-001122",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0133",
+      "kind": "uyusan",
+      "source": "gold-v0-000816",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0134",
+      "kind": "uyusan",
+      "source": "gold-v0-000542",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0135",
+      "kind": "uyusan",
+      "source": "gold-v0-000538",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "a",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0136",
+      "kind": "orneklem",
+      "source": "gold-v0-001074",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0137",
+      "kind": "uyusan",
+      "source": "gold-v0-001009",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0138",
+      "kind": "uyusan",
+      "source": "gold-v0-001001",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "b",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0139",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000730",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0140",
+      "kind": "uyusan",
+      "source": "gold-v0-000101",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0141",
+      "kind": "uyusan",
+      "source": "gold-v0-001088",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0142",
+      "kind": "uyusan",
+      "source": "gold-v0-000334",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0143",
+      "kind": "uyusan",
+      "source": "gold-v0-001306",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "other",
+      "id": "restore-blind-v0-0144",
+      "kind": "uyusan",
+      "source": "gold-v0-000005",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0145",
+      "kind": "uyusan",
+      "source": "gold-v0-000583",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0146",
+      "kind": "uyusan",
+      "source": "gold-v0-000025",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0147",
+      "kind": "uyusan",
+      "source": "gold-v0-000218",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "b",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0148",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001209",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0149",
+      "kind": "uyusan",
+      "source": "gold-v0-001000",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0150",
+      "kind": "uyusan",
+      "source": "gold-v0-001387",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0151",
+      "kind": "uyusan",
+      "source": "gold-v0-001358",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0152",
+      "kind": "uyusan",
+      "source": "gold-v0-001310",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0153",
+      "kind": "uyusan",
+      "source": "gold-v0-001036",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0154",
+      "kind": "uyusan",
+      "source": "gold-v0-000830",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0155",
+      "kind": "uyusan",
+      "source": "gold-v0-001342",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0156",
+      "kind": "uyusan",
+      "source": "gold-v0-000519",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "a",
+      "domain": "document",
+      "id": "restore-blind-v0-0157",
+      "kind": "orneklem",
+      "source": "gold-v0-000341",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0158",
+      "kind": "uyusan",
+      "source": "gold-v0-001328",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "a",
+      "domain": "social_media",
+      "id": "restore-blind-v0-0159",
+      "kind": "orneklem",
+      "source": "gold-v0-000141",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0160",
+      "kind": "uyusan",
+      "source": "gold-v0-000298",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0161",
+      "kind": "uyusan",
+      "source": "gold-v0-000012",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0162",
+      "kind": "uyusan",
+      "source": "gold-v0-000236",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0163",
+      "kind": "uyusan",
+      "source": "gold-v0-001278",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": "b",
+      "domain": "form",
+      "id": "restore-blind-v0-0164",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001167",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "a",
+      "domain": "chat",
+      "id": "restore-blind-v0-0165",
+      "kind": "orneklem",
+      "source": "gold-v0-000423",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0166",
+      "kind": "uyusan",
+      "source": "gold-v0-001110",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0167",
+      "kind": "uyusan",
+      "source": "gold-v0-000577",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0168",
+      "kind": "uyusan",
+      "source": "gold-v0-000369",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "b",
+      "domain": "email",
+      "id": "restore-blind-v0-0169",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001309",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": "a",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0170",
+      "kind": "orneklem",
+      "source": "gold-v0-001145",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0171",
+      "kind": "uyusan",
+      "source": "gold-v0-000485",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0172",
+      "kind": "uyusan",
+      "source": "gold-v0-000224",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0173",
+      "kind": "uyusan",
+      "source": "gold-v0-000631",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "other",
+      "id": "restore-blind-v0-0174",
+      "kind": "uyusan",
+      "source": "gold-v0-000893",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0175",
+      "kind": "uyusan",
+      "source": "gold-v0-000424",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0176",
+      "kind": "uyusan",
+      "source": "gold-v0-000469",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0177",
+      "kind": "uyusan",
+      "source": "gold-v0-000649",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": "b",
+      "domain": "email",
+      "id": "restore-blind-v0-0178",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000775",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": "b",
+      "domain": "form",
+      "id": "restore-blind-v0-0179",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000062",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "a",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0180",
+      "kind": "orneklem",
+      "source": "gold-v0-000716",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0181",
+      "kind": "uyusan",
+      "source": "gold-v0-000738",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0182",
+      "kind": "uyusan",
+      "source": "gold-v0-001255",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0183",
+      "kind": "uyusan",
+      "source": "gold-v0-000338",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0184",
+      "kind": "uyusan",
+      "source": "gold-v0-000686",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0185",
+      "kind": "uyusan",
+      "source": "gold-v0-000446",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0186",
+      "kind": "uyusan",
+      "source": "gold-v0-000642",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0187",
+      "kind": "uyusan",
+      "source": "gold-v0-001166",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "a",
+      "domain": "email",
+      "id": "restore-blind-v0-0188",
+      "kind": "orneklem",
+      "source": "gold-v0-000745",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "b",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0189",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001245",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0190",
+      "kind": "uyusan",
+      "source": "gold-v0-000598",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0191",
+      "kind": "uyusan",
+      "source": "gold-v0-001091",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "b",
+      "domain": "log",
+      "id": "restore-blind-v0-0192",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000868",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0193",
+      "kind": "uyusan",
+      "source": "gold-v0-000917",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0194",
+      "kind": "uyusan",
+      "source": "gold-v0-000094",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "b",
+      "domain": "social_media",
+      "id": "restore-blind-v0-0195",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000685",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0196",
+      "kind": "uyusan",
+      "source": "gold-v0-000945",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0197",
+      "kind": "uyusan",
+      "source": "gold-v0-000930",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0198",
+      "kind": "uyusan",
+      "source": "gold-v0-001326",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0199",
+      "kind": "uyusan",
+      "source": "gold-v0-001147",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0200",
+      "kind": "uyusan",
+      "source": "gold-v0-001028",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0201",
+      "kind": "uyusan",
+      "source": "gold-v0-000261",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "a",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0202",
+      "kind": "orneklem",
+      "source": "gold-v0-000861",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0203",
+      "kind": "uyusan",
+      "source": "gold-v0-000912",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0204",
+      "kind": "uyusan",
+      "source": "gold-v0-001373",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0205",
+      "kind": "uyusan",
+      "source": "gold-v0-000183",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0206",
+      "kind": "uyusan",
+      "source": "gold-v0-000089",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0207",
+      "kind": "uyusan",
+      "source": "gold-v0-001006",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0208",
+      "kind": "uyusan",
+      "source": "gold-v0-001319",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "a",
+      "domain": "other",
+      "id": "restore-blind-v0-0209",
+      "kind": "orneklem",
+      "source": "gold-v0-000349",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0210",
+      "kind": "uyusan",
+      "source": "gold-v0-001073",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0211",
+      "kind": "uyusan",
+      "source": "gold-v0-001037",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": "b",
+      "domain": "log",
+      "id": "restore-blind-v0-0212",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000651",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "a",
+      "domain": "chat",
+      "id": "restore-blind-v0-0213",
+      "kind": "orneklem",
+      "source": "gold-v0-001149",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0214",
+      "kind": "uyusan",
+      "source": "gold-v0-001290",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0215",
+      "kind": "uyusan",
+      "source": "gold-v0-000828",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0216",
+      "kind": "uyusan",
+      "source": "gold-v0-000287",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0217",
+      "kind": "uyusan",
+      "source": "gold-v0-001241",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0218",
+      "kind": "uyusan",
+      "source": "gold-v0-000608",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0219",
+      "kind": "uyusan",
+      "source": "gold-v0-000081",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0220",
+      "kind": "uyusan",
+      "source": "gold-v0-000412",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "b",
+      "domain": "email",
+      "id": "restore-blind-v0-0221",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001016",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0222",
+      "kind": "uyusan",
+      "source": "gold-v0-000481",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0223",
+      "kind": "uyusan",
+      "source": "gold-v0-000863",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0224",
+      "kind": "uyusan",
+      "source": "gold-v0-000283",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0225",
+      "kind": "uyusan",
+      "source": "gold-v0-000120",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0226",
+      "kind": "uyusan",
+      "source": "gold-v0-000254",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0227",
+      "kind": "uyusan",
+      "source": "gold-v0-000526",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0228",
+      "kind": "uyusan",
+      "source": "gold-v0-000877",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0229",
+      "kind": "uyusan",
+      "source": "gold-v0-000340",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0230",
+      "kind": "uyusan",
+      "source": "gold-v0-000687",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": "b",
+      "domain": "email",
+      "id": "restore-blind-v0-0231",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001259",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": "a",
+      "domain": "form",
+      "id": "restore-blind-v0-0232",
+      "kind": "orneklem",
+      "source": "gold-v0-000727",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0233",
+      "kind": "uyusan",
+      "source": "gold-v0-000389",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0234",
+      "kind": "uyusan",
+      "source": "gold-v0-000463",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "b",
+      "domain": "document",
+      "id": "restore-blind-v0-0235",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000430",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "b",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0236",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000148",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0237",
+      "kind": "uyusan",
+      "source": "gold-v0-000199",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0238",
+      "kind": "uyusan",
+      "source": "gold-v0-000455",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "a",
+      "domain": "chat",
+      "id": "restore-blind-v0-0239",
+      "kind": "orneklem",
+      "source": "gold-v0-001372",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "other",
+      "id": "restore-blind-v0-0240",
+      "kind": "uyusan",
+      "source": "gold-v0-000393",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0241",
+      "kind": "uyusan",
+      "source": "gold-v0-000060",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "a",
+      "domain": "log",
+      "id": "restore-blind-v0-0242",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001382",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0243",
+      "kind": "uyusan",
+      "source": "gold-v0-001240",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "a",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0244",
+      "kind": "orneklem",
+      "source": "gold-v0-001190",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "b",
+      "domain": "document",
+      "id": "restore-blind-v0-0245",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001046",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": "a",
+      "domain": "chat",
+      "id": "restore-blind-v0-0246",
+      "kind": "orneklem",
+      "source": "gold-v0-001124",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0247",
+      "kind": "uyusan",
+      "source": "gold-v0-000356",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0248",
+      "kind": "uyusan",
+      "source": "gold-v0-000601",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0249",
+      "kind": "uyusan",
+      "source": "gold-v0-000870",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0250",
+      "kind": "uyusan",
+      "source": "gold-v0-000582",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0251",
+      "kind": "uyusan",
+      "source": "gold-v0-000648",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0252",
+      "kind": "uyusan",
+      "source": "gold-v0-000275",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0253",
+      "kind": "uyusan",
+      "source": "gold-v0-000573",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0254",
+      "kind": "uyusan",
+      "source": "gold-v0-001080",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0255",
+      "kind": "uyusan",
+      "source": "gold-v0-001367",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0256",
+      "kind": "uyusan",
+      "source": "gold-v0-000772",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0257",
+      "kind": "uyusan",
+      "source": "gold-v0-001023",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "b",
+      "domain": "email",
+      "id": "restore-blind-v0-0258",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001239",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0259",
+      "kind": "uyusan",
+      "source": "gold-v0-000266",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0260",
+      "kind": "uyusan",
+      "source": "gold-v0-001344",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0261",
+      "kind": "uyusan",
+      "source": "gold-v0-000489",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "b",
+      "domain": "document",
+      "id": "restore-blind-v0-0262",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000270",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": "b",
+      "domain": "email",
+      "id": "restore-blind-v0-0263",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-001143",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0264",
+      "kind": "uyusan",
+      "source": "gold-v0-000473",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "b",
+      "domain": "social_media",
+      "id": "restore-blind-v0-0265",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000190",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0266",
+      "kind": "uyusan",
+      "source": "gold-v0-000466",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0267",
+      "kind": "uyusan",
+      "source": "gold-v0-000626",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": "a",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0268",
+      "kind": "orneklem",
+      "source": "gold-v0-000295",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0269",
+      "kind": "uyusan",
+      "source": "gold-v0-001031",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0270",
+      "kind": "uyusan",
+      "source": "gold-v0-000073",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0271",
+      "kind": "uyusan",
+      "source": "gold-v0-000137",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "other",
+      "id": "restore-blind-v0-0272",
+      "kind": "uyusan",
+      "source": "gold-v0-000439",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0273",
+      "kind": "uyusan",
+      "source": "gold-v0-000336",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0274",
+      "kind": "uyusan",
+      "source": "gold-v0-000206",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0275",
+      "kind": "uyusan",
+      "source": "gold-v0-000971",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0276",
+      "kind": "uyusan",
+      "source": "gold-v0-000414",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": "b",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0277",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000761",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0278",
+      "kind": "uyusan",
+      "source": "gold-v0-000363",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0279",
+      "kind": "uyusan",
+      "source": "gold-v0-000320",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0280",
+      "kind": "uyusan",
+      "source": "gold-v0-001065",
+      "task": "meslektasa-ozet"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0281",
+      "kind": "uyusan",
+      "source": "gold-v0-000155",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": "a",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0282",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000741",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0283",
+      "kind": "uyusan",
+      "source": "gold-v0-000989",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0284",
+      "kind": "uyusan",
+      "source": "gold-v0-000692",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0285",
+      "kind": "uyusan",
+      "source": "gold-v0-000559",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0286",
+      "kind": "uyusan",
+      "source": "gold-v0-000871",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0287",
+      "kind": "uyusan",
+      "source": "gold-v0-000335",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0288",
+      "kind": "uyusan",
+      "source": "gold-v0-000805",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "document",
+      "id": "restore-blind-v0-0289",
+      "kind": "uyusan",
+      "source": "gold-v0-000788",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "log",
+      "id": "restore-blind-v0-0290",
+      "kind": "uyusan",
+      "source": "gold-v0-001225",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": "b",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0291",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000083",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "social_media",
+      "id": "restore-blind-v0-0292",
+      "kind": "uyusan",
+      "source": "gold-v0-000233",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0293",
+      "kind": "uyusan",
+      "source": "gold-v0-000518",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0294",
+      "kind": "uyusan",
+      "source": "gold-v0-000570",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "a",
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0295",
+      "kind": "orneklem",
+      "source": "gold-v0-001135",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": null,
+      "domain": "form",
+      "id": "restore-blind-v0-0296",
+      "kind": "uyusan",
+      "source": "gold-v0-000031",
+      "task": "yapilacaklar"
+    },
+    {
+      "decision": null,
+      "domain": "chat",
+      "id": "restore-blind-v0-0297",
+      "kind": "uyusan",
+      "source": "gold-v0-000139",
+      "task": "e-posta-taslagi"
+    },
+    {
+      "decision": "b",
+      "domain": "document",
+      "id": "restore-blind-v0-0298",
+      "kind": "uyusmazlik",
+      "source": "gold-v0-000523",
+      "task": "resmi-yazi"
+    },
+    {
+      "decision": null,
+      "domain": "customer_support",
+      "id": "restore-blind-v0-0299",
+      "kind": "uyusan",
+      "source": "gold-v0-000078",
+      "task": "musteriye-yanit"
+    },
+    {
+      "decision": null,
+      "domain": "email",
+      "id": "restore-blind-v0-0300",
+      "kind": "uyusan",
+      "source": "gold-v0-000762",
+      "task": "meslektasa-ozet"
+    }
+  ],
+  "cases": 300,
+  "categories": {
+    "e-posta-taslagi": 64,
+    "meslektasa-ozet": 58,
+    "musteriye-yanit": 63,
+    "resmi-yazi": 67,
+    "yapilacaklar": 48
+  },
+  "domains": {
+    "chat": 54,
+    "customer_support": 68,
+    "document": 32,
+    "email": 55,
+    "form": 21,
+    "log": 30,
+    "other": 9,
+    "social_media": 31
+  },
+  "file": "restore-blind-v0.jsonl",
+  "name": "restore-blind-v0",
+  "replies": {
+    "counts": {
+      "accepted": 383,
+      "failed": 0,
+      "reject_reasons": {
+        "yer-tutucu-yok": 17
+      },
+      "rejected": 17
+    },
+    "items": 400,
+    "provenance": {
+      "allow_remote": false,
+      "datagen_version": "0.3.0",
+      "gold_records": 681,
+      "gold_sha256": "0c09f1856c6482d64feb92b994c2a2f2af9f731ac7dc9dcb40205ce8644b6a82",
+      "max_tokens": 1200,
+      "model": "Qwen/Qwen3.5-27B",
+      "model_revision": "81a287ca484a5e71148f5beb7f367bb5286d70f9",
+      "pool": 560,
+      "prompt_sha256": "b58c2d1618c3dc4d3300ef5cda468e8e379b85b576446cae0d78d3786e826e7d",
+      "selection_seed": "restore-blind-v0",
+      "step": "restore-replies",
+      "temperature": 0.7,
+      "top_p": null
+    },
+    "run_id": "restore-blind-v0-yanit-63b2800fa0a6"
+  },
+  "review": {
+    "agreed_errors": null,
+    "all_read": false,
+    "decisions": {
+      "a": 30,
+      "b": 38,
+      "kendi": 2
+    },
+    "sample": 26,
+    "sample_error_rate": 0.0,
+    "sample_errors": 0,
+    "threshold": 0.02
+  },
+  "sha256": "09291880b07ac7b7d798e91d9f1abca2a09afde8c3bb64218bfeec3036832378",
+  "writers": [
+    {
+      "counts": {
+        "accepted": 383,
+        "failed": 0,
+        "reject_reasons": {
+          "yanit-yok": 17
+        },
+        "rejected": 17
+      },
+      "provenance": {
+        "allow_remote": false,
+        "datagen_version": "0.3.0",
+        "json_mode": true,
+        "max_tokens": 2000,
+        "model": "google/gemma-4-26B-A4B-it",
+        "model_revision": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+        "prompt_sha256": "8e76bdee3b59d564e7afb57832c5b825db42ff79106b6c3c519bcf73dbb281f7",
+        "replies_run_id": "restore-blind-v0-yanit-63b2800fa0a6",
+        "step": "restore-expected",
+        "temperature": 0.0,
+        "top_p": null
+      },
+      "run_id": "restore-blind-v0-yazar-a-38694f51908f",
+      "writer": "A"
+    },
+    {
+      "counts": {
+        "accepted": 383,
+        "failed": 0,
+        "reject_reasons": {
+          "yanit-yok": 17
+        },
+        "rejected": 17
+      },
+      "provenance": {
+        "allow_remote": false,
+        "datagen_version": "0.3.0",
+        "json_mode": true,
+        "max_tokens": 2000,
+        "model": "Qwen/Qwen3.5-27B",
+        "model_revision": "81a287ca484a5e71148f5beb7f367bb5286d70f9",
+        "prompt_sha256": "8e76bdee3b59d564e7afb57832c5b825db42ff79106b6c3c519bcf73dbb281f7",
+        "replies_run_id": "restore-blind-v0-yanit-63b2800fa0a6",
+        "step": "restore-expected",
+        "temperature": 0.0,
+        "top_p": null
+      },
+      "run_id": "restore-blind-v0-yazar-b-5fd6c768b03d",
+      "writer": "B"
+    }
+  ]
+}

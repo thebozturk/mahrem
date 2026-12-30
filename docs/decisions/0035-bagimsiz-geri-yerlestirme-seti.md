@@ -43,7 +43,32 @@ Kapı 2 geri yerleştirmede en az %99 istiyor. [Geri yerleştirme seti v0](../..
 ## Sonuç
 
 - `restore-v0`'ın README'si düzeltildi: beklenen çıktılar henüz anadili Türkçe biri tarafından okunmadı. Kapı 2'nin bu sette değil bağımsız sette ölçüldüğü yazıyor.
-- Üretim aracı (`mahrem-datagen restore`) ayrı bir PR'da gelir. Üretim, karar formu, mühür ve ölçüm M1'de yapılır.
+- Üretim aracı (`mahrem-datagen restore`) ayrı bir PR'da gelir. Üretim, karar formu, mühür ve ölçüm ayrı adımlardır.
 - **Sınırlar:**
   - Yanıtları tek bir yerel model yazar. Ticari modellerin yer tutucularla ne yaptığı ölçülmez; gerekirse ayrı bir set olur.
   - İki model ailesi aynı hatayı yapabilir. Bunu yalnızca örneklem yakalar.
+
+## Uygulamada değişenler (2026-12-30)
+
+Set kuruldu ve mühürlendi: [`datasets/restore-blind-v0/`](../../datasets/restore-blind-v0/README.md), 300 vaka. Karardaki "uyuşmazlıkta ve örneklemde karar proje sahibinin" maddesi uygulanmadı; bu bölüm o maddenin yerini alır.
+
+- **Neden:** Formda 70 vaka vardı (44 uyuşmazlık, 26 örneklem) ve vakalar uzundu. Proje sahibi bir vaka okudu; gerisi için okuma gerektirmeyen kurallar yazıldı.
+- **Kararı kim verdi:**
+
+  | Yol | Örneklem | Uyuşmazlık |
+  | --- | --- | --- |
+  | Sayım | 0 | 28 |
+  | Üçüncü model | 18 | 6 |
+  | Çoğunluk | 7 | 7 |
+  | Proje sahibi | 1 | 0 |
+  | Motorun yazarı | 0 | 3 |
+
+  - **Sayım:** İki yazarın metni aynı, çözülmeyen sayısı farklıysa bir betik yanıtta tabloda karşılığı olmayan yer tutucuları sayar ve sayısı tutan yazarı alır. Yanıtta başka biçimde yer tutucu sayılabilecek bir parça varsa çekimser kalır.
+  - **Üçüncü model:** `mistralai/Mistral-Small-3.2-24B-Instruct-2506` (commit `95a6d26c`), iki yazarla aynı koşullarda beklenen çıktıyı yazar. Örneklemde üç çıktı birebir aynıysa ve sayım tutuyorsa vaka kabul edilir. Uyuşmazlıkta üçüncü modelin birebir tuttuğu yazar alınır; sayım da tutmalıdır.
+  - **Çoğunluk:** Sayımın çekimser kaldığı vakalarda, metni ve sayısı üç yazardan en az bir başkasıyla aynı olan yazar alınır.
+  - **Motorun yazarı:** Üç yazarın üç ayrı metin yazdığı 3 vakada (`0030`, `0099`, `0282`) kararı, proje sahibinin isteğiyle, motoru da yazan LLM (`claude-fable-5-2`) verdi. Motoru çalıştırmadı; [maskeleme kılavuzunun](../masking.md) kurallarına baktı. Bu, "motorun yazarı beklenen çıktı yazmaz" maddesinin istisnasıdır.
+- **Sonuç:**
+  - Örneklemin 26 vakasından 25'ini insan okumadı. "İki model ailesi aynı hatayı yapabilir; bunu yalnızca örneklem yakalar" sınırı artık daha zayıf karşılanıyor: yakalayan üçüncü bir model ailesidir.
+  - Yazarlar çözülmeyen sayısını güvenilir yazmıyor: sayımın karar verdiği 28 vakanın hepsinde A'nın sayısı yanlıştı, üçüncü modelin sayısı 6'sında sayımdan farklıydı. Bir sonraki sette sayıyı yazar değil araç hesaplamalı.
+  - Ölçüm raporu oranı motorun yazarının karar verdiği 3 vakayla ve onlarsız ayrı ayrı verir.
+  - Sete anadili Türkçe biri bakmadı.
