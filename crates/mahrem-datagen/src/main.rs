@@ -10,7 +10,7 @@ use mahrem_datagen::label::merge as label_merge;
 use mahrem_datagen::restore::build as restore_build;
 use mahrem_datagen::restore::expected::{ExpectedJob, ExpectedStage, load_replies};
 use mahrem_datagen::restore::merge::{MergeOptions, VIEW_FILE, merge};
-use mahrem_datagen::restore::reply::{ReplyJob, ReplyStage, load_gold};
+use mahrem_datagen::restore::reply::{ReplyJob, ReplyStage, load_gold, load_prior};
 use mahrem_datagen::stage::GenStage;
 use mahrem_datagen::{Error, blind, handwritten};
 use mahrem_harness::{Plan, Runner, Stage, cancel_on_ctrl_c, init_tracing};
@@ -36,22 +36,27 @@ Komutlar:
   blind --run <dizin>... --out <dizin> [--per-run 25] [--seed <tohum>]
       Çalıştırmaların metinlerini model adı olmadan karıştırır (model seçimi).
 
-Bağımsız geri yerleştirme seti (karar 0035):
+Bağımsız geri yerleştirme seti (kararlar 0035 ve 0040):
   restore replies <plan.toml> --out <dizin> [--json-logs]
       1. Altın setten metin türüne göre belgeler seçer ve maskeler; yerel LLM
          maskeli belgeyle bir iş yapar. Yer tutucusuz yanıt reddedilir.
+         Yanıtlar birkaç modele bölünebilir (planda part ve parts).
 
   restore expected <plan.toml> --out <dizin> [--json-logs]
       2. Bir yazar, yanıtı ve yer tutucu tablosunu görerek beklenen metni
-         yazar. İki model ailesiyle ayrı ayrı çalıştırılır.
+         yazar. Üç model ailesiyle ayrı ayrı çalıştırılır.
 
-  restore merge --replies <dizin> --expected <dizin> --expected <dizin>
-                --out <dizin> [--size 300] [--name restore-blind-v0] [--all]
-      3. İki yazarı karşılaştırır; uyuşmayanları ve uyuşanlardan %10'luk
-         örneklemi karar formuna yazar. --all: bütün vakalar forma girer.
+  restore merge --replies <dizin>... --expected <dizin> --expected <dizin>
+                --expected <dizin> --out <dizin> [--size 300]
+                [--name restore-blind-v1]
+      3. Üç yazarı karşılaştırır: en az ikisi aynı metni yazdıysa o metin
+         alınır, değilse vaka karar formuna girer. Çözülmeyen yer tutucu
+         sayısını yanıttan hesaplar.
 
-  restore build --form <dizin> --out <dizin>
+  restore build --form <dizin> --out <dizin> [--allow-undecided]
       4. Kararları uygular; seti, SHA-256'sını ve üretim raporunu yazar.
+         --allow-undecided: kararı boş vakalar sete girmez, ölçümde geçmemiş
+         sayılır.
 
 Etiketleme iş akışı (karar 0034):
   label merge --gold <aday.jsonl>... [--source <ad>=<tahmin.jsonl>]...
@@ -77,7 +82,7 @@ impl Args {
         let mut it = raw.iter();
         while let Some(arg) = it.next() {
             if let Some(name) = arg.strip_prefix("--") {
-                if matches!(name, "json-logs" | "all" | "stratify") {
+                if matches!(name, "json-logs" | "allow-undecided" | "stratify") {
                     a.flags.push(name.to_owned());
                 } else {
                     let value = it.next().ok_or(format!("--{name} değer ister"))?;
@@ -245,9 +250,20 @@ fn restore_replies(args: &Args) -> Result<(), String> {
     let (plan, base) = read_plan(plan_path)?;
     let job: ReplyJob = plan.job().map_err(err)?;
     let (gold, digest) = load_gold(&base.join(&job.gold)).map_err(err)?;
+    let prior = match &job.prior {
+        Some(p) => Some(load_prior(&base.join(p)).map_err(err)?),
+        None => None,
+    };
     let records = gold.len();
-    let stage = ReplyStage::new(job.clone(), gold, plan.items, plan.concurrency).map_err(err)?;
-    let provenance = job.provenance(&digest, records, stage.pool());
+    let stage = ReplyStage::new(
+        job.clone(),
+        gold,
+        prior.as_ref(),
+        plan.items,
+        plan.concurrency,
+    )
+    .map_err(err)?;
+    let provenance = job.provenance(&digest, records, stage.pool(), prior.as_ref());
     run_stage(plan, &out, provenance, stage)
 }
 
@@ -258,7 +274,8 @@ fn restore_expected(args: &Args) -> Result<(), String> {
     init_tracing(args.flags.iter().any(|f| f == "json-logs"));
     let (plan, base) = read_plan(plan_path)?;
     let job: ExpectedJob = plan.job().map_err(err)?;
-    let replies = load_replies(&base.join(&job.replies)).map_err(err)?;
+    let dirs: Vec<PathBuf> = job.replies.iter().map(|d| base.join(d)).collect();
+    let replies = load_replies(&dirs).map_err(err)?;
     let provenance = job.provenance(&replies.run_id);
     let stage = ExpectedStage::new(job, replies, plan.items, plan.concurrency).map_err(err)?;
     run_stage(plan, &out, provenance, stage)
@@ -267,27 +284,34 @@ fn restore_expected(args: &Args) -> Result<(), String> {
 fn restore_merge(args: &Args) -> Result<(), String> {
     args.check_known(&["replies", "expected", "out", "size", "name"])?;
     let writers = args.all("expected");
-    let [a, b] = writers.as_slice() else {
-        return Err("iki --expected gerekli".into());
+    let [a, b, c] = writers.as_slice() else {
+        return Err("üç --expected gerekli".into());
     };
+    let replies: Vec<PathBuf> = args.all("replies").iter().map(PathBuf::from).collect();
+    if replies.is_empty() {
+        return Err("--replies gerekli".into());
+    }
     let opts = MergeOptions {
-        replies: PathBuf::from(args.need("replies")?),
-        writers: [PathBuf::from(a), PathBuf::from(b)],
+        replies,
+        writers: [PathBuf::from(a), PathBuf::from(b), PathBuf::from(c)],
         name: args
             .one("name")
-            .unwrap_or_else(|| "restore-blind-v0".to_owned()),
+            .unwrap_or_else(|| "restore-blind-v1".to_owned()),
         size: args.one("size").map_or(Ok(300), |s| {
             s.parse().map_err(|_| "--size sayı olmalı".to_owned())
         })?,
-        all: args.flags.iter().any(|f| f == "all"),
         out: PathBuf::from(args.need("out")?),
     };
-    let (n, c) = merge(&opts).map_err(err)?;
+    let c = merge(&opts).map_err(err)?;
     println!(
-        "{} vaka: uyuşan {}, örneklem {}, uyuşmazlık {}, tek yazar {}, yazarsız {}",
-        opts.size, c.agreed, c.sampled, c.disagreed, c.single_writer, c.no_writer
+        "{} vaka: oybirliği {}, çoğunluk {}, ayrışan {}",
+        opts.size, c.unanimous, c.majority, c.split
     );
-    println!("formda {n} vaka: {}", opts.out.join(VIEW_FILE).display());
+    println!(
+        "formda {} vaka: {}",
+        c.split,
+        opts.out.join(VIEW_FILE).display()
+    );
     Ok(())
 }
 
@@ -296,22 +320,25 @@ fn restore_build_cmd(args: &Args) -> Result<(), String> {
     let opts = restore_build::BuildOptions {
         form: PathBuf::from(args.need("form")?),
         out: PathBuf::from(args.need("out")?),
+        allow_undecided: args.flags.iter().any(|f| f == "allow-undecided"),
     };
     let s = restore_build::build(&opts).map_err(err)?;
     println!(
-        "{} vaka: {}\nSHA-256 {}\nörneklem {} vakada {} yanlış{}\nrapor: {}",
+        "{} vaka: {}\nSHA-256 {}\nayrışan {}, kararsız {} (kararsız vaka sete girmez, ölçümde geçmemiş sayılır)\nrapor: {}",
         s.cases,
         s.path.display(),
         s.sha256,
-        s.sample,
-        s.sample_errors,
-        if s.all_read {
-            "; bütün vakalar okundu"
-        } else {
-            ""
-        },
+        s.split,
+        s.undecided,
         s.report.display()
     );
+    if !s.uncertain.is_empty() {
+        println!(
+            "{} vakanın yanıtında ayraç içinde bilinmeyen bir ad ve numara var; sayılmadı, mühürden önce bakın: {}",
+            s.uncertain.len(),
+            s.uncertain.join(", ")
+        );
+    }
     Ok(())
 }
 

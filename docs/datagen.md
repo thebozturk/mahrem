@@ -154,32 +154,39 @@ Kapalı bölüm hiçbir dış servise gönderilmez ve bulutla eşitlenen bir diz
 
 ## Bağımsız geri yerleştirme seti
 
-Kapı 2'nin geri yerleştirme sayısı bu sette bir kez ölçülür ([0035](decisions/0035-bagimsiz-geri-yerlestirme-seti.md)). Set dört adımda üretilir. İlk ikisi harness'la çalışır; kesilirse aynı komutla kaldığı yerden sürer. Motor yalnızca maskeler: hiçbir adım geri yerleştirme yapmaz ve bir test aracın kaynağını buna göre denetler.
+Kapı 2'nin geri yerleştirme sayısı bu sette bir kez ölçülür ([0035](decisions/0035-bagimsiz-geri-yerlestirme-seti.md), [0040](decisions/0040-bagimsiz-set-uc-yazar-ve-sayim.md)). Set dört adımda üretilir. İlk ikisi harness'la çalışır; kesilirse aynı komutla kaldığı yerden sürer. Motor yalnızca maskeler: hiçbir adım geri yerleştirme yapmaz ve bir test aracın kaynağını buna göre denetler.
+
+Bu bölüm ikinci seti (`restore-blind-v1`) üreten aracı anlatır. İlk set (`restore-blind-v0`) iki yazarla ve elle doldurulan bir formla kuruldu; nasıl kurulduğu [setin sayfasındadır](../datasets/restore-blind-v0/README.md).
 
 ### 1. Yanıtlar
 
-- **Seçim:** Altın setin açık bölümünden en az bir span'i olan belgeler, metin türüne göre orantılı bir sıraya dizilir: sıranın her başında her tür, açık bölümdeki payı kadar yer alır. `i`. örnek sıranın `i`. belgesidir.
+- **Seçim:** Altın setin açık bölümünden en az bir span'i olan belgeler, metin türüne göre orantılı bir sıraya dizilir: sıranın her başında her tür, açık bölümdeki payı kadar yer alır.
+- **Önceki set (`prior`):** Önceki bir setin `uretim.json`'u verilirse o sette kullanılmamış belgeler sıranın başına gelir. Kullanılmış bir belgeye o setteki işinden başka bir iş verilir.
 - **İş:** Seçim tohumu her belgeye [beş işten](../crates/mahrem-datagen/prompts/restore/tasks.toml) birini verir: müşteriye yanıt, meslektaşa özet, resmi yazı, e-posta taslağı ya da yapılacaklar listesi.
 - **Maskeleme ve yanıt:** Belge, span'leriyle ve varsayılan politikayla maskelenir. Yerel LLM maskeli metinle işi yapar. İstemde maskeli metnin önünde şu not durur: "Metindeki <…> biçimindeki ifadeler gizlenmiş kişisel verilerdir; yanıtında gerektiğinde aynen kullan."
+- **Parçalar (`part`, `parts`):** Yanıtlar birkaç modele bölünebilir. Her model kendi planıyla çalışır; `p`. parçanın `i`. örneği, sıranın `i × parts + p − 1`. belgesidir. Parçaların örnek sayısı, seçim tohumu, altın seti ve önceki seti aynı olmalıdır.
 
 ```toml
-name = "restore-blind-v0-yanit"
-seed = "restore-blind-v0-yanit"
-items = 400                # 300 vaka için pay: yer tutucusuz yanıtlar sete girmez
+name = "restore-blind-v1-yanit-1"
+seed = "restore-blind-v1-yanit-1"
+items = 110                # üç parçada 330: yer tutucusuz yanıtlar sete girmez
 concurrency = 1
 
 [job]
 endpoint = "http://127.0.0.1:8080/v1"
 model = "<model adı>"
 model_revision = "<Hugging Face commit SHA'sı>"
-gold = "../datasets/gold-v0/gold-v0.open.jsonl"   # plan dosyasına göre
-selection_seed = "restore-blind-v0"                # köken kaydına düz yazılır
+gold = "../datasets/gold-v0/gold-v0.open.jsonl"     # plan dosyasına göre
+selection_seed = "restore-blind-v1"                  # köken kaydına düz yazılır
+prior = "../datasets/restore-blind-v0/uretim.json"   # isteğe bağlı
+part = 1                                             # isteğe bağlı; varsayılan 1/1
+parts = 3
 # temperature = 0.7
 # max_tokens = 1200
 ```
 
 ```sh
-mahrem-datagen restore replies yanit.toml --out runs/restore-blind-v0/yanitlar
+mahrem-datagen restore replies yanit-1.toml --out runs/restore-blind-v1/yanitlar-1
 ```
 
 - **Yanıt:** Düşünme bloğu dışında olduğu gibi alınır.
@@ -188,65 +195,67 @@ mahrem-datagen restore replies yanit.toml --out runs/restore-blind-v0/yanitlar
   - açılı ayraç içinde bir ad (`<kisi_1>`, `<PERSON_1>`);
   - köşeli ya da süslü ayraç içinde bir ad ve numara (`[PHONE NUMBER 1]`);
   - tablodaki bir yer tutucu adının büyük harfle ve numarayla yazılışı (`KİŞİ_1`, `KISI 1`).
-- **Köken kaydı:** seçim tohumu düz yazılır, çünkü açık bölümden seçilen sırayı herkes yeniden kurabilmeli. Altın set dosyasının SHA-256'sı, istemin özeti, model ve sürüm de köken kaydına girer.
+- **Köken kaydı:** seçim tohumu düz yazılır, çünkü açık bölümden seçilen sırayı herkes yeniden kurabilmeli. Altın set dosyasının ve önceki setin raporunun SHA-256'sı, istemin özeti, model, sürüm ve parça da köken kaydına girer.
 
-### 2. Beklenen çıktılar
+### 2. Beklenen metinler
 
-Claude dışındaki iki model ailesi beklenen çıktıları ayrı ayrı yazar. Her yazarın planı, yanıt planıyla aynı örnek sayısını ister.
+Claude dışındaki üç model ailesi beklenen metni ayrı ayrı yazar. Her yazarın planı, yanıt parçalarının toplamı kadar örnek ister.
 
 ```toml
-name = "restore-blind-v0-yazar-a"
-seed = "restore-blind-v0-yazar-a"
-items = 400                # yanıt planıyla aynı
+name = "restore-blind-v1-yazar-a"
+seed = "restore-blind-v1-yazar-a"
+items = 330                # yanıt parçalarının toplamı
 concurrency = 1
 
 [job]
 endpoint = "http://127.0.0.1:8080/v1"
 model = "<birinci ailenin modeli>"
 model_revision = "<Hugging Face commit SHA'sı>"
-replies = "runs/restore-blind-v0/yanitlar"   # plan dosyasına göre
+# Yanıt dizinleri, plan dosyasına göre; parçaların hepsi.
+replies = ["runs/restore-blind-v1/yanitlar-1", "runs/restore-blind-v1/yanitlar-2", "runs/restore-blind-v1/yanitlar-3"]
 # temperature = 0.0
 # max_tokens = 2000
 # json_mode = false        # sunucu response_format'ı destekliyorsa true
 ```
 
 ```sh
-mahrem-datagen restore expected yazar-a.toml --out runs/restore-blind-v0/yazar-a
-mahrem-datagen restore expected yazar-b.toml --out runs/restore-blind-v0/yazar-b
+mahrem-datagen restore expected yazar-a.toml --out runs/restore-blind-v1/yazar-a
 ```
 
 - **Yazarın gördüğü:** Yanıt ve yer tutucu tablosu. Tablodaki değer, yer tutucunun belgede ilk göründüğü yazımdır. Kurallar [maskeleme kılavuzunun](masking.md) geri yerleştirme kurallarıdır, istemde Türkçe yazılır: [`prompts/restore/expected-system.txt`](../crates/mahrem-datagen/prompts/restore/expected-system.txt).
-- **Çıktı:** `{"text": …, "unresolved": …}`. Yazar istemin işaretlerini (`YANIT BAŞI`, `YANIT SONU` satırları) metne kopyalamışsa bunlar atılır.
-  - Okunamayan çıktı `gecersiz-json` gerekçesiyle reddedilir; o vaka formda tek yazarlı görünür.
+- **Çıktı:** `{"text": …}`. Yazar çözülmeyen yer tutucuları saymaz. İstemin işaretlerini (`YANIT BAŞI`, `YANIT SONU` satırları) metne kopyalamışsa bunlar atılır.
+  - Okunamayan çıktı `gecersiz-json`, boş metin `bos-metin`, içinde istem işareti kalmış metin `isaret-kalintisi` gerekçesiyle reddedilir; o vakada yazar oy vermez.
   - Reddedilmiş bir yanıtın örneği `yanit-yok` diye reddedilir.
-- **Ön koşul:** Yanıt çalıştırması bitmemişse komut başlamaz.
+- **Ön koşul:** Yanıt çalıştırmalarından biri bitmemişse komut başlamaz.
 
-### 3. Karar formu
+### 3. Çoğunluk ve karar formu
 
 ```sh
-mahrem-datagen restore merge --replies runs/restore-blind-v0/yanitlar \
-  --expected runs/restore-blind-v0/yazar-a --expected runs/restore-blind-v0/yazar-b \
-  --out data/restore-blind-v0-form
+mahrem-datagen restore merge \
+  --replies runs/restore-blind-v1/yanitlar-1 --replies runs/restore-blind-v1/yanitlar-2 \
+  --replies runs/restore-blind-v1/yanitlar-3 \
+  --expected runs/restore-blind-v1/yazar-a --expected runs/restore-blind-v1/yazar-b \
+  --expected runs/restore-blind-v1/yazar-c \
+  --out data/restore-blind-v1-form
 ```
 
-- **Vakalar:** Kabul edilen ilk 300 yanıt (`--size`), örnek sırasıyla. Kimlikleri `restore-blind-v0-0001` biçimindedir (`--name`).
-- **Uyuşma:** İki yazarın metni ve çözülmeyen sayısı birebir aynıysa vaka uyuşmuştur. İki yazar aynı modelse komut durur.
-- **Forma girenler:**
-  - uyuşmayan vakalar;
-  - tek yazarlı ve yazarsız vakalar;
-  - uyuşanlardan %10'luk bir örneklem. Örneklem yanıt çalıştırmasının kimliğinden türer; kimse seçemez.
-- **Okuma:** `karar.md`'de her vakanın yer tutucu tablosu, yanıtı, iki yazarın çıktısı ve iki çıktının ilk farkı vardır. Fark bir boşluktaysa bu da yazılır. Yazarlar A ve B diye geçer; hangisinin hangi model olduğu `birlestirme.json`'dadır.
-- **Karar:** `karar.jsonl`'da her satırın `decision` alanına `"a"`, `"b"` ya da `"kendi"` yazılır. `kendi` kararında doğru metin `text`'e, çözülmeyen sayısı `unresolved`'a yazılır. Örneklemde iki çıktı aynıdır: doğruysa `"a"`, yanlışsa `"kendi"`. Satırın başka alanı değiştirilmez.
+- **Vakalar:** Kabul edilen ilk 300 yanıt (`--size`), seçim sırasıyla. Kimlikleri `restore-blind-v1-0001` biçimindedir (`--name`).
+- **Çoğunluk:** Üç metinden en az ikisi birebir aynıysa beklenen metin odur. İki yazar aynı modelse komut durur.
+- **Forma girenler:** Aynı metni yazan iki yazarın çıkmadığı vakalar. Çıktısı olmayan yazar oy vermez; iki yazarın metni farklı, üçüncünün çıktısı yoksa vaka forma girer.
+- **Çözülmeyen sayısı:** Yanıttan hesaplanır: etiket adı ve numarası olan, tabloda karşılığı bulunmayan her yer tutucu bir sayılır ([kılavuz](masking.md#placeholders-the-llm-changes)). `<İmza>` ve `[Tarih]` gibi numarasız parçalar sayılmaz. Sayaç motorun tanıyıcısını çağırmaz.
+  - `<>`, `[]` ya da `{}` içinde bilinmeyen bir ad ve numara (`<ADIM_2>`, `[Ek 1]`) sayılmaz. Yazan bunu yer tutucu diye yazmış olabilir; bu vakaların kimliklerini `restore build` ekrana ve üretim raporuna yazar (`count.uncertain_cases`). Mühürden önce bakılır.
+- **Okuma:** `karar.md`'de her vakanın yer tutucu tablosu, yanıtı ve yazarların metinlerinin ayrıştığı yer vardır; metinlerin tamamı `karar.jsonl`'dadır. Yazarlar A, B ve C diye geçer; hangisinin hangi model olduğu `birlestirme.json`'dadır.
+- **Karar:** `karar.jsonl`'da satırın `decision` alanına `"a"`, `"b"`, `"c"` ya da `"kendi"` yazılır. `kendi` kararında doğru metin `text`'e yazılır. Satırın başka alanı değiştirilmez.
 
 ### 4. Set
 
 ```sh
-mahrem-datagen restore build --form data/restore-blind-v0-form --out datasets/restore-blind-v0
+mahrem-datagen restore build --form data/restore-blind-v1-form --out datasets/restore-blind-v1
 ```
 
-- **Ret:** Boş karar varsa set kurulmaz. Örneklemde `kendi` kararı alan vakalar %2'yi geçerse de kurulmaz ([0034](decisions/0034-altin-set-etiketlerinin-onayi.md)). O zaman `restore merge --all` bütün vakaları içeren yeni bir form yazar ve hepsi okunur.
-- **Denetim:** Her vakanın belgesi yeniden maskelenir. Maske, yanıtın yazıldığı metinle aynı olmalıdır.
+- **Boş karar:** Boş karar varsa set kurulmaz. `--allow-undecided` verilirse kurulur: kararı boş vaka sete girmez, kimliği üretim raporuna yazılır ve ölçümde geçmemiş sayılır. Oran, setteki vakalarla kararsız vakaların toplamına bölünür.
+- **Denetim:** Her vakanın belgesi yeniden maskelenir. Maske, yanıtın yazıldığı metinle aynı olmalıdır. Formdaki yazar metinleri değiştirilmişse set kurulmaz.
 - **Çıktılar:**
-  - `restore-blind-v0.jsonl`: [geri yerleştirme seti biçiminde](../datasets/restore-v0/README.md). Vakanın `category`'si iştir.
-  - `uretim.json`: modeller ve sürümleri, istem özetleri, ret gerekçeleri, uyuşma sayıları, örneklemdeki hata oranı, her vakanın kaynak belgesi ve setin SHA-256'sı.
+  - `restore-blind-v1.jsonl`: [geri yerleştirme seti biçiminde](../datasets/restore-v0/README.md). Vakanın `category`'si iştir.
+  - `uretim.json`: modeller ve sürümleri, istem özetleri, ret gerekçeleri, çoğunluk sayıları, her yazarın çoğunlukla kaç vakada aynı yazdığı, kararlar, kararsız vakalar, sayım, her vakanın kaynak belgesi ve yanıt parçası, setin SHA-256'sı.
 - **Mühür:** Set ve SHA-256'sı mühürlenmeden motor bu sette çalıştırılmaz. Ölçüm (`mahrem-bench restore`) mühürlü commit'te bir kez yapılır.

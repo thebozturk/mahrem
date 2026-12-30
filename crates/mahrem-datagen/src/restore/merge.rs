@@ -1,14 +1,14 @@
-//! Üçüncü adım: iki yazarın çıktılarını karşılaştır, karar formunu yaz.
+//! Üçüncü adım: üç yazarın metinlerini karşılaştır, karar formunu yaz
+//! (karar 0040).
 //!
-//! Setin vakaları, yanıt çalıştırmasının kabul edilen ilk `size` yanıtıdır
-//! (örnek sırasıyla; sıra metin türüne göre orantılıdır). İki yazarın metni
-//! ve çözülmeyen sayısı birebir aynıysa vaka uyuşmuştur. Forma şunlar girer:
+//! Setin vakaları, kabul edilen ilk `size` yanıttır (seçim sırasıyla; sıra
+//! metin türüne göre orantılıdır). Her vakada:
 //!
-//! - uyuşmayan vakalar;
-//! - yalnızca bir yazarın ya da hiçbir yazarın çıktısı olan vakalar;
-//! - uyuşan vakalardan %10'luk bir örneklem (karar 0034'ün eşiği).
+//! - üç metinden en az ikisi birebir aynıysa beklenen metin odur;
+//! - değilse vaka karar formuna girer. Çıktısı eksik yazar oy vermez.
 //!
-//! Örneklem, yanıt çalıştırmasının kimliğinden türer; kimse seçemez.
+//! Çözülmeyen yer tutucu sayısını yazarlar yazmaz; yanıttan hesaplanır
+//! ([`super::count`]).
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -17,16 +17,18 @@ use std::path::{Path, PathBuf};
 
 use mahrem_harness::status;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
+use super::count::{Count, count};
 use super::expected::{Replies, load_replies};
 use super::{ExpectedRecord, ReplyRecord};
 use crate::assemble::load_outputs;
 use crate::error::io;
 use crate::{Error, Result};
 
-/// Uyuşan vakalardan örnekleme düşen pay: onda bir, yukarı yuvarlanır.
-pub const SAMPLE_DIVISOR: usize = 10;
+/// Yazar sayısı.
+pub const WRITERS: usize = 3;
+/// Yazarların formdaki adları.
+pub const LETTERS: [&str; WRITERS] = ["A", "B", "C"];
 
 /// Form dosyaları.
 pub const FORM_FILE: &str = "karar.jsonl";
@@ -35,34 +37,18 @@ pub const VIEW_FILE: &str = "karar.md";
 /// Birleştirmenin girdileri; `restore build` buradan okur.
 pub const MERGE_FILE: &str = "birlestirme.json";
 
-/// Bir yazarın çıktısı.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Candidate {
-    /// Beklenen metin.
-    pub text: String,
-    /// Çözülmeden kalacak yer tutucu sayısı.
-    pub unresolved: usize,
-}
-
 /// Vakanın birleştirmedeki durumu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Kind {
-    /// İki yazar uyuştu; örnekleme düşmedi.
-    #[serde(rename = "uyusan")]
-    Agreed,
-    /// İki yazar uyuştu; örneklemde.
-    #[serde(rename = "orneklem")]
-    Sampled,
-    /// İki yazar uyuşmadı.
-    #[serde(rename = "uyusmazlik")]
-    Disagreed,
-    /// Yalnızca bir yazarın çıktısı var.
-    #[serde(rename = "tek-yazar")]
-    SingleWriter,
-    /// Hiçbir yazarın çıktısı yok.
-    #[serde(rename = "yazarsiz")]
-    NoWriter,
+    /// Üç yazar aynı metni yazdı.
+    #[serde(rename = "oybirligi")]
+    Unanimous,
+    /// İki yazar aynı metni yazdı; üçüncüsü başka yazdı ya da çıktısı yok.
+    #[serde(rename = "cogunluk")]
+    Majority,
+    /// Aynı metni yazan iki yazar yok.
+    #[serde(rename = "ayrisan")]
+    Split,
 }
 
 impl Kind {
@@ -70,11 +56,9 @@ impl Kind {
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
-            Kind::Agreed => "uyuşan",
-            Kind::Sampled => "örneklem",
-            Kind::Disagreed => "uyuşmazlık",
-            Kind::SingleWriter => "tek yazar",
-            Kind::NoWriter => "yazarsız",
+            Kind::Unanimous => "oybirliği",
+            Kind::Majority => "çoğunluk",
+            Kind::Split => "ayrışan",
         }
     }
 }
@@ -87,32 +71,65 @@ pub enum Choice {
     A,
     /// B yazarının metni doğru.
     B,
-    /// İkisi de yanlış; doğru metin formda.
+    /// C yazarının metni doğru.
+    C,
+    /// Hiçbiri doğru değil; doğru metin formda.
     Kendi,
 }
 
+impl Choice {
+    /// Kararın gösterdiği yazarın sırası.
+    #[must_use]
+    pub fn writer(self) -> Option<usize> {
+        match self {
+            Choice::A => Some(0),
+            Choice::B => Some(1),
+            Choice::C => Some(2),
+            Choice::Kendi => None,
+        }
+    }
+
+    /// Rapordaki adı.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Choice::A => "a",
+            Choice::B => "b",
+            Choice::C => "c",
+            Choice::Kendi => "kendi",
+        }
+    }
+}
+
 /// Formun bir satırı. Proje sahibi `decision`'ı doldurur; `kendi`
-/// kararında `text` ve `unresolved`'ı da.
+/// kararında `text`'i de. Boş bırakılan vaka sete girmez ve ölçümde
+/// geçmemiş sayılır.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FormLine {
     /// Vaka kimliği.
     pub id: String,
-    /// Vakanın durumu.
-    pub kind: Kind,
-    /// A yazarının çıktısı.
-    pub a: Option<Candidate>,
-    /// B yazarının çıktısı.
-    pub b: Option<Candidate>,
+    /// A yazarının metni.
+    pub a: Option<String>,
+    /// B yazarının metni.
+    pub b: Option<String>,
+    /// C yazarının metni.
+    pub c: Option<String>,
     /// Karar.
     pub decision: Option<Choice>,
     /// `kendi` kararında beklenen metin.
     pub text: Option<String>,
-    /// `kendi` kararında çözülmeden kalacak yer tutucu sayısı.
-    pub unresolved: Option<usize>,
     /// Not; sete girmez.
     #[serde(default)]
     pub note: Option<String>,
+}
+
+impl FormLine {
+    /// Yazarların metinleri, sırayla.
+    #[must_use]
+    pub fn texts(&self) -> [&Option<String>; WRITERS] {
+        [&self.a, &self.b, &self.c]
+    }
 }
 
 /// Bir çalıştırmaya başvuru.
@@ -133,29 +150,29 @@ pub struct MergeFile {
     pub name: String,
     /// Vaka sayısı.
     pub size: usize,
-    /// Her vaka forma girdi mi (`--all`)?
-    pub all: bool,
-    /// Yanıt çalıştırması.
-    pub replies: RunRef,
-    /// A ve B yazarlarının çalıştırmaları.
+    /// Yanıt çalıştırmaları, parça sırasıyla.
+    pub replies: Vec<RunRef>,
+    /// A, B ve C yazarlarının çalıştırmaları.
     pub writers: Vec<RunRef>,
 }
 
-/// Bir vaka adayı: yanıt ve yazarların çıktıları.
+/// Bir vaka adayı: yanıt ve yazarların metinleri.
 #[derive(Debug, Clone)]
 pub struct Draft {
-    /// Vaka kimliği (`restore-blind-v0-0001`).
+    /// Vaka kimliği (`restore-blind-v1-0001`).
     pub id: String,
-    /// Yanıtın örnek kimliği.
-    pub reply_item: String,
+    /// Yanıtı yazan çalıştırmanın parçası, 1'den başlar.
+    pub part: u64,
     /// Yanıt.
     pub reply: ReplyRecord,
-    /// A yazarının çıktısı.
-    pub a: Option<Candidate>,
-    /// B yazarının çıktısı.
-    pub b: Option<Candidate>,
+    /// A, B ve C'nin metinleri.
+    pub texts: [Option<String>; WRITERS],
     /// Durum.
     pub kind: Kind,
+    /// En az iki yazarın yazdığı metin.
+    pub majority: Option<String>,
+    /// Yanıtın sayımı.
+    pub count: Count,
 }
 
 /// Bir yazarın çalıştırması.
@@ -165,16 +182,16 @@ pub struct Writer {
     pub run: RunRef,
     /// Köken.
     pub provenance: serde_json::Value,
-    /// Yanıtın örnek kimliği → çıktı.
-    pub outputs: HashMap<String, Candidate>,
+    /// Yanıtın anahtarı → metin.
+    pub outputs: HashMap<String, String>,
 }
 
 /// Bir yazarın bitmiş çalıştırmasını okur.
 ///
 /// # Errors
 ///
-/// Dizin okunamazsa, çalıştırma bitmemişse ya da başka bir yanıt
-/// çalıştırmasından yazılmışsa.
+/// Dizin okunamazsa, çalıştırma bitmemişse ya da başka yanıtlardan
+/// yazılmışsa.
 pub fn load_writer(dir: &Path, replies_run_id: &str) -> Result<Writer> {
     let run = load_outputs::<ExpectedRecord>(dir)?;
     if run.provenance["step"] != "restore-expected" {
@@ -185,7 +202,7 @@ pub fn load_writer(dir: &Path, replies_run_id: &str) -> Result<Writer> {
     }
     if run.provenance["replies_run_id"] != replies_run_id {
         return Err(Error::Invalid(format!(
-            "{}: başka bir yanıt çalıştırmasından yazılmış ({}), beklenen {replies_run_id}",
+            "{}: başka yanıtlardan yazılmış ({}), beklenen {replies_run_id}",
             dir.display(),
             run.provenance["replies_run_id"]
         )));
@@ -205,15 +222,7 @@ pub fn load_writer(dir: &Path, replies_run_id: &str) -> Result<Writer> {
     let outputs = run
         .outputs
         .into_iter()
-        .map(|o| {
-            (
-                o.output.reply_item,
-                Candidate {
-                    text: o.output.text,
-                    unresolved: o.output.unresolved,
-                },
-            )
-        })
+        .map(|o| (o.output.reply_item, o.output.text))
         .collect();
     Ok(Writer {
         run: RunRef {
@@ -225,86 +234,86 @@ pub fn load_writer(dir: &Path, replies_run_id: &str) -> Result<Writer> {
     })
 }
 
-fn sample_key(replies_run_id: &str, id: &str) -> [u8; 32] {
-    Sha256::digest(format!("orneklem\n{replies_run_id}\n{id}").as_bytes()).into()
+/// En az iki yazarın birebir aynı yazdığı metin ve durum.
+#[must_use]
+pub fn majority(texts: &[Option<String>; WRITERS]) -> (Kind, Option<&str>) {
+    let votes = |text: &str| texts.iter().flatten().filter(|t| *t == text).count();
+    match texts.iter().flatten().find(|t| votes(t) >= 2) {
+        Some(text) if votes(text) == WRITERS => (Kind::Unanimous, Some(text)),
+        Some(text) => (Kind::Majority, Some(text)),
+        None => (Kind::Split, None),
+    }
 }
 
-/// Vakaları kurar: ilk `size` yanıt, yazarların çıktıları ve durumları.
+/// Vakaları kurar: ilk `size` yanıt, yazarların metinleri ve durumları.
 ///
 /// # Errors
 ///
 /// Girdiler okunamazsa, iki yazar aynı modelse ya da `size` kadar yanıt
 /// yoksa.
 pub fn drafts(
-    replies_dir: &Path,
-    writer_dirs: [&Path; 2],
+    reply_dirs: &[PathBuf],
+    writer_dirs: [&Path; WRITERS],
     name: &str,
     size: usize,
-) -> Result<(Replies, [Writer; 2], Vec<Draft>)> {
-    let replies = load_replies(replies_dir)?;
-    let a = load_writer(writer_dirs[0], &replies.run_id)?;
-    let b = load_writer(writer_dirs[1], &replies.run_id)?;
-    if a.provenance["model"] == b.provenance["model"] {
-        return Err(Error::Invalid(format!(
-            "iki yazar aynı model: {}; beklenen çıktıyı iki ayrı model ailesi yazar",
-            a.provenance["model"]
-        )));
+) -> Result<(Replies, Vec<Writer>, Vec<Draft>)> {
+    let replies = load_replies(reply_dirs)?;
+    let mut writers = Vec::with_capacity(WRITERS);
+    for dir in writer_dirs {
+        let w = load_writer(dir, &replies.run_id)?;
+        if let Some(same) = writers
+            .iter()
+            .find(|o: &&Writer| o.provenance["model"] == w.provenance["model"])
+        {
+            return Err(Error::Invalid(format!(
+                "iki yazar aynı model: {}; beklenen metni üç ayrı model ailesi yazar",
+                same.provenance["model"]
+            )));
+        }
+        writers.push(w);
     }
     let mut ordered: Vec<(&u64, &(String, ReplyRecord))> = replies.by_index.iter().collect();
     ordered.sort_by_key(|(i, _)| **i);
     if ordered.len() < size {
         return Err(Error::Invalid(format!(
-            "{size} vaka istendi; yanıt çalıştırmasında {} kabul edilmiş yanıt var",
+            "{size} vaka istendi; {} kabul edilmiş yanıt var",
             ordered.len()
         )));
     }
-    let mut out: Vec<Draft> = ordered
+    let out = ordered
         .into_iter()
         .take(size)
         .enumerate()
-        .map(|(n, (_, (item, rec)))| {
-            let ca = a.outputs.get(item).cloned();
-            let cb = b.outputs.get(item).cloned();
-            let kind = match (&ca, &cb) {
-                (Some(x), Some(y)) if x == y => Kind::Agreed,
-                (Some(_), Some(_)) => Kind::Disagreed,
-                (Some(_), None) | (None, Some(_)) => Kind::SingleWriter,
-                (None, None) => Kind::NoWriter,
-            };
+        .map(|(n, (index, (key, rec)))| {
+            let texts: [Option<String>; WRITERS] =
+                std::array::from_fn(|w| writers[w].outputs.get(key).cloned());
+            let (kind, agreed) = majority(&texts);
+            let agreed = agreed.map(str::to_owned);
             Draft {
                 id: format!("{name}-{:04}", n + 1),
-                reply_item: item.clone(),
+                part: replies.part_of(*index),
+                count: count(&rec.reply, &rec.table),
                 reply: rec.clone(),
-                a: ca,
-                b: cb,
+                texts,
                 kind,
+                majority: agreed,
             }
         })
         .collect();
-    let mut agreed: Vec<usize> = (0..out.len())
-        .filter(|&i| out[i].kind == Kind::Agreed)
-        .collect();
-    agreed.sort_by_key(|&i| sample_key(&replies.run_id, &out[i].id));
-    let n = agreed.len().div_ceil(SAMPLE_DIVISOR);
-    for &i in &agreed[..n] {
-        out[i].kind = Kind::Sampled;
-    }
-    Ok((replies, [a, b], out))
+    Ok((replies, writers, out))
 }
 
 /// `restore merge` ayarları.
 #[derive(Debug, Clone)]
 pub struct MergeOptions {
-    /// Yanıt çalıştırması.
-    pub replies: PathBuf,
-    /// A ve B yazarlarının çalıştırmaları.
-    pub writers: [PathBuf; 2],
+    /// Yanıt çalıştırmaları.
+    pub replies: Vec<PathBuf>,
+    /// A, B ve C yazarlarının çalıştırmaları.
+    pub writers: [PathBuf; WRITERS],
     /// Setin adı.
     pub name: String,
     /// Vaka sayısı.
     pub size: usize,
-    /// Her vakayı forma yaz (örneklemde hata eşiği aşıldığında).
-    pub all: bool,
     /// Form dizini.
     pub out: PathBuf,
 }
@@ -312,16 +321,12 @@ pub struct MergeOptions {
 /// Durumlara göre vaka sayıları.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct KindCounts {
-    /// Uyuşan, örneklem dışı.
-    pub agreed: usize,
-    /// Örneklem.
-    pub sampled: usize,
-    /// Uyuşmayan.
-    pub disagreed: usize,
-    /// Tek yazarlı.
-    pub single_writer: usize,
-    /// Yazarsız.
-    pub no_writer: usize,
+    /// Üç yazar aynı.
+    pub unanimous: usize,
+    /// İki yazar aynı.
+    pub majority: usize,
+    /// Ayrışan.
+    pub split: usize,
 }
 
 impl KindCounts {
@@ -331,65 +336,54 @@ impl KindCounts {
         let mut c = KindCounts::default();
         for d in drafts {
             match d.kind {
-                Kind::Agreed => c.agreed += 1,
-                Kind::Sampled => c.sampled += 1,
-                Kind::Disagreed => c.disagreed += 1,
-                Kind::SingleWriter => c.single_writer += 1,
-                Kind::NoWriter => c.no_writer += 1,
+                Kind::Unanimous => c.unanimous += 1,
+                Kind::Majority => c.majority += 1,
+                Kind::Split => c.split += 1,
             }
         }
         c
     }
 }
 
-/// Forma girecek vaka mı?
-#[must_use]
-pub fn in_form(kind: Kind, all: bool) -> bool {
-    all || kind != Kind::Agreed
-}
-
-/// Formu yazar: `karar.jsonl`, `karar.md` ve `birlestirme.json`. Forma
-/// giren vaka sayısını ve durum sayılarını döner.
+/// Formu yazar: `karar.jsonl`, `karar.md` ve `birlestirme.json`. Durum
+/// sayılarını döner; forma `split` kadar vaka girer.
 ///
 /// # Errors
 ///
 /// Girdiler okunamazsa ya da dosyalar yazılamazsa.
-pub fn merge(opts: &MergeOptions) -> Result<(usize, KindCounts)> {
-    let (replies, writers, drafts) = drafts(
-        &opts.replies,
-        [&opts.writers[0], &opts.writers[1]],
-        &opts.name,
-        opts.size,
-    )?;
+pub fn merge(opts: &MergeOptions) -> Result<KindCounts> {
+    let [a, b, c] = &opts.writers;
+    let (replies, writers, drafts) = drafts(&opts.replies, [a, b, c], &opts.name, opts.size)?;
     let counts = KindCounts::of(&drafts);
     fs::create_dir_all(&opts.out).map_err(io(&opts.out))?;
     let mut jsonl = String::new();
-    let mut md = view_header(&opts.name, &counts, opts.all);
-    let mut n = 0;
-    for d in drafts.iter().filter(|d| in_form(d.kind, opts.all)) {
+    let mut md = view_header(&opts.name, &counts);
+    for d in drafts.iter().filter(|d| d.kind == Kind::Split) {
+        let [a, b, c] = d.texts.clone();
         let line = FormLine {
             id: d.id.clone(),
-            kind: d.kind,
-            a: d.a.clone(),
-            b: d.b.clone(),
+            a,
+            b,
+            c,
             decision: None,
             text: None,
-            unresolved: None,
             note: None,
         };
         jsonl.push_str(&serde_json::to_string(&line).map_err(|e| Error::Invalid(e.to_string()))?);
         jsonl.push('\n');
         view_case(&mut md, d);
-        n += 1;
     }
     let merge_file = MergeFile {
         name: opts.name.clone(),
         size: opts.size,
-        all: opts.all,
-        replies: RunRef {
-            path: opts.replies.clone(),
-            run_id: replies.run_id,
-        },
+        replies: replies
+            .runs
+            .iter()
+            .map(|r| RunRef {
+                path: r.path.clone(),
+                run_id: r.run_id.clone(),
+            })
+            .collect(),
         writers: writers.into_iter().map(|w| w.run).collect(),
     };
     for (file, content) in [
@@ -404,33 +398,28 @@ pub fn merge(opts: &MergeOptions) -> Result<(usize, KindCounts)> {
         let path = opts.out.join(file);
         fs::write(&path, content).map_err(io(&path))?;
     }
-    Ok((n, counts))
+    Ok(counts)
 }
 
-fn view_header(name: &str, c: &KindCounts, all: bool) -> String {
+fn view_header(name: &str, c: &KindCounts) -> String {
     let mut md = format!("# Karar formu: {name}\n\n");
-    md.push_str(
-        "Her vaka için `karar.jsonl`'da aynı kimlikli satırın `decision` alanını doldur:\n\n\
-         - `\"a\"` ya da `\"b\"`: o yazarın metni ve çözülmeyen sayısı doğru.\n\
-         - `\"kendi\"`: ikisi de yanlış. Doğru metni `text`'e, çözülmeden kalacak yer tutucu sayısını `unresolved`'a yaz.\n\n\
-         Örneklem vakalarında iki yazar aynı çıktıyı verdi: doğruysa `\"a\"`, yanlışsa `\"kendi\"`. \
-         Örneklemde yanlış çıkanlar %2'yi geçerse `restore build` seti kurmaz; o zaman form `restore merge --all` ile yeniden yazılır ve bütün vakalar okunur.\n\n\
-         Kurallar maskeleme kılavuzundadır (`docs/masking.md`): Placeholders, Suffixes, Placeholders the LLM changes, Escaping. \
-         Yazarların gördüğü yalnızca yanıt ve tablodur; motorun çıktısı hiçbir yerde yoktur.\n\n",
-    );
     let _ = writeln!(
         md,
-        "Uyuşmazlık {}, tek yazar {}, yazarsız {}, örneklem {} (uyuşan {} vakadan){}.",
-        c.disagreed,
-        c.single_writer,
-        c.no_writer,
-        c.sampled,
-        c.agreed + c.sampled,
-        if all {
-            "; bu formda bütün vakalar var"
-        } else {
-            ""
-        }
+        "{} vakanın {}'inde üç yazar, {}'inde iki yazar aynı metni yazdı; bunlar forma girmez. \
+         Aşağıda aynı metni yazan iki yazarın çıkmadığı {} vaka var.\n",
+        c.unanimous + c.majority + c.split,
+        c.unanimous,
+        c.majority,
+        c.split
+    );
+    md.push_str(
+        "Her vaka için `karar.jsonl`'da aynı kimlikli satırın `decision` alanını doldur:\n\n\
+         - `\"a\"`, `\"b\"` ya da `\"c\"`: o yazarın metni doğru.\n\
+         - `\"kendi\"`: hiçbiri doğru değil. Doğru metni `text`'e yaz.\n\n\
+         Boş bırakılan vaka sete girmez ve ölçümde geçmemiş sayılır.\n\n\
+         Her vakada yalnızca metinlerin ayrıştığı yer gösterilir; metinlerin tamamı `karar.jsonl`'dadır. \
+         Kurallar maskeleme kılavuzundadır (`docs/masking.md`): Placeholders, Suffixes, Placeholders the LLM changes, Escaping. \
+         Yazarların gördüğü yalnızca yanıt ve tablodur; motorun çıktısı hiçbir yerde yoktur.\n",
     );
     md
 }
@@ -440,78 +429,72 @@ fn block(md: &mut String, title: &str, text: &str) {
     let _ = write!(md, "\n{title}\n\n````text\n{text}\n````\n");
 }
 
-/// İki metnin ilk farkının çevresi ve farkın bir boşlukta olup olmadığı:
-/// sondaki bir boşluk ya da satır sonu okurken görünmez.
-fn first_difference(a: &str, b: &str) -> Option<(String, String, bool)> {
-    let a: Vec<char> = a.chars().collect();
-    let b: Vec<char> = b.chars().collect();
-    let at = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
-    if at == a.len() && at == b.len() {
-        return None;
-    }
-    let space = [a.get(at), b.get(at)]
-        .into_iter()
-        .flatten()
-        .any(|c| c.is_whitespace());
-    let around = |s: &[char]| -> String {
-        let from = at.saturating_sub(30);
-        let to = (at + 40).min(s.len());
-        let mut out: String = s[from..to].iter().collect();
-        out = out.replace('\n', "⏎");
-        format!(
-            "{}{out}{}",
-            if from > 0 { "…" } else { "" },
-            if to < s.len() { "…" } else { "" }
-        )
+/// Farkın iki yanında gösterilen karakter sayısı.
+const CONTEXT: usize = 30;
+
+/// Metinlerin ayrıştığı yer: her metnin, hepsinde ortak olan baş ve son
+/// dışında kalan parçası, iki yanında biraz bağlamla. Satır sonu `⏎`,
+/// ayrışan parça `⟦…⟧` içinde gösterilir.
+fn partings(texts: &[&str]) -> Vec<String> {
+    let chars: Vec<Vec<char>> = texts.iter().map(|t| t.chars().collect()).collect();
+    let shortest = chars.iter().map(Vec::len).min().unwrap_or(0);
+    let same = |at: &dyn Fn(&Vec<char>) -> char| {
+        chars
+            .first()
+            .is_some_and(|f| chars.iter().all(|c| at(c) == at(f)))
     };
-    Some((around(&a), around(&b), space))
+    let mut head = 0;
+    while head < shortest && same(&|c| c[head]) {
+        head += 1;
+    }
+    let mut tail = 0;
+    while tail < shortest - head && same(&|c| c[c.len() - 1 - tail]) {
+        tail += 1;
+    }
+    chars
+        .iter()
+        .map(|c| {
+            let (from, to) = (head, c.len() - tail);
+            let show = |s: &[char]| s.iter().collect::<String>().replace('\n', "⏎");
+            let before = from.saturating_sub(CONTEXT);
+            let after = (to + CONTEXT).min(c.len());
+            format!(
+                "{}{}⟦{}⟧{}{}",
+                if before > 0 { "…" } else { "" },
+                show(&c[before..from]),
+                show(&c[from..to]),
+                show(&c[to..after]),
+                if after < c.len() { "…" } else { "" }
+            )
+        })
+        .collect()
 }
 
 fn view_case(md: &mut String, d: &Draft) {
-    let _ = write!(
-        md,
-        "\n## {} · {}\n\nYer tutucular:\n\n",
-        d.id,
-        d.kind.name()
-    );
+    let _ = write!(md, "\n## {}\n\nYer tutucular:\n\n", d.id);
     for r in &d.reply.table {
         let _ = writeln!(md, "- `{}` → {}", r.placeholder, r.value);
     }
     block(md, "Yanıt:", &d.reply.reply);
-    for (letter, c) in [("A", &d.a), ("B", &d.b)] {
-        match c {
-            Some(c) if d.kind == Kind::Agreed || d.kind == Kind::Sampled => {
-                if letter == "A" {
-                    block(
-                        md,
-                        &format!("A ve B (çözülmeyen {}):", c.unresolved),
-                        &c.text,
-                    );
-                }
-            }
-            Some(c) => block(
-                md,
-                &format!("{letter} (çözülmeyen {}):", c.unresolved),
-                &c.text,
-            ),
-            None => {
-                let _ = write!(md, "\n{letter}: çıktı yok.\n");
+    let present: Vec<(&str, &str)> = LETTERS
+        .iter()
+        .zip(&d.texts)
+        .filter_map(|(l, t)| t.as_deref().map(|t| (*l, t)))
+        .collect();
+    match present.as_slice() {
+        [] => md.push_str("\nHiçbir yazarın çıktısı yok.\n"),
+        [(letter, text)] => block(md, &format!("Yalnızca {letter} yazdı:"), text),
+        many => {
+            md.push_str("\nMetinlerin ayrıştığı yer (`⟦…⟧` içinde):\n\n");
+            let texts: Vec<&str> = many.iter().map(|(_, t)| *t).collect();
+            for ((letter, _), part) in many.iter().zip(partings(&texts)) {
+                let _ = writeln!(md, "- {letter}: `{part}`");
             }
         }
     }
-    if let (Some(a), Some(b)) = (&d.a, &d.b) {
-        match first_difference(&a.text, &b.text) {
-            Some((x, y, space)) => {
-                let _ = write!(
-                    md,
-                    "\nİlk fark{}:\n\n- A: `{x}`\n- B: `{y}`\n",
-                    if space { " (bir boşlukta)" } else { "" }
-                );
-            }
-            None if a.unresolved != b.unresolved => {
-                md.push_str("\nMetinler aynı; çözülmeyen sayıları farklı.\n");
-            }
-            None => {}
+    for (letter, text) in LETTERS.iter().zip(&d.texts) {
+        if text.is_none() && !present.is_empty() {
+            let _ = writeln!(md, "\n{letter}: çıktı yok.");
         }
     }
 }
@@ -520,46 +503,83 @@ fn view_case(md: &mut String, d: &Draft) {
 mod tests {
     use super::*;
 
+    fn texts(a: Option<&str>, b: Option<&str>, c: Option<&str>) -> [Option<String>; WRITERS] {
+        [a, b, c].map(|t| t.map(str::to_owned))
+    }
+
     #[test]
-    fn shows_where_two_texts_part() {
-        assert_eq!(first_difference("aynı", "aynı"), None);
-        let (a, b, space) = first_difference("Ayşe'ye yazdık.", "Ayşe'ya yazdık.").unwrap();
-        assert_eq!(a, "Ayşe'ye yazdık.");
-        assert_eq!(b, "Ayşe'ya yazdık.");
-        assert!(!space);
-        assert!(first_difference("Bitti.", "Bitti. ").unwrap().2);
-        assert!(first_difference("a\nb", "a b").unwrap().2);
+    fn two_identical_texts_make_a_majority() {
+        for (t, kind, agreed) in [
+            (
+                texts(Some("x"), Some("x"), Some("x")),
+                Kind::Unanimous,
+                Some("x"),
+            ),
+            (
+                texts(Some("x"), Some("x"), Some("y")),
+                Kind::Majority,
+                Some("x"),
+            ),
+            (
+                texts(Some("x"), Some("y"), Some("x")),
+                Kind::Majority,
+                Some("x"),
+            ),
+            (
+                texts(Some("y"), Some("x"), Some("x")),
+                Kind::Majority,
+                Some("x"),
+            ),
+            (texts(Some("x"), Some("x"), None), Kind::Majority, Some("x")),
+            (texts(None, Some("x"), Some("x")), Kind::Majority, Some("x")),
+            (texts(Some("x"), Some("y"), Some("z")), Kind::Split, None),
+            (texts(Some("x"), Some("y"), None), Kind::Split, None),
+            (texts(Some("x"), Some("x "), None), Kind::Split, None),
+            (texts(Some("x"), None, None), Kind::Split, None),
+            (texts(None, None, None), Kind::Split, None),
+        ] {
+            assert_eq!(majority(&t), (kind, agreed), "{t:?}");
+        }
+    }
+
+    #[test]
+    fn shows_where_the_texts_part() {
+        assert_eq!(
+            partings(&["Ayşe'ye yazdık.", "Ayşe'ya yazdık.", "Ayşe'e yazdık."]),
+            ["Ayşe'⟦ye⟧ yazdık.", "Ayşe'⟦ya⟧ yazdık.", "Ayşe'⟦e⟧ yazdık."]
+        );
+        // Sondaki boşluk ve satır sonu görünür.
+        assert_eq!(partings(&["Bitti.", "Bitti. "]), ["Bitti.⟦⟧", "Bitti.⟦ ⟧"]);
+        assert_eq!(partings(&["a\nb", "a b"]), ["a⟦⏎⟧b", "a⟦ ⟧b"]);
+        // Aynı karakterle biten ayrışmada baş ve son örtüşmez.
+        assert_eq!(partings(&["aa", "a"]), ["a⟦a⟧", "a⟦⟧"]);
         let long = "x".repeat(100);
-        let (a, _, _) =
-            first_difference(&format!("{long}A{long}"), &format!("{long}B{long}")).unwrap();
-        assert!(a.starts_with('…') && a.ends_with('…'), "{a}");
-        assert_eq!(a.chars().count(), 72);
+        let p = partings(&[&format!("{long}A{long}"), &format!("{long}B{long}")]);
+        assert!(p[0].starts_with('…') && p[0].ends_with('…'), "{}", p[0]);
+        assert_eq!(p[0].chars().count(), 2 * CONTEXT + 5);
     }
 
     #[test]
     fn form_line_round_trips_with_nulls() {
         let line = FormLine {
-            id: "restore-blind-v0-0001".into(),
-            kind: Kind::SingleWriter,
-            a: Some(Candidate {
-                text: "Ayşe'ye".into(),
-                unresolved: 0,
-            }),
+            id: "restore-blind-v1-0001".into(),
+            a: Some("Ayşe'ye".into()),
             b: None,
+            c: Some("Ayşe'e".into()),
             decision: None,
             text: None,
-            unresolved: None,
             note: None,
         };
         let s = serde_json::to_string(&line).unwrap();
         assert!(
-            s.contains("\"kind\":\"tek-yazar\"") && s.contains("\"decision\":null"),
+            s.contains("\"b\":null") && s.contains("\"decision\":null"),
             "{s}"
         );
         let mut back: FormLine = serde_json::from_str(&s).unwrap();
         assert_eq!(back, line);
-        back = serde_json::from_str(&s.replace("\"decision\":null", "\"decision\":\"kendi\""))
-            .unwrap();
-        assert_eq!(back.decision, Some(Choice::Kendi));
+        back = serde_json::from_str(&s.replace("\"decision\":null", "\"decision\":\"c\"")).unwrap();
+        assert_eq!(back.decision, Some(Choice::C));
+        assert_eq!(Choice::C.writer(), Some(2));
+        assert_eq!(Choice::Kendi.writer(), None);
     }
 }

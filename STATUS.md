@@ -10,6 +10,13 @@ Son güncelleme: 2026-12-30
 
 ## Son biten
 
+- İkinci bağımsız geri yerleştirme setinin protokolü ve aracı ([karar 0040](docs/decisions/0040-bagimsiz-set-uc-yazar-ve-sayim.md), [kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)):
+  - Beklenen metni üç model ailesi yazar; en az ikisinin birebir aynı yazdığı metin alınır. Forma yalnızca üçünün de ayrıştığı vakalar girer.
+  - Proje sahibinin karar vermediği vaka sete girmez ve ölçümde geçmemiş sayılır (`restore build --allow-undecided`).
+  - Çözülmeyen yer tutucu sayısını yazarlar değil araç hesaplar; sayaç motorun tanıyıcısını çağırmaz. İlk setin 300 yanıtında hiç çözülmeyen yer tutucu bulmuyor (yazarlar 16 saymıştı).
+  - Yanıtlar birkaç modele bölünebilir (`part`, `parts`). `prior` ile ilk sette kullanılmamış belgeler öne alınır, kullanılmış belgeye başka bir iş verilir.
+  - Yazar istemine kılavuzun iki kuralı eklendi: numarasız ayraçlı parça yer tutucu değildir; bağlaç ve soru eki uyuma girer.
+  - Set henüz üretilmedi.
 - Bağlaç ve soru eki uyumu ([karar 0039](docs/decisions/0039-baglac-ve-soru-eki-uyumu.md), [kılavuz](docs/masking.md#suffixes)):
   - Değerden sonra ayrı yazılan `de`/`da` ve `mı`/`mi`/`mu`/`mü` gerçek değere göre düzelir: `<KİŞİ_1>'in de` → `Akın'ın da`. Sahte değerde de çalışır.
   - Eksiz kişi adından sonra, büyük harfli sözcükten önceki `de` değişmez (`Maria de Souza`).
@@ -74,7 +81,7 @@ Son güncelleme: 2026-12-30
   - Altın setin iki bölümü ve zor örneklerle karşılaştırıldı: birebir ve yakın kopya 0.
   - Eğitim 5.478, doğrulama 626 belge. `build --stratify` her metin türünden grupların %10'unu doğrulamaya alır; gruplar tek tek bölününce müşteri hizmetleri doğrulamaya hiç düşmemişti.
   - Özel nitelikli kategorilerin span payı %29,3 (altın setin açık bölümünde %17,1). En sık ret gerekçesi Latin dışı harf (%39).
-- Bağımsız geri yerleştirme setinin üretim aracı ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)):
+- Bağımsız geri yerleştirme setinin üretim aracı, ilk setteki haliyle (bugünkü hali yukarıda, 0040):
   - Dört komut: `mahrem-datagen restore replies`, `expected`, `merge` ve `build`. İlk ikisi harness'la çalışır ve kaldığı yerden sürer.
   - Açık bölümde span'i olan 560 belge metin türüne göre orantılı bir sıraya dizilir. Beş iş belgelere seçim tohumuyla dağılır; tohum köken kaydına düz yazılır.
   - Yanıt isteminde yer tutucu notu var. Yer tutucusuz yanıt reddedilir; "yer tutucuya benzeyen" ölçütü motorun tanıyıcısından geniş.
@@ -175,7 +182,7 @@ Son güncelleme: 2026-12-30
 ## Sıradaki
 
 1. Etiketleme iş akışının kalan adımları ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md), [kılavuz](docs/labeling.md)): uyuşmazlıkta yerel LLM önerisi (`label suggest`); Argilla'ya aktarım, geri alım, %10 örneklem ve %2 kuralı; ikinci etiketleyici uyumu. Önce NER kaynağıyla pilot.
-2. Kapı 2'nin geri yerleştirme ölçütü ([rapor](reports/restore-blind-v0/README.md)): yeni bir bağımsız set gerekir; çözülmeyen sayısını yazar değil araç hesaplamalı, karar formu kısa olmalı.
+2. Kapı 2'nin geri yerleştirme ölçütü: `restore-blind-v1`'in üretimi ([0040](docs/decisions/0040-bagimsiz-set-uc-yazar-ve-sayim.md)). Yanıtlar ve üç yazar yerel uçta çalışır; sonra karar formu, mühür ve tek ölçüm.
 
 ## Yarım kalan iş
 
