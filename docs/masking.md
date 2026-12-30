@@ -93,8 +93,9 @@ s.mask("AYŞE DEMİR'in dosyası hazır.").text  # "<KİŞİ_1>'in dosyası haz�
 - A suffix that already fits one valid reading of the value is left alone.
 - Upper-case suffixes stay upper case: `<KİŞİ_1>'NİN` → `AHMET'İN` for a value written in capitals, `Ahmet'İN` otherwise.
 - *-ki* and *-ken* never change.
+- **The word after the value.** The clitic *de*/*da* and the question particle *mı*/*mi*/*mu*/*mü*, written as a separate word one space after the value or its suffix, follow the last sound too: `<KİŞİ_1>'in de` → `Akın'ın da`, `<KİŞİ_1> mi` → `Umut mu`. Only the vowel changes. *de* is left alone before *la*, *las*, *los*, *le*, and after a person's name with no suffix when a capitalized word follows (`Maria de Souza`). In a reply that is not Turkish, a *de* after a value changes too.
 
-**Known limit:** foreign names that are not in the pronunciation dictionary are inflected by their spelling (*Brooke'nin* instead of *Brooke'un*). Rationale: [decision 0020](decisions/0020-ek-cekimi.md) (in Turkish).
+**Known limits:** foreign names that are not in the pronunciation dictionary are inflected by their spelling (*Brooke'nin* instead of *Brooke'un*). An organization name with a typo in its last word is not seen as a possessive compound (*Marmara Bnakası'da*). Rationale: [decision 0020](decisions/0020-ek-cekimi.md) (in Turkish).
 
 ## Placeholders the LLM changes
 

@@ -10,7 +10,13 @@ Son güncelleme: 2026-12-30
 
 ## Son biten
 
-- Kapı 2'nin geri yerleştirme ölçümü ([rapor](reports/restore-blind-v0/README.md)): mühürlü sette tek ölçüm, **287/300 (%95,7)**. Düzeltme yapılmadı.
+- Bağlaç ve soru eki uyumu ([karar 0039](docs/decisions/0039-baglac-ve-soru-eki-uyumu.md), [kılavuz](docs/masking.md#suffixes)):
+  - Değerden sonra ayrı yazılan `de`/`da` ve `mı`/`mi`/`mu`/`mü` gerçek değere göre düzelir: `<KİŞİ_1>'in de` → `Akın'ın da`. Sahte değerde de çalışır.
+  - Eksiz kişi adından sonra, büyük harfli sözcükten önceki `de` değişmez (`Maria de Souza`).
+  - `restore-blind-v0` düzeltmeden sonra 289/300; Kapı 2'nin sayısı ilk ölçümdür ve değişmez. `restore-v0` 535/539'da kaldı.
+  - `conformance/session.jsonl`'a 6 vaka eklendi; toplam 179.
+  - Yazım hatalı kurum adında iyelik eki (`Marmara Bnakası'nda`) bilinen sınır olarak kaldı.
+- Kapı 2'nin geri yerleştirme ölçümü ([rapor](reports/restore-blind-v0/README.md)): mühürlü sette tek ölçüm, **287/300 (%95,7)**.
   - Metin 297 vakada (%99,0) beklenenle aynı. Yanlış olan 3 vaka: yer tutucudan sonra ayrı yazılan `de`/`da` (2) ve yazım hatalı kurum adında iyelik eki (1).
   - 10 vakada metin doğru, çözülmeyen sayısı farklı: set, LLM'in kendi yazdığı sayısız ayraçlı parçaları (`<İmza>`, `<Ad Soyad>`, tarih damgaları) yer tutucu saymış; kılavuza göre değiller. Bunların 8'i iki yazarın uyuştuğu vakalar.
   - Motorun yazarının karar verdiği 3 vaka olmadan: 286/297 (%96,3).
@@ -169,7 +175,7 @@ Son güncelleme: 2026-12-30
 ## Sıradaki
 
 1. Etiketleme iş akışının kalan adımları ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md), [kılavuz](docs/labeling.md)): uyuşmazlıkta yerel LLM önerisi (`label suggest`); Argilla'ya aktarım, geri alım, %10 örneklem ve %2 kuralı; ikinci etiketleyici uyumu. Önce NER kaynağıyla pilot.
-2. Kapı 2'nin geri yerleştirme ölçütü ([rapor](reports/restore-blind-v0/README.md)): motorda bağlaç `de`/`da` ve numarasını yitirmiş yer tutucu (`<TARİH>`); sonra yeni bir bağımsız set, çözülmeyen sayısını aracın hesapladığı.
+2. Kapı 2'nin geri yerleştirme ölçütü ([rapor](reports/restore-blind-v0/README.md)): yeni bir bağımsız set gerekir; çözülmeyen sayısını yazar değil araç hesaplamalı, karar formu kısa olmalı.
 
 ## Yarım kalan iş
 

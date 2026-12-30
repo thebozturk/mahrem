@@ -2,6 +2,12 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/). Before 1.0, minor versions may change the API. Deprecations are announced in a release before the removal.
 
+## [Unreleased]
+
+### Changed
+
+- Restoring also harmonizes the clitic *de*/*da* and the question particle *mı*/*mi*/*mu*/*mü* written as a separate word after a value: `<KİŞİ_1>'in de` → `Akın'ın da`. Found by the [independent restoration measurement](reports/restore-blind-v0/README.md). New in `mahrem-core`: `suffix::reclitic`.
+
 ## [0.3.0]
 
 The fine-tuned NER model. [`mahrem-ai/gliner2.5-mahrem-tr-v1`](https://huggingface.co/mahrem-ai/gliner2.5-mahrem-tr-v1) finds names, addresses, organizations, ages, dates and the ten special categories of KVKK Art. 6.
