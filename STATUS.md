@@ -2,14 +2,19 @@
 
 Bu dosya "nerede kaldık" sorusunun cevabıdır. Kısa kalır ve her iş bitiminde üzerine yazılır; geçmiş `git log`'dadır, büyük plan [ROADMAP.md](ROADMAP.md)'dedir.
 
-Son güncelleme: 2026-12-25
+Son güncelleme: 2026-12-30
 
 ## Aşama
 
-**v0.5** (model katmanı). Çıkış kapısı: Kapı 2, sızıntısız belge en az %80 ve geri yerleştirme en az %99. Geri yerleştirme geliştirme setinde %99,3; Kapı 2'nin sayısı bağımsız setteki tek ölçümden gelecek ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)). Sızıntısız belge ölçütü ince ayarlı modelle kapalı bölümde sağlandı: %90,9 ([rapor](reports/finetune-gold-v0/README.md)). Model Mahrem'in içinde çalışıyor ve 0.3.0'dan beri Python paketinde (`mahrem[ner]`).
+**v0.5** (model katmanı). Çıkış kapısı: Kapı 2, sızıntısız belge en az %80 ve geri yerleştirme en az %99. Geri yerleştirme geliştirme setinde %99,3; Kapı 2'nin sayısı bağımsız setteki tek ölçümden gelecek; set mühürlendi, ölçüm yapılmadı ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)). Sızıntısız belge ölçütü ince ayarlı modelle kapalı bölümde sağlandı: %90,9 ([rapor](reports/finetune-gold-v0/README.md)). Model Mahrem'in içinde çalışıyor ve 0.3.0'dan beri Python paketinde (`mahrem[ner]`).
 
 ## Son biten
 
+- Bağımsız geri yerleştirme seti mühürlendi ([`datasets/restore-blind-v0/`](datasets/restore-blind-v0/README.md), [0035'te değişenler](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md#uygulamada-değişenler-2026-12-30)):
+  - 300 vaka, 982 yer tutucu. Yanıtları Qwen3.5 27B, beklenen çıktıları Gemma 4 26B ve Qwen3.5 27B yazdı; 256 vakada birebir uyuştular.
+  - Motor bu sette geri yerleştirme yapmadı. Hiçbir test seti motordan geçirmez.
+  - Formdaki 70 kararı proje sahibi vermedi: 28'ini sayım kuralı, 24'ünü üçüncü bir model (Mistral Small 3.2), 14'ünü çoğunluk, 1'ini proje sahibi, 3'ünü motorun yazarı verdi. Örneklemin 26 vakasından 25'ini insan okumadı.
+  - Yazarlar çözülmeyen sayısını güvenilir yazmıyor; sonraki sette sayıyı araç hesaplamalı.
 - Etiketleme iş akışının ilk adımı: kaynakların birleştirilmesi ([karar 0038](docs/decisions/0038-etiketleme-kaynaklarin-birlestirilmesi.md), [kılavuz](docs/labeling.md)):
   - `mahrem-datagen label merge`: adayın span'leri tanıyıcılarla, belgedeki tekrarlarla, sözlüklerle ve verilen tahmin dosyalarıyla (NER) karşılaştırılır. Uyuşmazlık türleri: `eksik`, `bant`, `sinir`, `etiket`, `yapisik`.
   - Adaydaki span'i bir kaynağın bulamaması uyuşmazlık değildir. Elle yazılmış belgelerin hepsi okunur.
@@ -158,8 +163,8 @@ Son güncelleme: 2026-12-25
 
 ## Sıradaki
 
-1. Etiketleme iş akışının kalan adımları ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md), [kılavuz](docs/labeling.md)): uyuşmazlıkta yerel LLM önerisi (`label suggest`); Argilla'ya aktarım, geri alım, %10 örneklem ve %2 kuralı; ikinci etiketleyici uyumu. Önce M1'de NER kaynağıyla pilot.
-2. Bağımsız geri yerleştirme seti ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): M1'de üretim ([kılavuz](docs/datagen.md#bağımsız-geri-yerleştirme-seti)), karar formu, mühür ve tek ölçüm.
+1. Etiketleme iş akışının kalan adımları ([0034](docs/decisions/0034-altin-set-etiketlerinin-onayi.md), [kılavuz](docs/labeling.md)): uyuşmazlıkta yerel LLM önerisi (`label suggest`); Argilla'ya aktarım, geri alım, %10 örneklem ve %2 kuralı; ikinci etiketleyici uyumu. Önce NER kaynağıyla pilot.
+2. Bağımsız geri yerleştirme setinde tek ölçüm ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)): mühürlü commit'te `mahrem-bench restore`, rapor `reports/restore-blind-v0/`. Oran, motorun yazarının karar verdiği 3 vakayla ve onlarsız verilir.
 
 ## Yarım kalan iş
 
