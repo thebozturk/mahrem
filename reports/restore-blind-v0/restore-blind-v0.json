@@ -1,0 +1,93 @@
+{
+  "all": {
+    "passed": 287,
+    "rate": 0.9566666666666667,
+    "total": 300
+  },
+  "categories": {
+    "e-posta-taslagi": {
+      "passed": 60,
+      "rate": 0.9375,
+      "total": 64
+    },
+    "meslektasa-ozet": {
+      "passed": 57,
+      "rate": 0.9827586206896551,
+      "total": 58
+    },
+    "musteriye-yanit": {
+      "passed": 63,
+      "rate": 1.0,
+      "total": 63
+    },
+    "resmi-yazi": {
+      "passed": 60,
+      "rate": 0.8955223880597015,
+      "total": 67
+    },
+    "yapilacaklar": {
+      "passed": 47,
+      "rate": 0.9791666666666666,
+      "total": 48
+    }
+  },
+  "failed": [
+    {
+      "failure": "unresolved",
+      "id": "restore-blind-v0-0030"
+    },
+    {
+      "failure": "restored",
+      "id": "restore-blind-v0-0068"
+    },
+    {
+      "failure": "unresolved",
+      "id": "restore-blind-v0-0092"
+    },
+    {
+      "failure": "unresolved",
+      "id": "restore-blind-v0-0100"
+    },
+    {
+      "failure": "unresolved",
+      "id": "restore-blind-v0-0116"
+    },
+    {
+      "failure": "unresolved",
+      "id": "restore-blind-v0-0142"
+    },
+    {
+      "failure": "unresolved",
+      "id": "restore-blind-v0-0143"
+    },
+    {
+      "failure": "restored",
+      "id": "restore-blind-v0-0144"
+    },
+    {
+      "failure": "unresolved",
+      "id": "restore-blind-v0-0173"
+    },
+    {
+      "failure": "unresolved",
+      "id": "restore-blind-v0-0184"
+    },
+    {
+      "failure": "unresolved",
+      "id": "restore-blind-v0-0196"
+    },
+    {
+      "failure": "restored",
+      "id": "restore-blind-v0-0231"
+    },
+    {
+      "failure": "unresolved",
+      "id": "restore-blind-v0-0256"
+    }
+  ],
+  "mahrem_bench_version": "0.3.0",
+  "set": {
+    "file": "restore-blind-v0.jsonl",
+    "sha256": "09291880b07ac7b7d798e91d9f1abca2a09afde8c3bb64218bfeec3036832378"
+  }
+}

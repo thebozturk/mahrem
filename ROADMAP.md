@@ -65,7 +65,7 @@ Durum: **sürüyor**
 - [x] Türkçe ek uyumu ve geri yerleştirme: "<KİŞİ_1>'e" → "Ayşe'ye"; yabancı adlarda okunuşa göre ek ("Mike'ın"). Geri yerleştirme setinde %99,3 ([rapor](reports/restore-v0/README.md))
 - [ ] Bağımsız geri yerleştirme seti: gerçek LLM yanıtları, beklenen çıktıyı motoru görmeyen yazarlar yazar, set mühürlenir ve bir kez ölçülür ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md))
 
-**Kapı 2:** sızıntısız belge ≥ %80; geri yerleştirme ≥ %99, bağımsız sette bir kez ölçülür ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)).
+**Kapı 2:** sızıntısız belge ≥ %80; geri yerleştirme ≥ %99, bağımsız sette bir kez ölçülür ([0035](docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md)). Ölçüldü: %95,7, ölçüt sağlanmadı ([rapor](reports/restore-blind-v0/README.md)).
 
 ## v1.0: kütüphane ve gateway
 
