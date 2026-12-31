@@ -10,7 +10,7 @@
 //! değerleri yerleştirir → [`hard`] zor durum dönüşümünü uygular → kayıt
 //! altın set doğrulayıcısından geçer.
 //! [`assemble`] çalıştırmaları birleştirir, tekilleştirir ve böler.
-//! [`restore`] bağımsız geri yerleştirme setini üretir (karar 0035).
+//! [`restore`] bağımsız geri yerleştirme setini üretir (kararlar 0035, 0040).
 //! [`label`] etiketleme iş akışıdır (karar 0034).
 //!
 //! Çalıştırma kılavuzu: `docs/datagen.md`.

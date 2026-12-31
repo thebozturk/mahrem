@@ -1,6 +1,6 @@
 # 0035: Bağımsız geri yerleştirme seti: gerçek LLM yanıtları, motoru görmeyen yazarlar, mühürlü tek ölçüm
 
-Durum: kabul edildi
+Durum: kabul edildi; yazar sayısı, uyuşmazlıkta karar, örneklem ve çözülmeyen sayısı için yerini [0040](0040-bagimsiz-set-uc-yazar-ve-sayim.md) aldı
 Tarih: 2026-12-08
 
 ## Bağlam

@@ -1,14 +1,15 @@
-//! Bağımsız geri yerleştirme seti ([karar 0035]).
+//! Bağımsız geri yerleştirme seti ([karar 0035], [karar 0040]).
 //!
 //! Dört adım, her biri ayrı bir komut:
 //!
 //! 1. [`reply`]: altın setin açık bölümünden metin türüne göre belgeler
 //!    seçilir ve maskelenir. Yerel bir LLM maskeli belgeyle bir iş yapar;
-//!    yanıtı olduğu gibi alınır.
-//! 2. [`expected`]: iki model ailesi, birbirinden habersiz, yanıtı ve yer
+//!    yanıtı olduğu gibi alınır. Yanıtlar birkaç modele bölünebilir.
+//! 2. [`expected`]: üç model ailesi, birbirinden habersiz, yanıtı ve yer
 //!    tutucu tablosunu görerek beklenen metni yazar.
-//! 3. [`merge`]: iki yazarın çıktıları karşılaştırılır. Uyuşmayanlar ve
-//!    uyuşanlardan bir örneklem karar formuna yazılır.
+//! 3. [`merge`]: üç yazarın metinleri karşılaştırılır. En az ikisi birebir
+//!    aynıysa o metin alınır; üçü de ayrışan vakalar karar formuna yazılır.
+//!    Çözülmeyen yer tutucu sayısını yazarlar değil [`count`] hesaplar.
 //! 4. [`build`]: kararlar uygulanır; set ve üretim raporu yazılır.
 //!
 //! Motor yalnızca maskeler. Hiçbir adım geri yerleştirme çağırmaz; bir test
@@ -17,8 +18,10 @@
 //! Kılavuz: `docs/datagen.md`, "Bağımsız geri yerleştirme seti".
 //!
 //! [karar 0035]: https://github.com/thebozturk/mahrem/blob/main/docs/decisions/0035-bagimsiz-geri-yerlestirme-seti.md
+//! [karar 0040]: https://github.com/thebozturk/mahrem/blob/main/docs/decisions/0040-bagimsiz-set-uc-yazar-ve-sayim.md
 
 pub mod build;
+pub mod count;
 pub mod expected;
 pub mod merge;
 pub mod reply;
@@ -114,8 +117,6 @@ pub struct ExpectedRecord {
     pub reply_item: String,
     /// Gerçek değerleri yerleştirilmiş yanıt.
     pub text: String,
-    /// Tabloda karşılığı olmayan yer tutucu sayısı.
-    pub unresolved: usize,
 }
 
 /// Parçaların SHA-256 özeti; parçalar arasına sıfır baytı girer.

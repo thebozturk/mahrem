@@ -106,6 +106,14 @@ s.mask("AYŞE DEMİR'in dosyası hazır.").text  # "<KİŞİ_1>'in dosyası haz�
 | `[KİŞİ 1]`, `<kisi_1>`, `{KİŞİ-1}`, `KİŞİ_1`, `KİŞİ 1` | restored | `malformed` |
 | `<KİŞİ_3>`, with no third person in the session | left as written, counted in `unresolved` | any |
 | `kişi 1`, `KART 4111 1111 …`, `TARİH 12.03.2024` | not a placeholder | — |
+| `<İmza>`, `[Ad Soyad]`, `<TARİH>`: brackets without a label name and a number | not a placeholder | — |
+
+The rules behind the table:
+
+- **Number:** at most six digits.
+- **Brackets:** `<>`, `[]`, `{}`, `()`, `«»`, `‹›` and `⟨⟩`, with at most 40 characters inside. The name may be in any case, with `_`, a space, `-` or nothing before the number.
+- **Without brackets:** `KİŞİ_1` or `KİŞİ-1` in any case, or `KİŞİ 1` in capitals. A name of several words is joined with `_` or `-`, or written as one word (`PHONE_NUMBER_1`, `PHONENUMBER_1`); in `PHONE NUMBER 1` only the last word is read as the name. The number does not start with 0, and neither a letter nor another group of digits follows it.
+- **Translated names:** a label's identifier (`PERSON`, `PHONE`, `ORGANIZATION`, …) and these aliases: `NAME`, `PERSON_NAME`, `FULL_NAME`, `PHONE_NUMBER`, `TELEPHONE`, `TEL`, `EMAIL_ADDRESS`, `CARD`, `CREDIT_CARD`, `CREDIT_CARD_NUMBER`, `ORG`, `COMPANY`, `INSTITUTION`, `PLATE`, `NATIONAL_ID`. Inside brackets the words may also be separated by a space or `-`.
 
 `unmask` returns every placeholder it found in `tags`, with its label, number, form and whether it was resolved. An unresolved placeholder is never filled with a guess.
 

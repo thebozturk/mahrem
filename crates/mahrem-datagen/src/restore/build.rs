@@ -1,9 +1,14 @@
-//! Dördüncü adım: kararları uygula, seti ve üretim raporunu yaz.
+//! Dördüncü adım: kararları uygula, seti ve üretim raporunu yaz
+//! (karar 0040).
 //!
 //! Set, `restore-v0` biçimindedir (`datasets/restore-v0/README.md`). Her
 //! vaka tek mesajlıdır; mesajın beklenen maskeli hali de yazılır, çünkü yanıt
 //! o metne yazıldı. Set mühürlenmeden önce motor bu sette geri yerleştirme
 //! yapmaz (karar 0035); bu adım da yapmaz, yalnızca maskeyi yeniden denetler.
+//!
+//! Beklenen metin, en az iki yazarın yazdığı metindir; ayrışan vakada
+//! formdaki karardır. Kararı boş bırakılan vaka sete girmez: üretim raporuna
+//! yazılır ve ölçümde geçmemiş sayılır.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
@@ -16,16 +21,12 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::merge::{
-    Candidate, Choice, Draft, FORM_FILE, FormLine, Kind, KindCounts, MERGE_FILE, MergeFile, drafts,
-    in_form,
+    Choice, Draft, FORM_FILE, FormLine, Kind, KindCounts, LETTERS, MERGE_FILE, MergeFile, drafts,
 };
 use super::select::domain_name;
 use super::sha256_hex;
 use crate::error::io;
 use crate::{Error, Result};
-
-/// Örneklemde izin verilen en yüksek hata oranı, payda olarak: 1/50 = %2.
-pub const SAMPLE_ERROR_DIVISOR: usize = 50;
 
 /// `restore build` ayarları.
 #[derive(Debug, Clone)]
@@ -34,6 +35,9 @@ pub struct BuildOptions {
     pub form: PathBuf,
     /// Setin yazılacağı dizin.
     pub out: PathBuf,
+    /// Kararı boş vakalarla da kur: bu vakalar sete girmez, ölçümde
+    /// geçmemiş sayılır.
+    pub allow_undecided: bool,
 }
 
 /// `restore build` sonucu.
@@ -43,16 +47,17 @@ pub struct BuildSummary {
     pub path: PathBuf,
     /// Üretim raporu.
     pub report: PathBuf,
-    /// Vaka sayısı.
+    /// Setteki vaka sayısı.
     pub cases: usize,
     /// Set dosyasının SHA-256'sı.
     pub sha256: String,
-    /// Örneklemdeki vaka sayısı.
-    pub sample: usize,
-    /// Örneklemde yanlış çıkan vaka sayısı.
-    pub sample_errors: usize,
-    /// Bütün vakalar okundu mu?
-    pub all_read: bool,
+    /// Formdaki (ayrışan) vaka sayısı.
+    pub split: usize,
+    /// Kararı boş bırakılan, sete girmeyen vaka sayısı.
+    pub undecided: usize,
+    /// Yanıtında yer tutucu olup olmadığı belirsiz bir parça bulunan
+    /// vakaların kimlikleri.
+    pub uncertain: Vec<String>,
 }
 
 fn read_form(path: &Path) -> Result<Vec<FormLine>> {
@@ -67,27 +72,26 @@ fn read_form(path: &Path) -> Result<Vec<FormLine>> {
         .collect()
 }
 
-/// Forma göre vakanın beklenen çıktısı; vaka formda değilse A.
-fn resolve(d: &Draft, line: Option<&FormLine>) -> std::result::Result<Candidate, String> {
-    let Some(line) = line else {
-        return d.a.clone().ok_or_else(|| format!("{}: çıktı yok", d.id));
+/// Ayrışan vakanın beklenen metni; karar boşsa `None`.
+fn resolve(d: &Draft, line: &FormLine) -> std::result::Result<Option<String>, String> {
+    let own = line.text.as_ref().is_some_and(|t| !t.trim().is_empty());
+    if own && line.decision != Some(Choice::Kendi) {
+        return Err(format!(
+            "{}: text dolu ama karar `kendi` değil; text yalnızca `kendi` kararında yazılır",
+            d.id
+        ));
+    }
+    let Some(decision) = line.decision else {
+        return Ok(None);
     };
-    match line.decision {
-        None => Err(format!("{}: karar boş", d.id)),
-        Some(Choice::A) => {
-            d.a.clone()
-                .ok_or_else(|| format!("{}: A'nın çıktısı yok", d.id))
-        }
-        Some(Choice::B) => {
-            d.b.clone()
-                .ok_or_else(|| format!("{}: B'nin çıktısı yok", d.id))
-        }
-        Some(Choice::Kendi) => match (&line.text, line.unresolved) {
-            (Some(text), Some(unresolved)) if !text.trim().is_empty() => Ok(Candidate {
-                text: text.clone(),
-                unresolved,
-            }),
-            _ => Err(format!("{}: `kendi` kararı text ve unresolved ister", d.id)),
+    match decision.writer() {
+        Some(w) => d.texts[w]
+            .clone()
+            .map(Some)
+            .ok_or_else(|| format!("{}: {}'nin çıktısı yok", d.id, LETTERS[w])),
+        None => match &line.text {
+            Some(text) if !text.trim().is_empty() => Ok(Some(text.clone())),
+            _ => Err(format!("{}: `kendi` kararı text ister", d.id)),
         },
     }
 }
@@ -144,18 +148,20 @@ struct CaseSource<'a> {
     source: &'a str,
     domain: String,
     task: &'a str,
+    reply_part: u64,
     kind: Kind,
     decision: Option<Choice>,
+    in_set: bool,
 }
 
 /// Kararları uygular; seti ve `uretim.json`'u yazar.
 ///
 /// # Errors
 ///
-/// - Formdaki bir karar boşsa ya da vakanın çıktılarıyla uyuşmuyorsa.
-/// - Form bu girdilerle yazılmamışsa: kimlikler ya da yazarların çıktıları
+/// - Form bu girdilerle yazılmamışsa: kimlikler ya da yazarların metinleri
 ///   değişmiş.
-/// - Örneklemde yanlış çıkanlar %2'yi geçiyor ve bütün vakalar okunmamışsa.
+/// - Bir karar vakanın çıktılarıyla uyuşmuyorsa.
+/// - Bir karar boşsa ve `allow_undecided` verilmemişse.
 /// - Bir vakanın maskesi bugünkü motorla tutmuyorsa.
 #[allow(clippy::too_many_lines)]
 pub fn build(opts: &BuildOptions) -> Result<BuildSummary> {
@@ -163,22 +169,30 @@ pub fn build(opts: &BuildOptions) -> Result<BuildSummary> {
     let merge: MergeFile =
         serde_json::from_str(&fs::read_to_string(&merge_path).map_err(io(&merge_path))?)
             .map_err(|e| Error::Invalid(format!("{}: {e}", merge_path.display())))?;
-    let [wa, wb] = merge.writers.as_slice() else {
+    let [wa, wb, wc] = merge.writers.as_slice() else {
         return Err(Error::Invalid(format!(
-            "{}: iki yazar olmalı",
+            "{}: üç yazar olmalı",
             merge_path.display()
         )));
     };
+    let reply_dirs: Vec<PathBuf> = merge.replies.iter().map(|r| r.path.clone()).collect();
     let (replies, writers, drafts) = drafts(
-        &merge.replies.path,
-        [&wa.path, &wb.path],
+        &reply_dirs,
+        [&wa.path, &wb.path, &wc.path],
         &merge.name,
         merge.size,
     )?;
-    if replies.run_id != merge.replies.run_id
-        || writers[0].run.run_id != wa.run_id
-        || writers[1].run.run_id != wb.run_id
-    {
+    let same_runs = replies.runs.len() == merge.replies.len()
+        && replies
+            .runs
+            .iter()
+            .zip(&merge.replies)
+            .all(|(r, m)| r.run_id == m.run_id)
+        && writers
+            .iter()
+            .zip(&merge.writers)
+            .all(|(w, m)| w.run.run_id == m.run_id);
+    if !same_runs {
         return Err(Error::Invalid(
             "form başka çalıştırmalarla yazılmış; restore merge'i yeniden çalıştırın".into(),
         ));
@@ -191,58 +205,66 @@ pub fn build(opts: &BuildOptions) -> Result<BuildSummary> {
             return Err(Error::Invalid(format!("{}: formda iki kez", line.id)));
         }
     }
-    let ids: HashSet<&str> = drafts.iter().map(|d| d.id.as_str()).collect();
-    if let Some(extra) = form.iter().find(|l| !ids.contains(l.id.as_str())) {
+    let split: HashSet<&str> = drafts
+        .iter()
+        .filter(|d| d.kind == Kind::Split)
+        .map(|d| d.id.as_str())
+        .collect();
+    if let Some(extra) = form.iter().find(|l| !split.contains(l.id.as_str())) {
         return Err(Error::Invalid(format!(
-            "{}: sette böyle bir vaka yok",
+            "{}: ayrışan vakalar arasında yok",
             extra.id
         )));
     }
 
     let mut problems = Vec::new();
     let mut cases = Vec::with_capacity(drafts.len());
+    let mut undecided: Vec<&str> = Vec::new();
     let mut decisions: BTreeMap<&str, usize> = BTreeMap::new();
-    let (mut sample, mut sample_errors, mut agreed_errors) = (0, 0, 0);
+    // Çoğunluğun metnini yazan, başka yazan ve çıktısı olmayan vaka sayıları.
+    let mut votes = [[0usize; 3]; 3];
     for d in &drafts {
-        let line = lines.get(d.id.as_str()).copied();
-        if in_form(d.kind, merge.all) && line.is_none() {
-            problems.push(format!("{}: formda yok", d.id));
-            continue;
-        }
-        if let Some(l) = line
-            && (l.kind != d.kind || l.a != d.a || l.b != d.b)
-        {
-            problems.push(format!(
-                "{}: formdaki yazar çıktıları değişmiş; yalnızca decision, text, unresolved ve note düzenlenir",
-                d.id
-            ));
-            continue;
-        }
-        let got = match resolve(d, line) {
-            Ok(c) => c,
-            Err(e) => {
-                problems.push(e);
+        let expected = if let Some(text) = &d.majority {
+            for (w, t) in d.texts.iter().enumerate() {
+                votes[w][match t {
+                    Some(t) if t == text => 0,
+                    Some(_) => 1,
+                    None => 2,
+                }] += 1;
+            }
+            text.clone()
+        } else {
+            let Some(line) = lines.get(d.id.as_str()).copied() else {
+                problems.push(format!("{}: formda yok", d.id));
+                continue;
+            };
+            if line.texts().into_iter().ne(d.texts.iter()) {
+                problems.push(format!(
+                    "{}: formdaki yazar metinleri değişmiş; yalnızca decision, text ve note düzenlenir",
+                    d.id
+                ));
                 continue;
             }
+            match resolve(d, line) {
+                Ok(Some(text)) => {
+                    let name = line.decision.map_or("", Choice::name);
+                    *decisions.entry(name).or_default() += 1;
+                    text
+                }
+                Ok(None) if opts.allow_undecided => {
+                    undecided.push(&d.id);
+                    continue;
+                }
+                Ok(None) => {
+                    problems.push(format!("{}: karar boş", d.id));
+                    continue;
+                }
+                Err(e) => {
+                    problems.push(e);
+                    continue;
+                }
+            }
         };
-        let decision = line.and_then(|l| l.decision);
-        if let Some(c) = decision {
-            *decisions
-                .entry(match c {
-                    Choice::A => "a",
-                    Choice::B => "b",
-                    Choice::Kendi => "kendi",
-                })
-                .or_default() += 1;
-        }
-        let wrong = decision == Some(Choice::Kendi);
-        if d.kind == Kind::Sampled {
-            sample += 1;
-            sample_errors += usize::from(wrong);
-        }
-        if matches!(d.kind, Kind::Agreed | Kind::Sampled) {
-            agreed_errors += usize::from(wrong);
-        }
         let r = &d.reply;
         cases.push(RestoreCase {
             id: d.id.clone(),
@@ -254,26 +276,27 @@ pub fn build(opts: &BuildOptions) -> Result<BuildSummary> {
                 masked: Some(r.masked.clone()),
             }],
             reply: r.reply.clone(),
-            expected: got.text,
-            unresolved: got.unresolved,
+            expected,
+            unresolved: d.count.unresolved,
         });
     }
     if !problems.is_empty() {
+        let blank = problems.iter().any(|p| p.ends_with("karar boş"));
         let shown: Vec<&str> = problems.iter().take(10).map(String::as_str).collect();
         return Err(Error::Invalid(format!(
-            "formda {} sorun:\n  {}{}",
+            "formda {} sorun:\n  {}{}{}",
             problems.len(),
             shown.join("\n  "),
             if problems.len() > shown.len() {
                 "\n  …"
             } else {
                 ""
+            },
+            if blank {
+                "\nKararı boş vakalar sete girmeden, geçmemiş sayılarak kurulacaksa: --allow-undecided"
+            } else {
+                ""
             }
-        )));
-    }
-    if !merge.all && sample_errors * SAMPLE_ERROR_DIVISOR > sample {
-        return Err(Error::Invalid(format!(
-            "örneklemde {sample} vakanın {sample_errors}'i yanlış, %2'yi geçiyor; bütün vakalar okunmalı: restore merge --all ile formu yeniden yazın"
         )));
     }
 
@@ -294,55 +317,71 @@ pub fn build(opts: &BuildOptions) -> Result<BuildSummary> {
 
     let mut categories: BTreeMap<&str, usize> = BTreeMap::new();
     let mut domains: BTreeMap<String, usize> = BTreeMap::new();
+    let mut parts: BTreeMap<u64, usize> = BTreeMap::new();
+    let (mut with_unresolved, mut unresolved_total) = (0, 0);
+    let mut uncertain: Vec<&str> = Vec::new();
     let sources: Vec<CaseSource<'_>> = drafts
         .iter()
         .map(|d| {
-            *categories.entry(d.reply.task.as_str()).or_default() += 1;
-            *domains.entry(domain_name(d.reply.domain)).or_default() += 1;
+            let in_set = !undecided.contains(&d.id.as_str());
+            if in_set {
+                *categories.entry(d.reply.task.as_str()).or_default() += 1;
+                *domains.entry(domain_name(d.reply.domain)).or_default() += 1;
+                *parts.entry(d.part).or_default() += 1;
+                with_unresolved += usize::from(d.count.unresolved > 0);
+                unresolved_total += d.count.unresolved;
+                if d.count.uncertain > 0 {
+                    uncertain.push(&d.id);
+                }
+            }
             CaseSource {
                 id: &d.id,
                 source: &d.reply.source,
                 domain: domain_name(d.reply.domain),
                 task: &d.reply.task,
+                reply_part: d.part,
                 kind: d.kind,
                 decision: lines.get(d.id.as_str()).and_then(|l| l.decision),
+                in_set,
             }
         })
         .collect();
     let counts = KindCounts::of(&drafts);
+    let mut reply_reports = Vec::new();
+    for r in &replies.runs {
+        reply_reports.push(json!({
+            "part": r.part,
+            "run_id": r.run_id,
+            "provenance": r.provenance,
+            "counts": reasons(&r.path)?,
+            "cases": parts.get(&r.part).copied().unwrap_or(0),
+        }));
+    }
     let mut writer_reports = Vec::new();
-    for (letter, w) in ["A", "B"].iter().zip(&writers) {
+    for ((letter, w), v) in LETTERS.iter().zip(&writers).zip(votes) {
         writer_reports.push(json!({
             "writer": letter,
             "run_id": w.run.run_id,
             "provenance": w.provenance,
             "counts": reasons(&w.run.path)?,
+            "majority_cases": {"same": v[0], "different": v[1], "missing": v[2]},
         }));
     }
-    #[allow(clippy::cast_precision_loss)]
-    let rate = |errors: usize, n: usize| (n > 0).then(|| errors as f64 / n as f64);
-    let threshold = rate(1, SAMPLE_ERROR_DIVISOR);
     let report = json!({
         "name": merge.name,
         "file": format!("{}.jsonl", merge.name),
         "sha256": sha256,
+        "drafts": drafts.len(),
         "cases": cases.len(),
-        "replies": {
-            "run_id": replies.run_id,
-            "items": replies.items,
-            "provenance": replies.provenance,
-            "counts": reasons(&merge.replies.path)?,
-        },
+        "undecided": undecided,
+        "replies": reply_reports,
         "writers": writer_reports,
         "agreement": counts,
-        "review": {
-            "all_read": merge.all,
-            "sample": sample,
-            "sample_errors": sample_errors,
-            "sample_error_rate": rate(sample_errors, sample),
-            "threshold": threshold,
-            "agreed_errors": merge.all.then_some(agreed_errors),
-            "decisions": decisions,
+        "decisions": decisions,
+        "count": {
+            "cases_with_unresolved": with_unresolved,
+            "unresolved": unresolved_total,
+            "uncertain_cases": uncertain,
         },
         "categories": categories,
         "domains": domains,
@@ -359,8 +398,8 @@ pub fn build(opts: &BuildOptions) -> Result<BuildSummary> {
         report: report_path,
         cases: cases.len(),
         sha256,
-        sample,
-        sample_errors,
-        all_read: merge.all,
+        split: counts.split,
+        undecided: undecided.len(),
+        uncertain: uncertain.iter().map(|id| (*id).to_owned()).collect(),
     })
 }
